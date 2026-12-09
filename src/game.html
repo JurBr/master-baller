@@ -1286,7 +1286,8 @@ function rollReq(m){
 function resolvePass(){
   var sc=state.scene,best=null,bestMarks=0;
   state.stats.darts+=state.darts.length;state.stats.passTry++;vsStat('passTry');
-  state.stats.passD+=state.darts.length;state.darts.forEach(function(d){if(d.m>0&&sc.mates.some(function(m){return m.num===d.n;}))state.stats.passM+=d.m;});
+  state.stats.passD+=state.darts.length;var pm0=state.stats.passM;state.darts.forEach(function(d){if(d.m>0&&sc.mates.some(function(m){return m.num===d.n;}))state.stats.passM+=d.m;});
+  vsDart('passD',state.darts.length);vsDart('passM',state.stats.passM-pm0);
   sc.mates.forEach(function(m){
     var marks=0,first=9;
     state.darts.forEach(function(d,i){if(d.m>0&&d.n===m.num){marks+=d.m;first=Math.min(first,i);}});
@@ -1435,7 +1436,7 @@ function finishShot(zi,extras,lead,bonus){
 }
 function resolveDoublesShot(){
   var s=state.shot,dbl=state.darts.filter(function(d){return d.m===2;}),n=dbl.length;
-  state.stats.darts+=state.darts.length;state.stats.dblT+=state.darts.length;state.stats.dblH+=n;
+  state.stats.darts+=state.darts.length;state.stats.dblT+=state.darts.length;state.stats.dblH+=n;vsDart('dblT',state.darts.length);vsDart('dblH',n);
   if(!n)return runShot({zone:Math.floor(Math.random()*3)-1,type:'wide',high:false},'No double',s.type==='box'?'You snatch at it and it flies wide.':'The shot flies well wide.','bad');
   var extras=n-1,bonus=extras===1?' The extra double puts real power on it.':extras>1?' Two extra doubles: unstoppable.':'';
   if(state.vs&&s.type==='fk'){
@@ -1455,7 +1456,7 @@ function checkoutState(v){
 function resolveCheckout(){
   var v=state.visit,s=state.shot,st=checkoutState(v),last=v.darts[v.darts.length-1],rem=v.target-sum(v.darts);
   state.stats.darts+=v.darts.length;
-  (function(){var r=v.target;v.darts.forEach(function(d){if(oneDart(r)){state.stats.dblT++;if(r-d.n*d.m===0&&d.m===2)state.stats.dblH++;}r-=d.n*d.m;});})();
+  (function(){var r=v.target;v.darts.forEach(function(d){if(oneDart(r)){state.stats.dblT++;vsDart('dblT',1);if(r-d.n*d.m===0&&d.m===2){state.stats.dblH++;vsDart('dblH',1);}}r-=d.n*d.m;});})();
   if(st==='done'){
     state.stats.coOk++;vsStat('coOk');if(state.log)state.log.checkouts.push(v.target);
     if(state.vs&&s.type==='range')return vsToKeeper({kind:'co',target:v.target,max:v.darts.length,zi:zoneOf(last.n),lead:'Checked out on '+dLabel(last)});
@@ -1924,12 +1925,13 @@ function drawPenalty(){
 }
 function animate(dur,frame,done){
   var gen=animGen,reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(reduce){frame(1,1);draw();return done();}
+  if(reduce){frame(1,1);draw();if(window.MBNet)try{MBNet.frame(true);}catch(e){}return done();}
   var t0=performance.now();
   (function step(now){
     if(gen!==animGen)return;
     var t=clamp((now-t0)/dur,0,1),e=1-Math.pow(1-t,2);
     frame(e,t);draw();
+    if(window.MBNet)try{MBNet.frame(t>=1);}catch(e){}
     if(t<1)requestAnimationFrame(step);else done();
   })(t0);
 }
@@ -1996,7 +1998,7 @@ function enterVisit(){
   var v=state.visit;if(state.phase!=='defend')return;
   var total=+(v.typed||'0');
   if(IMPOSSIBLE.indexOf(total)>=0){v.err=total+' is not possible with three darts.';return render();}
-  resetCam();snap();v.total=total;v.err='';if(state.log)state.log.visits.push(total);
+  resetCam();snap();v.total=total;v.err='';if(state.log)state.log.visits.push(total);if(state.vs){vsDart('sc',total);vsDart('scn',1);}
   if(state.vs){state.vs.visits++;return resolveTackle();}
   resolveDefend();
 }
@@ -2263,6 +2265,8 @@ function vsLevel(a){a=clamp(+a||50,10,120);return clamp(a<=55?-.9+(a-30)*.12:2.1
 function gkLevel(a){a=+a||50;return a<40?0:a<60?1:a<80?2:3;}
 function vsTeam(i){return VS_TEAMS[state.vs.t[i]];}
 function vsName(i){return vsTeam(i).name;}
+function vsWho(){var v=state.vs;return (state.vsTurn==='tackle'||state.vsTurn==='keeper')?1-v.att:v.att;}
+function vsDart(k,n,team){if(!state||!state.vs||!n)return;var s=state.vs.st[team===undefined?vsWho():team];s[k]=(s[k]||0)+n;}
 function vsStat(k,team){if(!state||!state.vs)return;var s=state.vs.st[team===undefined?state.vs.att:team];s[k]=(s[k]||0)+1;}
 function vsKitsFor(t0,t1,home){
   var k=[VS_TEAMS[t0].kit,VS_TEAMS[t1].kit],away=1-home;
@@ -2461,9 +2465,11 @@ function vsApplyRemote(json,me,first){
     for(var i=0;i<2;i++)if(v.score[i]>pv.score[i]){showBanner(i===me?'us':'them','GOAL!!!',vsName(i)+' score');if(i===me){sfx('net');later(function(){sfx('cheer');},160);}else sfx('groan');}
   }
   resize();render();
+  if(state.phase==='anim'&&(!prev||prev.phase!=='anim'))sfx('kick');
   if(first&&v&&!v.flags&&!introT.length)vsIntro();
 }
 window.__vs={actor:vsActor,get:function(){return state;},apply:vsApplyRemote,
+  applyFrame:function(f){if(!state||!f)return;state.ball=f.b||null;state.anim=f.a||null;if(f.s!=null)state.shotAnim=f.s;draw();},
   setup:function(u){vsui=u;},start:function(u){vsui=u;vsStartSeries(false);},
   teams:VS_TEAMS,order:VS_ORDER,lens:VS_LEN,bos:VS_BO,ets:VS_ET,flag:vsFlag,hideAll:vsHideAll,menu:function(){showMenu();}};
 
@@ -2641,6 +2647,8 @@ function vsResolveKeeper(){
   var st=state,v=st.vs,vis=st.visit,sh=st.vsShot,kp=1-v.att,backup=false;
   var saved=vis.mode==='kdbl'?vis.darts.some(function(d){return d.m===2;}):checkoutState(vis)==='done';
   vsStat('saveTry',kp);
+  if(vis.mode==='kdbl'){vsDart('dblT',vis.darts.length,kp);vsDart('dblH',vis.darts.filter(function(d){return d.m===2;}).length,kp);}
+  else(function(){var r=vis.target;vis.darts.forEach(function(d){if(oneDart(r)){vsDart('dblT',1,kp);if(r-d.n*d.m===0&&d.m===2)vsDart('dblH',1,kp);}r-=d.n*d.m;});})();
   if(!saved&&Math.random()<GK_BACKUP[gkLevel(v.avg[v.att])]){saved=true;backup=true;}
   var z=sh.zi-1,high=Math.random()<.5,dn=vsName(kp);
   if(saved){
@@ -2796,12 +2804,16 @@ function vsStatsHtml(){
   var v=state.vs,s=v.st;function g(i,k){return s[i][k]||0;}
   function r(l,a,b){return '<tr><td>'+a+'</td><th>'+l+'</th><td>'+b+'</td></tr>';}
   function f(i,a,b){return g(i,a)+' of '+g(i,b);}
+  function sd(i){return g(i,'scn')?(g(i,'sc')/g(i,'scn')).toFixed(1):'–';}
+  function db(i){return g(i,'dblT')?g(i,'dblH')+'/'+g(i,'dblT'):'–';}
+  function pa(i){return g(i,'passD')?(g(i,'passM')/g(i,'passD')*3).toFixed(1):'–';}
   return '<table class="vstats"><thead><tr><td>'+v.t[0]+'</td><th></th><td>'+v.t[1]+'</td></tr></thead><tbody>'
     +r('Passes completed',f(0,'passOk','passTry'),f(1,'passOk','passTry'))
     +r('Tackles won',f(0,'tkOk','tkTry'),f(1,'tkOk','tkTry'))
     +r('Shots',g(0,'shots'),g(1,'shots'))
     +r('Finishes checked out',f(0,'coOk','coTry'),f(1,'coOk','coTry'))
-    +r('Saves',f(0,'saves','saveTry'),f(1,'saves','saveTry'))+'</tbody></table>';
+    +r('Saves',f(0,'saves','saveTry'),f(1,'saves','saveTry'))
+    +r('Scoring darts',sd(0),sd(1))+r('Doubles',db(0),db(1))+r('Passing accuracy',pa(0),pa(1))+'</tbody></table>';
 }
 function vsEndButtons(){return '<button type="button" class="btn primary" data-act="vsrematch">Rematch</button><button type="button" class="btn ghost" data-act="vsnew">New 1 vs 1</button><button type="button" class="btn ghost" data-act="vsquit">Main menu</button>';}
 function vsOverlayHtml(){

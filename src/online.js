@@ -106,8 +106,21 @@ function afterRender(){
   paintBar();
   if(!S.inCtl)return;
   var a=VS().actor();if(a!==null&&a!==undefined)S.owner=a;
-  clearTimeout(S.sendT);S.sendT=setTimeout(sendState,120);
+  var st=VS().get();
+  if(st&&st.phase==='anim'){sendState();} /* the waiting phone needs this before the animation frames */
+  else{clearTimeout(S.sendT);S.sendT=setTimeout(sendState,120);}
   if(S.owner!==S.me){S.inCtl=false;sendState();veil();}
+}
+/* during an animation: send where the ball and players are, about 15 times a second */
+function frame(force){
+  if(!S.on||!S.started||!S.inCtl)return;
+  var now=Date.now();if(!force&&now-(S.frameT||0)<66)return;S.frameT=now;
+  var st=VS().get();if(!st)return;
+  getDb().set('rooms/'+S.code+'/frame',{seq:S.seq,from:S.me,b:st.ball||null,a:st.anim||null,s:st.shotAnim==null?null:st.shotAnim,t:now});
+}
+function onFrame(f){
+  if(!f||f.from===S.me||S.inCtl||f.seq!==S.lastSeq)return;
+  VS().applyFrame(f);
 }
 function sendState(){
   clearTimeout(S.sendT);
@@ -264,18 +277,21 @@ function bindRoot(r){
 /* ---------- room flow ---------- */
 function watchRoom(){
   S.unsubs.forEach(function(u){try{u();}catch(e){}});S.unsubs=[];
-  var D=getDb();
-  S.unsubs.push(D.on('rooms/'+S.code,function(room){
+  var D=getDb(),base='rooms/'+S.code+'/',room={},seen=false;
+  function changed(){
     L.room=room;
-    if(!room){if(S.on&&!S.leaving){S.on=false;S.started=false;clearSession();if(!root().hidden){L.screen='home';L.err='The match is gone.';render();}}return;}
+    if(!room.host){if(seen&&S.on&&!S.leaving){S.on=false;S.started=false;clearSession();if(!root().hidden){L.screen='home';L.err='The match is gone.';render();}}return;}
+    seen=true;
     var p=room.presence||{};S.oppOnline=!!(p[1-S.me]&&p[1-S.me].on);
     if(!S.started&&room.started&&room.host&&room.guest){beginLocal(room);}
-    if(S.started&&room.state)onRemoteState(room.state);
     if(!S.started&&!root().hidden&&(L.screen==='hostwait'||L.screen==='guestwait'))render();
     if(S.started){veil();paintBar();}
-  }));
-  D.set('rooms/'+S.code+'/presence/'+S.me,{on:true,at:Date.now()});
-  D.onDisconnectSet('rooms/'+S.code+'/presence/'+S.me,{on:false,at:Date.now()});
+  }
+  ['host','guest','started','presence'].forEach(function(k){S.unsubs.push(D.on(base+k,function(v){room[k]=v;changed();}));});
+  S.unsubs.push(D.on(base+'state',function(v){room.state=v;if(S.started&&v)onRemoteState(v);if(S.started){veil();paintBar();}}));
+  S.unsubs.push(D.on(base+'frame',function(f){if(S.started)onFrame(f);}));
+  D.set(base+'presence/'+S.me,{on:true,at:Date.now()});
+  D.onDisconnectSet(base+'presence/'+S.me,{on:false,at:Date.now()});
 }
 function createRoom(){
   var D=getDb();if(!D)return;L.busy=true;L.err='';render();
@@ -361,7 +377,7 @@ var css=document.createElement('style');css.textContent=[
 '#app.netwait #panel{opacity:.45;pointer-events:none;filter:saturate(.6)}'
 ].join('\n');document.head.appendChild(css);
 
-window.MBNet={open:open,afterRender:afterRender,available:available,
+window.MBNet={open:open,afterRender:afterRender,frame:frame,available:available,
   on:function(){return S.on&&S.started;},mine:function(){return !S.on||!S.started||S.inCtl;},input:function(){return S.input;},me:function(){return S.me;},
   _S:S,_L:L};
 })();
