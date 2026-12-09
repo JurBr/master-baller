@@ -16,11 +16,18 @@ Open dat adres op je telefoon. Via het menu van je browser kun je het als app op
 
 Gecorrigeerde beurten worden bewaard als trainingsfoto's. Onder Settings kun je ze exporteren als zip, om later een slimmer herkenningsmodel te trainen.
 
+## Online 1 vs 1
+
+Kies **Play online** in het hoofdmenu. De een maakt een wedstrijd aan en stuurt de code van vier letters, de ander kiest **Join with a code**. Iedereen gooit op zijn eigen bord, met tikken of de camera. De wedstrijd loopt via Firebase (project `master-baller`).
+
+Testen zonder Firebase kan met twee tabbladen in één browser: zet `?localtest` achter het adres.
+
 ## Bestanden
 
 - `index.html`: het complete spel (wordt gemaakt door `build.py`, niet met de hand aanpassen)
 - `src/game.html`: het spel
 - `src/camera.js`: de camerascore (kalibratie, pijlherkenning, correctiescherm, trainingsfoto's)
+- `src/online.js`: online 1 vs 1 (wedstrijdcode, beurten doorgeven via Firebase)
 - `manifest.webmanifest`, `sw.js`, `icon-*.png`: zodat het spel als app op je telefoon werkt, ook offline
 
 Na een wijziging in `src/`: `python3 build.py`.

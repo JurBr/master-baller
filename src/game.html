@@ -959,7 +959,7 @@ window.__settings={get:function(){return settings;},set:function(k,v){settings[k
    A camera only has to call window.__match.proposeVisit([board darts]); the player confirms with one tap or corrects by hand.
    The Android app plugs its camera in here by setting window.__cameraSource. This browser has no camera, so a test camera pretends to throw. */
 var cam={proposal:null,manual:false};
-function inputMode(){return (state&&state.input)||settings.input;}
+function inputMode(){if(window.MBNet&&MBNet.on())return MBNet.input();return (state&&state.input)||settings.input;}
 function hasRealCamera(){return !!window.__cameraSource||!!(window.MBCam&&MBCam.api.hasProfile()&&MBCam.api.supported());}
 function camInMatch(){var a=$('app');return !!state&&a&&!a.hidden&&$('menu').hidden&&$('career').hidden&&$('vs').hidden;}
 function visitKind(){
@@ -978,6 +978,7 @@ function visitEmpty(k){
 }
 function cameraKind(){
   if(!state||inputMode()!=='camera'||cam.manual||state.committing)return null;
+  if(window.MBNet&&!MBNet.mine())return null;
   var k=visitKind();return k&&visitEmpty(k)?k:null;
 }
 function resetCam(){cam.proposal=null;cam.manual=false;}
@@ -2110,6 +2111,7 @@ function render(){
   if(st.vs)p=vsStrip()+p;
   $('panel').innerHTML=p;
   if(window.MBCam&&MBCam.paint)try{MBCam.paint();}catch(e){}
+  if(window.MBNet&&state.vs)try{MBNet.afterRender();}catch(e){}
   renderSnd();renderOverlay();draw();fitCanvas();
 }
 function renderSnd(){
@@ -2358,6 +2360,7 @@ function showMenu(){
   $('menu').innerHTML='<div class="cpad"><h1 style="margin:0"><img class="menulogo" src="'+MENU_LOGO+'" alt="MasterBaller" width="220" height="220"></h1><p class="insert">Insert darts to play</p>'
    +'<button type="button" class="choice pink" data-m="career"><b>Career mode</b><span>Found your club and climb ten leagues, cups included.</span></button>'
    +'<button type="button" class="choice blue" data-m="vs"><b>1 vs 1</b><span>Play a friend on the same board with one device. Pick a country each and go.</span></button>'
+   +'<button type="button" class="choice" data-m="online"><b>Play online</b><span>1 vs 1 against a friend somewhere else. Each of you throws at your own board.</span></button>'
    +'<button type="button" class="btn ghost wide" data-mbcam="setup">Camera setup</button></div>';
   $('menu').hidden=false;
 }
@@ -2366,6 +2369,7 @@ $('menu').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;
   if(b.dataset.m==='career'){$('menu').hidden=true;if(window.__showCareer)window.__showCareer();}
   else if(b.dataset.m==='vs')vsOpenSetup();
+  else if(b.dataset.m==='online'&&window.MBNet)MBNet.open();
 });
 function vsOpenSetup(){
   if(typeof clearAll==='function')clearAll();introStop();
@@ -2440,6 +2444,28 @@ function vsSetupMatch(){
   v.score=[0,0];v.period=1;v.visits=0;v.so=null;v.st=[{},{}];v.streak=0;state.vsGoal=null;state.vsLoose=null;state.phase='pass';
 }
 function showApp(){$('vs').hidden=true;$('menu').hidden=true;$('career').hidden=true;$('app').hidden=false;$('banner').hidden=true;resize();render();}
+
+/* ---------- online play: whose visit it is, and taking over a state sent by the other phone ---------- */
+function vsActor(){
+  var st=state,v=st&&st.vs;if(!v)return null;
+  if(['pass','shot','defend'].indexOf(st.phase)>=0)return (st.vsTurn==='tackle'||st.vsTurn==='keeper')?1-v.att:v.att;
+  return null;
+}
+function vsApplyRemote(json,me,first){
+  var prev=state;clearAll();hist=[];helpOpen=false;resetCam();
+  state=JSON.parse(json);state.committing=false;state.ball=null;state.anim=null;
+  if(state.vs)vsKits();
+  $('vs').hidden=true;$('menu').hidden=true;$('career').hidden=true;$('app').hidden=false;
+  var v=state.vs,pv=prev&&prev.vs;
+  if(v&&pv&&pv.score&&v.t[0]===pv.t[0]&&v.t[1]===pv.t[1]){
+    for(var i=0;i<2;i++)if(v.score[i]>pv.score[i]){showBanner(i===me?'us':'them','GOAL!!!',vsName(i)+' score');if(i===me){sfx('net');later(function(){sfx('cheer');},160);}else sfx('groan');}
+  }
+  resize();render();
+  if(first&&v&&!v.flags&&!introT.length)vsIntro();
+}
+window.__vs={actor:vsActor,get:function(){return state;},apply:vsApplyRemote,
+  setup:function(u){vsui=u;},start:function(u){vsui=u;vsStartSeries(false);},
+  teams:VS_TEAMS,order:VS_ORDER,lens:VS_LEN,bos:VS_BO,ets:VS_ET,flag:vsFlag,hideAll:vsHideAll,menu:function(){showMenu();}};
 
 /* ---------- anthems and flags ---------- */
 var introT=[];
