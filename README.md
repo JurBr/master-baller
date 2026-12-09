@@ -1,1 +1,30 @@
-# master-baller
+# Master Baller
+
+Een voetbalspel dat je speelt door echte darts te gooien. Carrièremodus, 1 vs 1, en scoren met tikken of met de camera van je telefoon.
+
+## Spelen
+
+Na het aanzetten van GitHub Pages staat het spel op `https://<jouw-gebruikersnaam>.github.io/master-baller/`.
+Open dat adres op je telefoon. Via het menu van je browser kun je het als app op je beginscherm zetten (**Add to Home screen**).
+
+## Camera instellen (één telefoon)
+
+1. Zet je telefoon op 40 tot 80 cm van het bord, onder of naast het bord, buiten de werplijn.
+2. Open **Camera setup** in het hoofdmenu, of in je carrière onder Settings.
+3. Volg de vijf stappen: camera, plaatsing, kalibreren (vier punten op de buitenste dubbelring), licht, testworpen.
+4. Kies bij Score input voor **Camera**. Tijdens het spelen zie je het veld; tik **Correct** als de camera een pijl verkeerd leest.
+
+Gecorrigeerde beurten worden bewaard als trainingsfoto's. Onder Settings kun je ze exporteren als zip, om later een slimmer herkenningsmodel te trainen.
+
+## Bestanden
+
+- `index.html`: het complete spel (wordt gemaakt door `build.py`, niet met de hand aanpassen)
+- `src/game.html`: het spel
+- `src/camera.js`: de camerascore (kalibratie, pijlherkenning, correctiescherm, trainingsfoto's)
+- `manifest.webmanifest`, `sw.js`, `icon-*.png`: zodat het spel als app op je telefoon werkt, ook offline
+
+Na een wijziging in `src/`: `python3 build.py`.
+
+## Volgende stap: Android app
+
+Dezelfde bestanden worden de Android app via Capacitor (de webpagina in een app verpakt), met een GitHub Actions workflow die de APK bouwt. Daarvoor is geen Android Studio nodig.
