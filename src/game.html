@@ -3505,7 +3505,7 @@ function bjResolve(p){
    Answer 'ok' (used), 'end' (used, and the rest of this visit on the board no longer counts),
    'wait' (try again in a moment) or 'skip' (not wanted here). */
 function adOn(){var s=window.__settings&&window.__settings.get();return !!(s&&s.input==='autodarts'&&C&&ui.tab==='town'&&ui.play&&!root.hidden);}
-function adStrip(){return adOn()&&!ui.play.done?'<div id="mbautoplay" class="adstrip"></div>':'';}
+function adStrip(mini){return adOn()&&!ui.play.done?'<div id="mbautoplay" class="adstrip'+(mini?' mini':'')+'"></div>':'';}
 function adTarget(p){
   if(p.kind==='atc')return tname(DT[p.i]);
   if(p.kind==='ladder'||p.kind==='bobs')return dname(DT[p.i]);
@@ -4994,7 +4994,7 @@ function render(){
   if(!C){h=ui.trial?renderTrial():ui.avg?renderAvg():ui.choose?renderChoose():renderSetup();}
   else{
     var gfull=ui.tab==='town'&&ui.play&&((ui.play.kind==='bj'&&ui.play.stage!=='stake')||(ui.play.kind==='pusher'&&ui.play.stage!=='buy')||(ui.play.kind==='x01'&&ui.play.stage!=='setup'));
-    if(gfull)h='<div class="gfull">'+adStrip()+renderPlay()+'</div>';else{
+    if(gfull)h='<div class="gfull">'+adStrip(true)+renderPlay()+'</div>';else{
     h='<header class="ch"><div class="cclub">'+crest(C.you)+'<div><b>'+esc(C.you.name)+'</b><span>Season '+C.season+' · '+LEVELS[myLevel()]+'</span></div></div><div class="cmoney">'+money(C.money)+'<span>'+C.fans.toLocaleString('en-US')+' fans</span></div></header>';
     h+='<nav class="ctabs">'+[['home','Home'],['table','Table'],['fixtures','Fixtures'],['cups','Cups'],['town','Complex'],['club','Club'],['settings','Settings']].map(function(t){return '<button type="button" data-tab="'+t[0]+'" aria-pressed="'+(ui.tab===t[0])+'">'+t[1]+'</button>';}).join('')+'</nav><main class="cmain">';
     h+=ui.tab==='home'?renderHome():ui.tab==='table'?renderTable():ui.tab==='fixtures'?renderFixtures():ui.tab==='cups'?renderCups():ui.tab==='town'?renderTown():ui.tab==='club'?renderClub():renderSettings();

@@ -169,20 +169,28 @@ function playStep(st){
 }
 function paintPlay(){
   var el=document.getElementById('mbautoplay');if(!el)return;
+  var mini=el.classList.contains('mini');
   var pi=playInfo()||{},st=A.state,ds=st?st.darts:[],ok=linked();
   var late=pl.stuckSince&&Date.now()-pl.stuckSince>5000,txt;
   if(!ok)txt='Looking for Autodarts on this computer';
   else if(st&&st.running===false)txt='Autodarts is stopped: press Start in Autodarts';
   else if(run.resetAt)txt='Resetting Autodarts';
   else if(ds.length&&run.resetFail)txt='Press Reset in Autodarts';
-  else if(ds.length&&(pl.skip||pl.idx>=3))txt=late?'Autodarts did not see the takeout':'Pull your darts out';
+  else if(ds.length&&(pl.skip||pl.idx>=3))txt=late?(mini?'Takeout not seen':'Autodarts did not see the takeout'):'Pull your darts out';
   else txt=pi.target?'Throw at '+pi.target:'Throw your darts';
-  var key=txt+'|'+ds.map(label).join(',')+'|'+ok+'|'+(late?1:0)+(run.resetFail?1:0);
+  var showNext=ok&&ds.length&&(pl.skip||pl.idx>=3)&&!run.resetAt&&(late||run.resetFail);
+  var key=txt+'|'+ds.map(label).join(',')+'|'+ok+'|'+(late?1:0)+(run.resetFail?1:0)+(showNext?1:0);
   if(el.dataset.k===key)return;el.dataset.k=key;
+  if(mini){
+    var m='<span class="dot'+(ok?'':' off')+'" aria-hidden="true"></span><b>'+txt+'</b><span class="mslots">';
+    for(var j=0;j<3;j++){var dj=ds[j];m+='<span class="slot'+(dj?(dj.m?' on':' miss'):'')+'">'+(dj?label(dj):'')+'</span>';}
+    m+='</span>'+(showNext?'<button type="button" class="btn primary" data-mbauto="reset">Next visit</button>':'');
+    el.innerHTML=m;return;
+  }
   var h='<div class="camhead"><span class="dot'+(ok?'':' off')+'" aria-hidden="true"></span><b>'+txt+'</b><span class="tag">Autodarts</span></div><div class="slots">';
   for(var i=0;i<3;i++){var d=ds[i];h+='<span class="slot'+(d?(d.m?' on':' miss'):'')+'">'+(d?label(d):'')+'</span>';}
   h+='</div>';
-  if(ok&&ds.length&&(pl.skip||pl.idx>=3)&&!run.resetAt&&(late||run.resetFail)){
+  if(showNext){
     h+='<p class="camnote">'+(run.resetFail?'Master Baller could not reset Autodarts. Press Reset in the Autodarts app, then throw.':'Darts out? Tap Next visit to reset Autodarts.')+'</p><div class="actions"><button type="button" class="btn primary" data-mbauto="reset">Next visit</button></div>';
   }
   h+='<p class="camnote">A dart read wrong? Tap Undo and enter it with the buttons below.</p>';
@@ -314,7 +322,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-cam]
 function showLog(b,txt){var t=document.createElement('textarea');t.className='finput';t.style.height='180px';t.value=txt;b.parentNode.insertBefore(t,b.nextSibling);t.select();b.textContent='Select the text below and copy it';}
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='mbautohost'){setHost(e.target.value);closeAll();A.wsTried=0;}},true);
 
-var css=document.createElement('style');css.textContent='#mbautolive button.slot{cursor:pointer;font:inherit;font-family:var(--display);color:var(--chalk);background:#2A2440;border:2px solid var(--edge)}#mbautolive button.slot.on{background:var(--pink);color:var(--soot)}#mbautolive button.slot.sel{outline:3px solid var(--bluel);outline-offset:2px}#mbautolive .adnums{grid-template-columns:repeat(7,1fr);margin-top:8px}#mbautolive .seg{margin-top:8px}#mbautolive .seg.four{grid-template-columns:1fr 1fr}#mbautolive .seg button{min-height:44px}.adstrip{background:var(--slate);border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}.adstrip .slots{display:flex;gap:6px;justify-content:center}.adstrip .slot{flex:0 0 76px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:2px dashed var(--edge);font-family:var(--display);font-size:13px}.adstrip .slot.on{background:var(--pink);color:var(--soot);border-style:solid}.adstrip .slot.miss{border-style:solid;color:var(--bluel)}.adstrip .camhead{display:flex;align-items:center;gap:8px}.adstrip .camhead .tag{margin-left:auto}.adstrip .camnote{margin:0;font-size:12px;color:var(--muted)}.adedit>.actions{display:none}';document.head.appendChild(css);
+var css=document.createElement('style');css.textContent='#mbautolive button.slot{cursor:pointer;font:inherit;font-family:var(--display);color:var(--chalk);background:#2A2440;border:2px solid var(--edge)}#mbautolive button.slot.on{background:var(--pink);color:var(--soot)}#mbautolive button.slot.sel{outline:3px solid var(--bluel);outline-offset:2px}#mbautolive .adnums{grid-template-columns:repeat(7,1fr);margin-top:8px}#mbautolive .seg{margin-top:8px}#mbautolive .seg.four{grid-template-columns:1fr 1fr}#mbautolive .seg button{min-height:44px}.adstrip{background:var(--slate);border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}.adstrip .slots{display:flex;gap:6px;justify-content:center}.adstrip .slot{flex:0 0 76px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:2px dashed var(--edge);font-family:var(--display);font-size:13px}.adstrip .slot.on{background:var(--pink);color:var(--soot);border-style:solid}.adstrip .slot.miss{border-style:solid;color:var(--bluel)}.adstrip .camhead{display:flex;align-items:center;gap:8px}.adstrip .camhead .tag{margin-left:auto}.adstrip .camnote{margin:0;font-size:12px;color:var(--muted)}.adstrip.mini{flex:0 0 auto;flex-direction:row;align-items:center;gap:6px;padding:4px 8px;margin:0;border-radius:10px;min-height:34px}.adstrip.mini b{font-size:12px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.adstrip.mini .mslots{display:flex;gap:3px}.adstrip.mini .slot{flex:0 0 38px;width:38px;height:24px;font-size:9px;border-radius:6px}.adstrip.mini .btn{min-height:28px;padding:0 8px;font-size:12px;box-shadow:none}.adedit>.actions{display:none}';document.head.appendChild(css);
 window.MBAuto={paint:paint,settingsHtml:settingsHtml,linked:linked,
   _test:{LOG:LOG,A:A,run:run,onRaw:onRaw,toDart:toDart,step:step,setHost:setHost}};
 })();
