@@ -2035,7 +2035,7 @@ function visitTitle(k){
 function cameraPanel(k){
   var st=state,p=cam.proposal&&cam.proposal.kind===k?cam.proposal:null,ad=inputMode()==='autodarts',real=ad||hasRealCamera(),h='<div class="cam">';
   if(real){
-    if(ad)h='<div class="cam camreal"><div id="mbautolive"></div><div class="actions"><button type="button" class="btn ghost" data-cam="hand">Correct</button>'+(p?'<button type="button" class="btn primary" data-cam="ok">Confirm</button>':'')+'</div>';else
+    if(ad)h='<div class="cam camreal"><div id="mbautolive"></div><div class="actions"><button type="button" class="btn ghost" data-mbauto="correct">Correct</button>'+(p?'<button type="button" class="btn primary" data-cam="ok">Confirm</button>':'')+'</div>';else
     h='<div class="cam camreal"><div id="mbcamlive"></div><div class="actions"><button type="button" class="btn ghost" data-mbcam="correct">Correct</button>'+(p?'<button type="button" class="btn primary" data-cam="ok">Confirm</button>':'')+'</div>';
     if(!p&&k==='pass'&&st.scene.directFk)h+='<div class="actions"><button type="button" class="btn shoot" data-act="fk">Shoot direct</button></div>';
     else if(!p&&k==='pass'&&st.scene.range)h+='<div class="actions"><button type="button" class="btn shoot" data-act="shoot">Long shot: '+st.scene.range[0]+'–'+st.scene.range[1]+'</button></div>';

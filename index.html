@@ -2040,7 +2040,7 @@ function visitTitle(k){
 function cameraPanel(k){
   var st=state,p=cam.proposal&&cam.proposal.kind===k?cam.proposal:null,ad=inputMode()==='autodarts',real=ad||hasRealCamera(),h='<div class="cam">';
   if(real){
-    if(ad)h='<div class="cam camreal"><div id="mbautolive"></div><div class="actions"><button type="button" class="btn ghost" data-cam="hand">Correct</button>'+(p?'<button type="button" class="btn primary" data-cam="ok">Confirm</button>':'')+'</div>';else
+    if(ad)h='<div class="cam camreal"><div id="mbautolive"></div><div class="actions"><button type="button" class="btn ghost" data-mbauto="correct">Correct</button>'+(p?'<button type="button" class="btn primary" data-cam="ok">Confirm</button>':'')+'</div>';else
     h='<div class="cam camreal"><div id="mbcamlive"></div><div class="actions"><button type="button" class="btn ghost" data-mbcam="correct">Correct</button>'+(p?'<button type="button" class="btn primary" data-cam="ok">Confirm</button>':'')+'</div>';
     if(!p&&k==='pass'&&st.scene.directFk)h+='<div class="actions"><button type="button" class="btn shoot" data-act="fk">Shoot direct</button></div>';
     else if(!p&&k==='pass'&&st.scene.range)h+='<div class="actions"><button type="button" class="btn shoot" data-act="shoot">Long shot: '+st.scene.range[0]+'–'+st.scene.range[1]+'</button></div>';
@@ -6463,6 +6463,12 @@ var HKEY='mbAutoHost';
 function host(){try{return (localStorage.getItem(HKEY)||'localhost:3180').trim().replace(/^https?:\/\//,'').replace(/\/+$/,'');}catch(e){return 'localhost:3180';}}
 function setHost(h){try{localStorage.setItem(HKEY,String(h||'').trim());}catch(e){}}
 
+/* ---------- a short log to find problems ---------- */
+var LOG=[];
+function log(t){var d=new Date();LOG.push(('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)+'.'+String(d.getMilliseconds()).padStart(3,'0').slice(0,1)+' '+t);if(LOG.length>150)LOG.shift();}
+var lastG='';
+function logGame(gi){if(!gi)return;var k='game kind='+gi.kind+' prop='+(gi.proposal?gi.proposal.map(label).join(','):'-')+' manual='+gi.manual+' used='+run.used+' proposed='+run.proposed;if(k!==lastG){lastG=k;log(k);}}
+
 /* ---------- reading Autodarts ---------- */
 var A={ws:null,wsOk:false,wsTried:0,poll:null,pollOk:false,pollErr:'',lastMsg:0,state:null,want:false,idleSince:0,raw:'',via:''};
 function lc(s){return String(s==null?'':s).toLowerCase();}
@@ -6488,10 +6494,14 @@ function toDart(t){
   if(m===1)d.ring=bed.indexOf('outer')>=0?'outer':'inner';
   return d;
 }
-function takeLike(st){return st&&(lc(st.status).indexOf('takeout')>=0||lc(st.event).indexOf('takeout')>=0);}
+/* 'takeout' alone is the status right after the third dart; the takeout itself shows as takeout started / in progress / finished */
+function takeLike(st){if(!st)return false;var s=lc(st.status).replace(/[^a-z]/g,''),e=lc(st.event).replace(/[^a-z]/g,'');return (s.indexOf('takeout')>=0&&s!=='takeout')||e.indexOf('takeout')>=0;}
 function onState(st){
-  A.state={status:st.status,event:st.event,running:st.running,connected:st.connected,
-    darts:(Array.isArray(st.throws)?st.throws:[]).map(toDart).filter(Boolean),take:takeLike(st),t:Date.now()};
+  var prev=A.state,has=Array.isArray(st.throws);
+  A.state={status:st.status!=null?st.status:prev&&prev.status,event:st.event!=null?st.event:prev&&prev.event,running:st.running!=null?st.running:prev&&prev.running,connected:st.connected,
+    darts:has?st.throws.map(toDart).filter(Boolean):(prev?prev.darts:[]),take:takeLike(st),t:Date.now()};
+  var k=lc(A.state.status)+'|'+lc(A.state.event)+'|'+A.state.darts.map(label).join(',')+(has?'':' (no throws field)');
+  if(k!==A.lastK){A.lastK=k;log('AD '+A.via+' '+k);}
   A.lastMsg=Date.now();
   step();
 }
@@ -6533,40 +6543,52 @@ function linked(){return A.wsOk||A.pollOk||Date.now()-A.lastMsg<3000;}
 setInterval(connTick,350);
 
 /* ---------- linking with the game ---------- */
-var run={used:false,sig:'',proposed:false,autoT:null,auto:null,testOn:false,stuckSince:0,resetAt:0,resetFail:false};
+var run={fix:{},fixN:0,edit:false,sel:-1,pickN:null,lastLen:0,used:false,sig:'',proposed:false,autoT:null,auto:null,testOn:false,stuckSince:0,resetAt:0,resetFail:false};
 function gameInfo(){try{return window.__match&&window.__match.camInfo?window.__match.camInfo():null;}catch(e){return null;}}
 function cancelAuto(){clearTimeout(run.autoT);run.autoT=null;run.auto=null;}
 function sigOf(ds){return ds.map(function(d){return d.n+'.'+d.m+(d.ring?d.ring[0]:'');}).join(',');}
+/* darts of this visit: what Autodarts saw, with the player's corrections on top */
+function visitDarts(ds){
+  var out=[],n=Math.max(ds.length,run.fixN);
+  for(var i=0;i<Math.min(3,n);i++){var d=run.fix[i]||ds[i];if(!d)break;out.push(d);}
+  return out;
+}
+function clearFix(){run.fix={};run.fixN=0;run.edit=false;run.sel=-1;run.pickN=null;}
 function step(){
   var gi=gameInfo(),st=A.state;
   var wants=!!(gi&&gi.mode==='autodarts'&&gi.inMatch);
   A.want=wants||run.testOn;
   if(wants)A.idleSince=0;
   if(!wants){cancelAuto();run.proposed=false;paint();return;}
+  logGame(gi);
   var ds=st?st.darts:[];
   /* a new visit starts on the board once the darts are out */
-  if(!ds.length){run.used=false;run.sig='';if(run.proposed&&!gi.proposal)run.proposed=false;}
-  /* the player tapped Confirm or Correct himself: this visit on the board is done */
-  if(run.proposed&&!gi.proposal){run.proposed=false;cancelAuto();if(ds.length)run.used=true;}
-  if(gi.manual&&ds.length)run.used=true;
-  if(gi.kind&&ds.length&&!run.used){
-    var sig=sigOf(ds);
+  if(!ds.length&&run.lastLen){run.used=false;run.sig='';if(!run.edit)clearFix();}
+  if(!ds.length&&run.used){run.used=false;run.sig='';}
+  run.lastLen=ds.length;
+  /* the player tapped Confirm or Type by hand himself: this visit on the board is done */
+  if(run.proposed&&!gi.proposal){run.proposed=false;cancelAuto();clearFix();if(ds.length)run.used=true;log('visit closed in the game');}
+  if(gi.manual&&ds.length&&!run.used){run.used=true;clearFix();log('typed by hand');}
+  var vd=run.used?[]:visitDarts(ds);
+  if(gi.kind&&vd.length&&!run.used){
+    var sig=sigOf(vd);
     if(sig!==run.sig||!gi.proposal){
-      run.sig=sig;
-      if(window.__match.proposeVisit(ds.slice(0,3)))run.proposed=true;
+      run.sig=sig;cancelAuto();
+      if(window.__match.proposeVisit(vd)){run.proposed=true;log('propose '+vd.map(label).join(','));}
     }
-    var done=ds.length>=3||st.take;
-    if(done&&run.proposed&&!run.autoT){
-      var ms=st.take?600:1600;
+    var done=vd.length>=3||st&&st.take;
+    if(done&&run.proposed&&!run.autoT&&!run.edit){
+      var ms=st&&st.take?800:2000;
       run.auto={t0:Date.now(),ms:ms};
       run.autoT=setTimeout(function(){
         run.autoT=null;run.auto=null;
-        var g=gameInfo();if(!g||!g.proposal||run.used)return;
-        run.used=true;run.proposed=false;
-        try{window.__match.confirmVisit();}catch(e){}
+        var g=gameInfo();if(!g||!g.proposal||run.used||run.edit)return;
+        run.used=true;run.proposed=false;clearFix();
+        log('auto confirm');try{window.__match.confirmVisit();}catch(e){log('confirm error '+e);}
       },ms);
     }
   }
+  if(run.edit&&(!gi.kind||run.used))clearFix();
   /* the game waits for a new visit while Autodarts still holds the old darts: Autodarts missed the takeout */
   var waiting=gi.kind&&ds.length&&run.used;
   if(waiting){if(!run.stuckSince)run.stuckSince=Date.now();}else{run.stuckSince=0;if(!ds.length)run.resetFail=false;}
@@ -6575,7 +6597,7 @@ function step(){
 /* ask Autodarts to clear the board, the same as its Reset button */
 function resetBoard(){
   var base='http://'+host()+'/api/reset';
-  run.resetAt=Date.now();run.resetFail=false;paint();
+  run.resetAt=Date.now();run.resetFail=false;log('Next visit: reset sent');paint();
   try{fetch(base,{method:'POST',mode:'no-cors',cache:'no-store'}).catch(function(){});}catch(e){}
   try{fetch(base,{method:'PUT',cache:'no-store'}).catch(function(){});}catch(e){}
   setTimeout(function(){var st=A.state;if(st&&st.darts.length&&run.used)run.resetFail=true;run.resetAt=0;paint();},2500);
@@ -6599,7 +6621,9 @@ function statusText(){
 }
 function paint(){
   var el=document.getElementById('mbautolive');
-  if(el){
+  if(el&&el.parentNode)el.parentNode.classList.toggle('adedit',!!run.edit);
+  if(el&&run.edit){var ek=editHtml();if(el.dataset.k!==ek){el.dataset.k=ek;el.innerHTML=ek;}}
+  else if(el){
     var gi=gameInfo(),ds=gi&&gi.proposal?gi.proposal:(A.state&&!run.used?A.state.darts:[]),txt=statusText();
     var key=txt+'|'+ds.map(label).join(',')+'|'+(run.auto?1:0)+'|'+linked()+'|'+(run.used?1:0)+(run.resetFail?1:0)+(run.resetAt?1:0);
     if(el.dataset.k!==key||run.auto){
@@ -6621,6 +6645,42 @@ function paint(){
   var t=document.getElementById('mbautotest');if(t)t.innerHTML=testHtml();
 }
 
+/* ---------- correcting single darts ---------- */
+var ORDERN=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20];
+function editHtml(){
+  var st=A.state,vd=visitDarts(st?st.darts:[]);
+  var h='<div class="camhead"><span class="dot" aria-hidden="true"></span><b>'+(run.sel<0?'Tap the dart to fix':'Dart '+(run.sel+1)+': what did it hit?')+'</b><span class="tag">Autodarts</span></div><div class="slots">';
+  for(var i=0;i<3;i++){
+    var d=vd[i],can=i<=vd.length;
+    h+='<button type="button" class="slot'+(d?(d.m?' on':' miss'):'')+(run.sel===i?' sel':'')+'" data-mbauto="slot" data-i="'+i+'"'+(can?'':' disabled')+'>'+(d?label(d):can?'+':'')+'</button>';
+  }
+  h+='</div>';
+  if(run.sel>=0&&run.pickN==null){
+    h+='<div class="seg adnums">'+ORDERN.map(function(n){return '<button type="button" data-mbauto="num" data-n="'+n+'">'+n+'</button>';}).join('')
+      +'<button type="button" data-mbauto="num" data-n="25">25</button><button type="button" data-mbauto="miss">Miss</button></div>';
+  }else if(run.sel>=0){
+    var n=run.pickN,opts=n===25?[['1','25'],['2','Bull']]:[['1i','Single inner'],['1o','Single outer'],['2','Double '+n],['3','Treble '+n]];
+    h+='<div class="seg '+(opts.length===2?'two':'four')+'">'+opts.map(function(o){return '<button type="button" data-mbauto="mul" data-m="'+o[0]+'">'+o[1]+'</button>';}).join('')+'</div>'
+      +'<div class="actions"><button type="button" class="btn ghost" data-mbauto="num" data-n="-1">Other number</button></div>';
+  }
+  h+='<div class="actions"><button type="button" class="btn ghost" data-cam="hand">Type the whole visit</button><button type="button" class="btn primary" data-mbauto="done">Done</button></div>';
+  return h;
+}
+function editClick(a,b){
+  if(a==='correct'){if(run.edit){run.edit=false;run.sel=-1;run.pickN=null;log('correct closed');}else{run.edit=true;run.sel=-1;run.pickN=null;cancelAuto();log('correct opened');}}
+  else if(a==='slot'){run.sel=+b.dataset.i;run.pickN=null;}
+  else if(a==='num'){var n=+b.dataset.n;run.pickN=n<0?null:n;}
+  else if(a==='miss'||a==='mul'){
+    var d;
+    if(a==='miss')d={n:0,m:0};
+    else{var m=b.dataset.m,n2=run.pickN;d=n2===25?{n:25,m:+m}:m==='1i'?{n:n2,m:1,ring:'inner'}:m==='1o'?{n:n2,m:1,ring:'outer'}:{n:n2,m:+m};}
+    run.fix[run.sel]=d;run.fixN=Math.max(run.fixN,run.sel+1);log('fix dart '+(run.sel+1)+' = '+label(d));
+    run.sel=-1;run.pickN=null;
+  }
+  else if(a==='done'){run.edit=false;run.sel=-1;run.pickN=null;run.sig='';log('correct done');}
+  step();
+}
+
 /* ---------- settings: address and a connection test ---------- */
 function testHtml(){
   var st=A.state,ok=linked();
@@ -6633,12 +6693,20 @@ function settingsHtml(){
   return '<p class="cmuted">Autodarts must run on the computer you play on. Open Master Baller there, in Chrome or Edge. Darts you throw appear here by themselves; tap Correct if one is wrong.</p>'
     +'<label class="flabel" for="mbautohost">Autodarts address</label><input id="mbautohost" class="finput" autocomplete="off" spellcheck="false" value="'+host().replace(/"/g,'')+'">'
     +'<button type="button" class="btn ghost wide" data-mbauto="test">'+(run.testOn?'Testing the connection':'Test the connection')+'</button>'
-    +'<div id="mbautotest">'+(run.testOn?testHtml():'')+'</div>';
+    +'<div id="mbautotest">'+(run.testOn?testHtml():'')+'</div>'
+    +'<button type="button" class="btn ghost wide" data-mbauto="log">Copy the Autodarts log</button>';
 }
 document.addEventListener('click',function(e){
   var b=e.target.closest('[data-mbauto]');if(!b)return;
   e.preventDefault();e.stopPropagation();
   if(b.dataset.mbauto==='reset'){resetBoard();return;}
+  if(['correct','slot','num','miss','mul','done'].indexOf(b.dataset.mbauto)>=0){editClick(b.dataset.mbauto,b);return;}
+  if(b.dataset.mbauto==='log'){
+    var txt='Master Baller Autodarts log\n'+navigator.userAgent+'\n'+LOG.join('\n');
+    var done=function(){b.textContent='Log copied: paste it in the chat';};
+    try{navigator.clipboard.writeText(txt).then(done,function(){showLog(b,txt);});}catch(e){showLog(b,txt);}
+    return;
+  }
   if(b.dataset.mbauto==='test'){
     var inp=document.getElementById('mbautohost');if(inp)setHost(inp.value);
     closeAll();A.state=null;A.lastMsg=0;A.wsTried=0;A.via='';
@@ -6646,10 +6714,13 @@ document.addEventListener('click',function(e){
     clearTimeout(run.testT);run.testT=setTimeout(function(){run.testOn=false;paint();},60000);
   }
 },true);
+document.addEventListener('click',function(e){var b=e.target.closest('[data-cam],[data-act="back"]');if(b&&document.getElementById('mbautolive'))log('tap '+(b.dataset.cam||'back'));},true);
+function showLog(b,txt){var t=document.createElement('textarea');t.className='finput';t.style.height='180px';t.value=txt;b.parentNode.insertBefore(t,b.nextSibling);t.select();b.textContent='Select the text below and copy it';}
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='mbautohost'){setHost(e.target.value);closeAll();A.wsTried=0;}},true);
 
+var css=document.createElement('style');css.textContent='#mbautolive button.slot{cursor:pointer;font:inherit;font-family:var(--display);color:var(--chalk);background:#2A2440;border:2px solid var(--edge)}#mbautolive button.slot.on{background:var(--pink);color:var(--soot)}#mbautolive button.slot.sel{outline:3px solid var(--bluel);outline-offset:2px}#mbautolive .adnums{grid-template-columns:repeat(7,1fr);margin-top:8px}#mbautolive .seg{margin-top:8px}#mbautolive .seg.four{grid-template-columns:1fr 1fr}#mbautolive .seg button{min-height:44px}.adedit>.actions{display:none}';document.head.appendChild(css);
 window.MBAuto={paint:paint,settingsHtml:settingsHtml,linked:linked,
-  _test:{A:A,run:run,onRaw:onRaw,toDart:toDart,step:step,setHost:setHost}};
+  _test:{LOG:LOG,A:A,run:run,onRaw:onRaw,toDart:toDart,step:step,setHost:setHost}};
 })();
 
 </script>
