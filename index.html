@@ -6533,7 +6533,7 @@ function linked(){return A.wsOk||A.pollOk||Date.now()-A.lastMsg<3000;}
 setInterval(connTick,350);
 
 /* ---------- linking with the game ---------- */
-var run={used:false,sig:'',proposed:false,autoT:null,auto:null,testOn:false};
+var run={used:false,sig:'',proposed:false,autoT:null,auto:null,testOn:false,stuckSince:0,resetAt:0,resetFail:false};
 function gameInfo(){try{return window.__match&&window.__match.camInfo?window.__match.camInfo():null;}catch(e){return null;}}
 function cancelAuto(){clearTimeout(run.autoT);run.autoT=null;run.auto=null;}
 function sigOf(ds){return ds.map(function(d){return d.n+'.'+d.m+(d.ring?d.ring[0]:'');}).join(',');}
@@ -6567,7 +6567,18 @@ function step(){
       },ms);
     }
   }
+  /* the game waits for a new visit while Autodarts still holds the old darts: Autodarts missed the takeout */
+  var waiting=gi.kind&&ds.length&&run.used;
+  if(waiting){if(!run.stuckSince)run.stuckSince=Date.now();}else{run.stuckSince=0;if(!ds.length)run.resetFail=false;}
   paint();
+}
+/* ask Autodarts to clear the board, the same as its Reset button */
+function resetBoard(){
+  var base='http://'+host()+'/api/reset';
+  run.resetAt=Date.now();run.resetFail=false;paint();
+  try{fetch(base,{method:'POST',mode:'no-cors',cache:'no-store'}).catch(function(){});}catch(e){}
+  try{fetch(base,{method:'PUT',cache:'no-store'}).catch(function(){});}catch(e){}
+  setTimeout(function(){var st=A.state;if(st&&st.darts.length&&run.used)run.resetFail=true;run.resetAt=0;paint();},2500);
 }
 setInterval(step,200);
 setInterval(function(){if(run.auto)paint();},120);
@@ -6578,6 +6589,9 @@ function statusText(){
   if(!linked())return 'Looking for Autodarts on this computer';
   if(st&&st.running===false)return 'Autodarts is stopped: press Start in Autodarts';
   if(gi&&gi.proposal)return run.auto?'Taking this visit':'Is this right?';
+  if(run.resetAt)return 'Resetting Autodarts';
+  if(st&&st.darts.length&&run.used&&run.resetFail)return 'Press Reset in Autodarts';
+  if(st&&st.darts.length&&run.used&&run.stuckSince&&Date.now()-run.stuckSince>5000)return 'Autodarts did not see the takeout';
   if(st&&st.take)return 'Pull your darts out';
   if(st&&st.darts.length&&run.used)return 'Pull your darts out for the next visit';
   if(st&&st.darts.length&&gi&&!gi.kind)return 'Visit read, waiting for the game';
@@ -6587,7 +6601,7 @@ function paint(){
   var el=document.getElementById('mbautolive');
   if(el){
     var gi=gameInfo(),ds=gi&&gi.proposal?gi.proposal:(A.state&&!run.used?A.state.darts:[]),txt=statusText();
-    var key=txt+'|'+ds.map(label).join(',')+'|'+(run.auto?1:0)+'|'+linked();
+    var key=txt+'|'+ds.map(label).join(',')+'|'+(run.auto?1:0)+'|'+linked()+'|'+(run.used?1:0)+(run.resetFail?1:0)+(run.resetAt?1:0);
     if(el.dataset.k!==key||run.auto){
       el.dataset.k=key;
       var h='<div class="camhead"><span class="dot'+(linked()?'':' off')+'" aria-hidden="true"></span><b>'+txt+'</b><span class="tag">Autodarts</span></div><div class="slots">';
@@ -6595,6 +6609,11 @@ function paint(){
       h+='</div>';
       if(gi&&gi.kind==='defend'&&ds.length)h+='<div class="camtotal">'+ds.reduce(function(a,d){return a+(d.m?d.n*d.m:0);},0)+'</div>';
       if(run.auto){var p=Math.min(1,(Date.now()-run.auto.t0)/run.auto.ms);h+='<div class="bar"><i style="width:'+Math.round(p*100)+'%;animation:none"></i></div>';}
+      if(linked()&&gi&&gi.kind&&run.used&&A.state&&A.state.darts.length&&!run.resetAt){
+        var late=run.stuckSince&&Date.now()-run.stuckSince>5000;
+        if(late||run.resetFail)h+='<p class="camnote">'+(run.resetFail?'Master Baller could not reset Autodarts. Press Reset in the Autodarts app (the eject icon), then throw.':'Darts out? Tap Next visit to reset Autodarts.')+'</p>';
+        h+='<div class="actions"><button type="button" class="btn'+(late?' primary':' ghost')+'" data-mbauto="reset">Next visit</button></div>';
+      }
       if(!linked())h+='<p class="camnote">Start Autodarts on this computer and play Master Baller in Chrome or Edge on the same computer. Tap Correct to type your darts.</p>';
       el.innerHTML=h;
     }
@@ -6619,6 +6638,7 @@ function settingsHtml(){
 document.addEventListener('click',function(e){
   var b=e.target.closest('[data-mbauto]');if(!b)return;
   e.preventDefault();e.stopPropagation();
+  if(b.dataset.mbauto==='reset'){resetBoard();return;}
   if(b.dataset.mbauto==='test'){
     var inp=document.getElementById('mbautohost');if(inp)setHost(inp.value);
     closeAll();A.state=null;A.lastMsg=0;A.wsTried=0;A.via='';
