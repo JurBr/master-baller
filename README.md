@@ -35,3 +35,7 @@ Na een wijziging in `src/`: `python3 build.py`.
 ## Volgende stap: Android app
 
 Dezelfde bestanden worden de Android app via Capacitor (de webpagina in een app verpakt), met een GitHub Actions workflow die de APK bouwt. Daarvoor is geen Android Studio nodig.
+
+## Autodarts
+
+Speel je met Autodarts, open Master Baller dan op dezelfde computer als Autodarts (in Chrome of Edge) en kies bij **Settings** de score input **Autodarts**. Het spel leest de pijlen via de lokale koppeling van Autodarts (`ws://localhost:3180/api/events`, anders `http://localhost:3180/api/state`). Vraagt Chrome of de site apparaten op je lokale netwerk mag zoeken, kies dan **Allow**. De code staat in `src/autodarts.js`.

@@ -194,7 +194,7 @@ function close(){root().hidden=true;}
 function flagBtn(c,sel){var M=VS();return '<button type="button" class="cbtn" data-nt="'+c+'" aria-pressed="'+(sel===c)+'">'+M.flag(c)+'<span>'+teamName(c)+'</span></button>';}
 function seg(name,opts,val){return '<div class="seg '+(['','','two','three','four','five'][opts.length]||'')+'">'+opts.map(function(o){var k=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return '<button type="button" data-n'+name+'="'+k+'" aria-pressed="'+(String(val)===String(k))+'">'+l+'</button>';}).join('')+'</div>';}
 function avgRow(){return '<div class="avgrow"><b>Your 501 average</b><div class="stepper"><button type="button" class="btn" data-navg="-1" aria-label="Lower">−</button><input id="netavg" class="finput" type="number" inputmode="decimal" min="10" max="120" value="'+L.avg+'" aria-label="Your 501 average"><button type="button" class="btn" data-navg="1" aria-label="Higher">+</button></div></div>';}
-function inputSeg(){return '<span class="flabel">Score input on this phone</span>'+seg('in',[['manual','Tap to enter'],['camera','Camera']],L.input);}
+function inputSeg(){return '<span class="flabel">Score input on this phone</span>'+seg('in',[['manual','Tap to enter'],['camera','Camera'],['autodarts','Autodarts']],L.input);}
 function render(){
   var M=VS(),h='<div class="cpad">',r=L.room;
   if(!available()){

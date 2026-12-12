@@ -954,7 +954,7 @@ document.addEventListener('pointerdown',function(){if(!muted)audio();},true);
 
 /* ---------- settings: kept in this browser, the default for every match ---------- */
 var settings={input:'manual'};
-try{var s0=JSON.parse(localStorage.getItem('dsSettings')||'null');if(s0&&(s0.input==='manual'||s0.input==='camera'))settings.input=s0.input;if(s0&&(s0.names==='real'||s0.names==='club'))settings.names=s0.names;}catch(e){}
+try{var s0=JSON.parse(localStorage.getItem('dsSettings')||'null');if(s0&&(s0.input==='manual'||s0.input==='camera'||s0.input==='autodarts'))settings.input=s0.input;if(s0&&(s0.names==='real'||s0.names==='club'))settings.names=s0.names;}catch(e){}
 window.__settings={get:function(){return settings;},set:function(k,v){settings[k]=v;try{localStorage.setItem('dsSettings',JSON.stringify(settings));}catch(e){}}};
 
 /* ---------- score input ----------
@@ -982,7 +982,7 @@ function visitEmpty(k){
   return k==='defend'&&!st.visit.typed;
 }
 function cameraKind(){
-  if(!state||inputMode()!=='camera'||cam.manual||state.committing)return null;
+  var im=inputMode();if(!state||(im!=='camera'&&im!=='autodarts')||cam.manual||state.committing)return null;
   if(window.MBNet&&!MBNet.mine())return null;
   var k=visitKind();return k&&visitEmpty(k)?k:null;
 }
@@ -2038,8 +2038,9 @@ function visitTitle(k){
   return st.scene.second?'Second chance! <span>Score high</span>':st.opp+' break through <span>Score high</span>';
 }
 function cameraPanel(k){
-  var st=state,p=cam.proposal&&cam.proposal.kind===k?cam.proposal:null,real=hasRealCamera(),h='<div class="cam">';
+  var st=state,p=cam.proposal&&cam.proposal.kind===k?cam.proposal:null,ad=inputMode()==='autodarts',real=ad||hasRealCamera(),h='<div class="cam">';
   if(real){
+    if(ad)h='<div class="cam camreal"><div id="mbautolive"></div><div class="actions"><button type="button" class="btn ghost" data-cam="hand">Correct</button>'+(p?'<button type="button" class="btn primary" data-cam="ok">Confirm</button>':'')+'</div>';else
     h='<div class="cam camreal"><div id="mbcamlive"></div><div class="actions"><button type="button" class="btn ghost" data-mbcam="correct">Correct</button>'+(p?'<button type="button" class="btn primary" data-cam="ok">Confirm</button>':'')+'</div>';
     if(!p&&k==='pass'&&st.scene.directFk)h+='<div class="actions"><button type="button" class="btn shoot" data-act="fk">Shoot direct</button></div>';
     else if(!p&&k==='pass'&&st.scene.range)h+='<div class="actions"><button type="button" class="btn shoot" data-act="shoot">Long shot: '+st.scene.range[0]+'–'+st.scene.range[1]+'</button></div>';
@@ -2062,7 +2063,7 @@ function cameraPanel(k){
 }
 function inputToggle(){
   var m=inputMode();
-  return '<span class="label">Score input this match</span><div class="seg two">'+[['manual','Tap to enter'],['camera','Camera']].map(function(o){return '<button type="button" data-input="'+o[0]+'" aria-pressed="'+(m===o[0])+'">'+o[1]+'</button>';}).join('')+'</div>';
+  return '<span class="label">Score input this match</span><div class="seg three">'+[['manual','Tap to enter'],['camera','Camera'],['autodarts','Autodarts']].map(function(o){return '<button type="button" data-input="'+o[0]+'" aria-pressed="'+(m===o[0])+'">'+o[1]+'</button>';}).join('')+'</div>';
 }
 function render(){
   var st=state,L=st.career&&st.career.leagueName?st.career.leagueName:LEAGUES[Math.round(clamp(st.league,0,4))];
@@ -2118,6 +2119,7 @@ function render(){
   if(st.vs)p=vsStrip()+p;
   $('panel').innerHTML=p;
   if(window.MBCam&&MBCam.paint)try{MBCam.paint();}catch(e){}
+  if(window.MBAuto)try{MBAuto.paint();}catch(e){}
   if(window.MBNet&&state.vs)try{MBNet.afterRender();}catch(e){}
   renderSnd();renderOverlay();draw();fitCanvas();
 }
@@ -2412,7 +2414,7 @@ function vsRender(){
     [0,1].forEach(function(i){
       h+='<div class="avgrow">'+vsFlag(u.t[i],'hfl')+'<b>'+VS_TEAMS[u.t[i]].name+'</b><div class="stepper"><button type="button" class="btn" data-av="'+i+'" data-d="-1" aria-label="Lower">−</button><input id="vsavg'+i+'" class="finput" type="number" inputmode="decimal" min="10" max="120" value="'+u.avg[i]+'" aria-label="501 average '+VS_TEAMS[u.t[i]].name+'"><button type="button" class="btn" data-av="'+i+'" data-d="1" aria-label="Higher">+</button></div></div><p class="cmuted small" id="vsgk'+i+'">'+vsGkNote(i)+'</p>';
     });
-    h+='<span class="flabel">Score input</span>'+vsSeg('vin',[['manual','Tap to enter'],['camera','Camera']],u.input);
+    h+='<span class="flabel">Score input</span>'+vsSeg('vin',[['manual','Tap to enter'],['camera','Camera'],['autodarts','Autodarts']],u.input);
     h+='<button type="button" class="btn primary wide" data-v="lineup">Line up for the anthems</button><button type="button" class="btn ghost wide" data-v="step1">Back</button>';
   }
   $('vs').innerHTML=h+'</div>';
@@ -2870,7 +2872,7 @@ function kitPreview(canvas,kit){
   canvas.width=w*d;canvas.height=h*d;c2.setTransform(d,0,0,d,0,0);c2.clearRect(0,0,w,h);
   ctx=c2;try{player(w/2,h*.92,h*.105,kit,2);}finally{ctx=old;}
 }
-window.__match={vs:vsOpenSetup,start:startCareerMatch,quick:startQuick,proposeVisit:proposeVisit,confirmVisit:confirmVisit,refresh:function(){if(state&&state.scene)render();},manual:function(){cam.manual=true;cam.proposal=null;if(state&&state.scene)render();},camInfo:function(){return {mode:inputMode(),kind:cameraKind(),proposal:cam.proposal?cam.proposal.darts:null,inMatch:camInMatch()};},preview:kitPreview,standPreview:standPreview,resize:function(){resize();render();}};
+window.__match={vs:vsOpenSetup,start:startCareerMatch,quick:startQuick,proposeVisit:proposeVisit,confirmVisit:confirmVisit,refresh:function(){if(state&&state.scene)render();},manual:function(){cam.manual=true;cam.proposal=null;if(state&&state.scene)render();},camInfo:function(){return {mode:inputMode(),kind:cameraKind(),proposal:cam.proposal?cam.proposal.darts:null,inMatch:camInMatch(),manual:cam.manual};},preview:kitPreview,standPreview:standPreview,resize:function(){resize();render();}};
 window.__game={get state(){return state;},startPenalty:startPenalty,zoneRoutes:zoneRoutes,genSceneUp:genSceneUp,startShot:startShot,buildDefScene:buildDefScene,render:render};
 })();
 </script>
@@ -5141,8 +5143,10 @@ function renderSettings(){
   return (C?competitionHtml():'')+names+'<section class="ccard"><span class="label">Settings · score input</span><h2>How do you enter your darts?</h2>'
    +'<button type="button" class="choice" data-set="input" data-val="manual" aria-pressed="'+(s.input==='manual')+'"><b>Tap to enter</b><span>You tap what each dart hit.</span></button>'
    +'<button type="button" class="choice" data-set="input" data-val="camera" aria-pressed="'+(s.input==='camera')+'"><b>Camera</b><span>One phone or webcam near the board reads your darts. Tap Correct when it gets one wrong.</span></button>'
+   +'<button type="button" class="choice" data-set="input" data-val="autodarts" aria-pressed="'+(s.input==='autodarts')+'"><b>Autodarts</b><span>Your Autodarts cameras read your darts. Play on the computer that runs Autodarts.</span></button>'
    +'<p class="cmuted">This is the default for every match. You can still switch for one match before kick off.</p>'
-   +camSettingsHtml()+'</section>';
+   +camSettingsHtml()+'</section>'
+   +(s.input==='autodarts'&&window.MBAuto?'<section class="ccard"><span class="label">Settings · Autodarts</span><h2>Connect to Autodarts</h2>'+MBAuto.settingsHtml()+'</section>':'');
 }
 function renderClub(){
   var t=C.totals,h='<section class="ccard"><span class="label">Club</span><dl class="stats"><dt>Country</dt><dd>'+flag(C.you.country)+' '+esc(C.you.country)+'</dd><dt>Money</dt><dd>'+money(C.money)+'</dd><dt>Fans</dt><dd>'+C.fans.toLocaleString('en-US')+'</dd><dt>Matches</dt><dd>'+t.played+' ('+t.won+' W, '+t.drawn+' D, '+t.lost+' L)</dd><dt>Goals</dt><dd>'+t.gf+' for, '+t.ga+' against</dd><dt>180s</dt><dd>'+t.max180+'</dd><dt>Checkouts of 100+</dt><dd>'+t.ton+'</dd></dl></section>';
@@ -6255,7 +6259,7 @@ function close(){root().hidden=true;}
 function flagBtn(c,sel){var M=VS();return '<button type="button" class="cbtn" data-nt="'+c+'" aria-pressed="'+(sel===c)+'">'+M.flag(c)+'<span>'+teamName(c)+'</span></button>';}
 function seg(name,opts,val){return '<div class="seg '+(['','','two','three','four','five'][opts.length]||'')+'">'+opts.map(function(o){var k=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return '<button type="button" data-n'+name+'="'+k+'" aria-pressed="'+(String(val)===String(k))+'">'+l+'</button>';}).join('')+'</div>';}
 function avgRow(){return '<div class="avgrow"><b>Your 501 average</b><div class="stepper"><button type="button" class="btn" data-navg="-1" aria-label="Lower">−</button><input id="netavg" class="finput" type="number" inputmode="decimal" min="10" max="120" value="'+L.avg+'" aria-label="Your 501 average"><button type="button" class="btn" data-navg="1" aria-label="Higher">+</button></div></div>';}
-function inputSeg(){return '<span class="flabel">Score input on this phone</span>'+seg('in',[['manual','Tap to enter'],['camera','Camera']],L.input);}
+function inputSeg(){return '<span class="flabel">Score input on this phone</span>'+seg('in',[['manual','Tap to enter'],['camera','Camera'],['autodarts','Autodarts']],L.input);}
 function render(){
   var M=VS(),h='<div class="cpad">',r=L.room;
   if(!available()){
@@ -6441,6 +6445,191 @@ var css=document.createElement('style');css.textContent=[
 window.MBNet={open:open,afterRender:afterRender,frame:frame,available:available,
   on:function(){return S.on&&S.started;},mine:function(){return !S.on||!S.started||S.inCtl;},input:function(){return S.input;},me:function(){return S.me;},
   _S:S,_L:L};
+})();
+
+</script>
+<script>
+/* Master Baller: Autodarts as score input.
+   Autodarts (the Board Manager or Winmau Autodarts desktop app) runs on the same computer as the game.
+   This module reads its local API and hands every visit to the game through window.__match.proposeVisit.
+     ws://localhost:3180/api/events   pushed updates (tried first)
+     http://localhost:3180/api/state  polled when the websocket gives nothing
+   A state looks like {connected, event:'throwDetected', running, status:'throw', throws:[{segmentNumber, multiplier, bed, ...}]}.
+   Older versions nest the field as throws[i].segment.{number, multiplier, bed}; both shapes are read.
+   The throws list holds the darts of the visit on the board; it empties after the takeout. */
+(function(){
+'use strict';
+var HKEY='mbAutoHost';
+function host(){try{return (localStorage.getItem(HKEY)||'localhost:3180').trim().replace(/^https?:\/\//,'').replace(/\/+$/,'');}catch(e){return 'localhost:3180';}}
+function setHost(h){try{localStorage.setItem(HKEY,String(h||'').trim());}catch(e){}}
+
+/* ---------- reading Autodarts ---------- */
+var A={ws:null,wsOk:false,wsTried:0,poll:null,pollOk:false,pollErr:'',lastMsg:0,state:null,want:false,idleSince:0,raw:'',via:''};
+function lc(s){return String(s==null?'':s).toLowerCase();}
+function findState(o,depth){
+  if(!o||typeof o!=='object'||(depth||0)>3)return null;
+  if(Array.isArray(o.throws)||'status' in o&&('event' in o||'running' in o))return o;
+  var keys=['data','state','payload','body','message'];
+  for(var i=0;i<keys.length;i++){var r=findState(o[keys[i]],(depth||0)+1);if(r)return r;}
+  return null;
+}
+function toDart(t){
+  if(!t||typeof t!=='object')return null;
+  var s=t.segment&&typeof t.segment==='object'?t.segment:t;
+  var n=+(s.number!=null?s.number:s.segmentNumber!=null?s.segmentNumber:0)||0;
+  var m=+(s.multiplier!=null?s.multiplier:t.multiplier!=null?t.multiplier:0)||0;
+  var bed=lc(s.bed||t.bed),name=lc(s.name||t.segmentName);
+  if(!m||!n||bed.indexOf('outside')>=0||name==='outside'||name==='miss'||name==='m0')return {n:0,m:0};
+  if(name.indexOf('bull')>=0&&name!=='25')n=25;
+  if(n===25)return {n:25,m:m>=2?2:1};
+  if(n<1||n>20)return {n:0,m:0};
+  m=Math.max(1,Math.min(3,m));
+  var d={n:n,m:m};
+  if(m===1)d.ring=bed.indexOf('outer')>=0?'outer':'inner';
+  return d;
+}
+function takeLike(st){return st&&(lc(st.status).indexOf('takeout')>=0||lc(st.event).indexOf('takeout')>=0);}
+function onState(st){
+  A.state={status:st.status,event:st.event,running:st.running,connected:st.connected,
+    darts:(Array.isArray(st.throws)?st.throws:[]).map(toDart).filter(Boolean),take:takeLike(st),t:Date.now()};
+  A.lastMsg=Date.now();
+  step();
+}
+function onRaw(txt,via){
+  A.raw=String(txt).slice(0,400);
+  var o;try{o=JSON.parse(txt);}catch(e){return;}
+  var st=findState(o);
+  if(st){A.via=via;onState(st);}
+}
+function openWs(){
+  if(A.ws||!('WebSocket' in window))return;
+  A.wsTried=Date.now();
+  var ws;try{ws=new WebSocket('ws://'+host()+'/api/events');}catch(e){A.ws=null;return;}
+  A.ws=ws;
+  ws.onopen=function(){A.wsOk=true;paint();};
+  ws.onmessage=function(e){A.wsOk=true;if(typeof e.data==='string')onRaw(e.data,'ws');};
+  ws.onerror=function(){};
+  ws.onclose=function(){if(A.ws===ws){A.ws=null;A.wsOk=false;paint();}};
+}
+function pollOnce(){
+  if(!A.want)return;
+  var ctl='AbortController' in window?new AbortController():null,tm=setTimeout(function(){if(ctl)ctl.abort();},1500);
+  fetch('http://'+host()+'/api/state',{cache:'no-store',signal:ctl?ctl.signal:undefined}).then(function(r){return r.text();}).then(function(t){
+    clearTimeout(tm);A.pollOk=true;A.pollErr='';onRaw(t,'poll');
+  }).catch(function(e){clearTimeout(tm);A.pollOk=false;A.pollErr=e&&e.name||'error';paint();});
+}
+/* polling runs while the websocket has not delivered a state for a while */
+function connTick(){
+  if(!A.want){closeAll();return;}
+  if(!A.ws&&Date.now()-A.wsTried>4000)openWs();
+  var wsFresh=A.via==='ws'&&Date.now()-A.lastMsg<4000;
+  if(!wsFresh)pollOnce();
+}
+function closeAll(){
+  if(A.ws){try{A.ws.close();}catch(e){}A.ws=null;}
+  A.wsOk=false;A.pollOk=false;
+}
+function linked(){return A.wsOk||A.pollOk||Date.now()-A.lastMsg<3000;}
+setInterval(connTick,350);
+
+/* ---------- linking with the game ---------- */
+var run={used:false,sig:'',proposed:false,autoT:null,auto:null,testOn:false};
+function gameInfo(){try{return window.__match&&window.__match.camInfo?window.__match.camInfo():null;}catch(e){return null;}}
+function cancelAuto(){clearTimeout(run.autoT);run.autoT=null;run.auto=null;}
+function sigOf(ds){return ds.map(function(d){return d.n+'.'+d.m+(d.ring?d.ring[0]:'');}).join(',');}
+function step(){
+  var gi=gameInfo(),st=A.state;
+  var wants=!!(gi&&gi.mode==='autodarts'&&gi.inMatch);
+  A.want=wants||run.testOn;
+  if(wants)A.idleSince=0;
+  if(!wants){cancelAuto();run.proposed=false;paint();return;}
+  var ds=st?st.darts:[];
+  /* a new visit starts on the board once the darts are out */
+  if(!ds.length){run.used=false;run.sig='';if(run.proposed&&!gi.proposal)run.proposed=false;}
+  /* the player tapped Confirm or Correct himself: this visit on the board is done */
+  if(run.proposed&&!gi.proposal){run.proposed=false;cancelAuto();if(ds.length)run.used=true;}
+  if(gi.manual&&ds.length)run.used=true;
+  if(gi.kind&&ds.length&&!run.used){
+    var sig=sigOf(ds);
+    if(sig!==run.sig||!gi.proposal){
+      run.sig=sig;
+      if(window.__match.proposeVisit(ds.slice(0,3)))run.proposed=true;
+    }
+    var done=ds.length>=3||st.take;
+    if(done&&run.proposed&&!run.autoT){
+      var ms=st.take?600:1600;
+      run.auto={t0:Date.now(),ms:ms};
+      run.autoT=setTimeout(function(){
+        run.autoT=null;run.auto=null;
+        var g=gameInfo();if(!g||!g.proposal||run.used)return;
+        run.used=true;run.proposed=false;
+        try{window.__match.confirmVisit();}catch(e){}
+      },ms);
+    }
+  }
+  paint();
+}
+setInterval(step,200);
+setInterval(function(){if(run.auto)paint();},120);
+
+function label(d){if(!d||!d.m)return 'miss';if(d.n===25)return d.m===2?'Bull':'25';return (d.m===1?'':d.m===2?'D':'T')+d.n;}
+function statusText(){
+  var gi=gameInfo(),st=A.state;
+  if(!linked())return 'Looking for Autodarts on this computer';
+  if(st&&st.running===false)return 'Autodarts is stopped: press Start in Autodarts';
+  if(gi&&gi.proposal)return run.auto?'Taking this visit':'Is this right?';
+  if(st&&st.take)return 'Pull your darts out';
+  if(st&&st.darts.length&&run.used)return 'Pull your darts out for the next visit';
+  if(st&&st.darts.length&&gi&&!gi.kind)return 'Visit read, waiting for the game';
+  return st&&st.darts.length?'Dart '+st.darts.length+' seen':'Throw your darts';
+}
+function paint(){
+  var el=document.getElementById('mbautolive');
+  if(el){
+    var gi=gameInfo(),ds=gi&&gi.proposal?gi.proposal:(A.state&&!run.used?A.state.darts:[]),txt=statusText();
+    var key=txt+'|'+ds.map(label).join(',')+'|'+(run.auto?1:0)+'|'+linked();
+    if(el.dataset.k!==key||run.auto){
+      el.dataset.k=key;
+      var h='<div class="camhead"><span class="dot'+(linked()?'':' off')+'" aria-hidden="true"></span><b>'+txt+'</b><span class="tag">Autodarts</span></div><div class="slots">';
+      for(var i=0;i<3;i++){var d=ds[i];h+='<span class="slot'+(d?(d.m?' on':' miss'):'')+'">'+(d?label(d):'')+'</span>';}
+      h+='</div>';
+      if(gi&&gi.kind==='defend'&&ds.length)h+='<div class="camtotal">'+ds.reduce(function(a,d){return a+(d.m?d.n*d.m:0);},0)+'</div>';
+      if(run.auto){var p=Math.min(1,(Date.now()-run.auto.t0)/run.auto.ms);h+='<div class="bar"><i style="width:'+Math.round(p*100)+'%;animation:none"></i></div>';}
+      if(!linked())h+='<p class="camnote">Start Autodarts on this computer and play Master Baller in Chrome or Edge on the same computer. Tap Correct to type your darts.</p>';
+      el.innerHTML=h;
+    }
+  }
+  var t=document.getElementById('mbautotest');if(t)t.innerHTML=testHtml();
+}
+
+/* ---------- settings: address and a connection test ---------- */
+function testHtml(){
+  var st=A.state,ok=linked();
+  var h='<p class="cmuted"><b>'+(ok?'Connected to Autodarts':'Not connected yet')+'</b>'+(ok&&A.via?' ('+(A.via==='ws'?'live link':'checking every moment')+')':'')+'</p>';
+  if(ok&&st)h+='<p class="cmuted">Status: '+String(st.status||'?').replace(/[<>&]/g,'')+(st.darts.length?' · darts on the board: '+st.darts.map(label).join(', '):' · no darts on the board')+'</p>';
+  if(!ok&&run.testOn&&Date.now()-run.testOn>3000)h+='<p class="cmuted">Is Autodarts running on this computer, and did you open Master Baller on that same computer? If Chrome asks whether this site may look for devices on your local network, choose Allow.'+(A.pollErr?' ('+A.pollErr+')':'')+'</p>';
+  return h;
+}
+function settingsHtml(){
+  return '<p class="cmuted">Autodarts must run on the computer you play on. Open Master Baller there, in Chrome or Edge. Darts you throw appear here by themselves; tap Correct if one is wrong.</p>'
+    +'<label class="flabel" for="mbautohost">Autodarts address</label><input id="mbautohost" class="finput" autocomplete="off" spellcheck="false" value="'+host().replace(/"/g,'')+'">'
+    +'<button type="button" class="btn ghost wide" data-mbauto="test">'+(run.testOn?'Testing the connection':'Test the connection')+'</button>'
+    +'<div id="mbautotest">'+(run.testOn?testHtml():'')+'</div>';
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-mbauto]');if(!b)return;
+  e.preventDefault();e.stopPropagation();
+  if(b.dataset.mbauto==='test'){
+    var inp=document.getElementById('mbautohost');if(inp)setHost(inp.value);
+    closeAll();A.state=null;A.lastMsg=0;A.wsTried=0;A.via='';
+    run.testOn=Date.now();A.want=true;b.textContent='Testing the connection';paint();
+    clearTimeout(run.testT);run.testT=setTimeout(function(){run.testOn=false;paint();},60000);
+  }
+},true);
+document.addEventListener('change',function(e){if(e.target&&e.target.id==='mbautohost'){setHost(e.target.value);closeAll();A.wsTried=0;}},true);
+
+window.MBAuto={paint:paint,settingsHtml:settingsHtml,linked:linked,
+  _test:{A:A,run:run,onRaw:onRaw,toDart:toDart,step:step,setHost:setHost}};
 })();
 
 </script>
