@@ -108,7 +108,7 @@ function step(){
   var wants=!!(gi&&gi.mode==='autodarts'&&gi.inMatch);
   A.want=wants||run.testOn;
   if(wants)A.idleSince=0;
-  if(!wants){cancelAuto();run.proposed=false;paint();return;}
+  if(!wants){cancelAuto();run.proposed=false;if(playStep(st))return;pl.on=false;paint();return;}
   logGame(gi);
   var ds=st?st.darts:[];
   /* a new visit starts on the board once the darts are out */
@@ -143,13 +143,59 @@ function step(){
   if(waiting){if(!run.stuckSince)run.stuckSince=Date.now();}else{run.stuckSince=0;if(!ds.length)run.resetFail=false;}
   paint();
 }
+/* ---------- drills and The Back Stage: every dart goes straight in ---------- */
+var pl={on:false,idx:0,skip:false,lastLen:0,stuckSince:0};
+function playInfo(){try{return window.__play?window.__play.info():null;}catch(e){return null;}}
+function playStep(st){
+  var pi=playInfo();
+  if(!pi||!pi.active){return false;}
+  A.want=true;
+  var ds=st?st.darts:[];
+  if(!pl.on){pl.on=true;pl.idx=ds.length;pl.skip=ds.length>0;pl.lastLen=ds.length;log('play '+pi.kind+' starts, darts on the board: '+ds.length);}
+  if(!ds.length){if(pl.lastLen>0){log('takeout');try{window.__play.visitEnd();}catch(e){}}pl.idx=0;pl.skip=false;}
+  if(ds.length<pl.idx)pl.idx=ds.length;
+  pl.lastLen=ds.length;
+  while(!pl.skip&&pl.idx<ds.length){
+    var r;try{r=window.__play.dart(ds[pl.idx]);}catch(e){r='skip';log('play error '+e);}
+    if(r==='wait')break;
+    log('play '+label(ds[pl.idx])+' -> '+r);
+    pl.idx++;
+    if(r==='end')pl.skip=true;
+  }
+  var waiting=ds.length&&(pl.skip||pl.idx>=3);
+  if(waiting){if(!pl.stuckSince)pl.stuckSince=Date.now();}else{pl.stuckSince=0;if(!ds.length)run.resetFail=false;}
+  paint();
+  return true;
+}
+function paintPlay(){
+  var el=document.getElementById('mbautoplay');if(!el)return;
+  var pi=playInfo()||{},st=A.state,ds=st?st.darts:[],ok=linked();
+  var late=pl.stuckSince&&Date.now()-pl.stuckSince>5000,txt;
+  if(!ok)txt='Looking for Autodarts on this computer';
+  else if(st&&st.running===false)txt='Autodarts is stopped: press Start in Autodarts';
+  else if(run.resetAt)txt='Resetting Autodarts';
+  else if(ds.length&&run.resetFail)txt='Press Reset in Autodarts';
+  else if(ds.length&&(pl.skip||pl.idx>=3))txt=late?'Autodarts did not see the takeout':'Pull your darts out';
+  else txt=pi.target?'Throw at '+pi.target:'Throw your darts';
+  var key=txt+'|'+ds.map(label).join(',')+'|'+ok+'|'+(late?1:0)+(run.resetFail?1:0);
+  if(el.dataset.k===key)return;el.dataset.k=key;
+  var h='<div class="camhead"><span class="dot'+(ok?'':' off')+'" aria-hidden="true"></span><b>'+txt+'</b><span class="tag">Autodarts</span></div><div class="slots">';
+  for(var i=0;i<3;i++){var d=ds[i];h+='<span class="slot'+(d?(d.m?' on':' miss'):'')+'">'+(d?label(d):'')+'</span>';}
+  h+='</div>';
+  if(ok&&ds.length&&(pl.skip||pl.idx>=3)&&!run.resetAt&&(late||run.resetFail)){
+    h+='<p class="camnote">'+(run.resetFail?'Master Baller could not reset Autodarts. Press Reset in the Autodarts app, then throw.':'Darts out? Tap Next visit to reset Autodarts.')+'</p><div class="actions"><button type="button" class="btn primary" data-mbauto="reset">Next visit</button></div>';
+  }
+  h+='<p class="camnote">A dart read wrong? Tap Undo and enter it with the buttons below.</p>';
+  el.innerHTML=h;
+}
+
 /* ask Autodarts to clear the board, the same as its Reset button */
 function resetBoard(){
   var base='http://'+host()+'/api/reset';
   run.resetAt=Date.now();run.resetFail=false;log('Next visit: reset sent');paint();
   try{fetch(base,{method:'POST',mode:'no-cors',cache:'no-store'}).catch(function(){});}catch(e){}
   try{fetch(base,{method:'PUT',cache:'no-store'}).catch(function(){});}catch(e){}
-  setTimeout(function(){var st=A.state;if(st&&st.darts.length&&run.used)run.resetFail=true;run.resetAt=0;paint();},2500);
+  setTimeout(function(){var st=A.state;if(st&&st.darts.length)run.resetFail=true;run.resetAt=0;paint();},2500);
 }
 setInterval(step,200);
 setInterval(function(){if(run.auto)paint();},120);
@@ -192,6 +238,7 @@ function paint(){
     }
   }
   var t=document.getElementById('mbautotest');if(t)t.innerHTML=testHtml();
+  paintPlay();
 }
 
 /* ---------- correcting single darts ---------- */
@@ -267,7 +314,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-cam]
 function showLog(b,txt){var t=document.createElement('textarea');t.className='finput';t.style.height='180px';t.value=txt;b.parentNode.insertBefore(t,b.nextSibling);t.select();b.textContent='Select the text below and copy it';}
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='mbautohost'){setHost(e.target.value);closeAll();A.wsTried=0;}},true);
 
-var css=document.createElement('style');css.textContent='#mbautolive button.slot{cursor:pointer;font:inherit;font-family:var(--display);color:var(--chalk);background:#2A2440;border:2px solid var(--edge)}#mbautolive button.slot.on{background:var(--pink);color:var(--soot)}#mbautolive button.slot.sel{outline:3px solid var(--bluel);outline-offset:2px}#mbautolive .adnums{grid-template-columns:repeat(7,1fr);margin-top:8px}#mbautolive .seg{margin-top:8px}#mbautolive .seg.four{grid-template-columns:1fr 1fr}#mbautolive .seg button{min-height:44px}.adedit>.actions{display:none}';document.head.appendChild(css);
+var css=document.createElement('style');css.textContent='#mbautolive button.slot{cursor:pointer;font:inherit;font-family:var(--display);color:var(--chalk);background:#2A2440;border:2px solid var(--edge)}#mbautolive button.slot.on{background:var(--pink);color:var(--soot)}#mbautolive button.slot.sel{outline:3px solid var(--bluel);outline-offset:2px}#mbautolive .adnums{grid-template-columns:repeat(7,1fr);margin-top:8px}#mbautolive .seg{margin-top:8px}#mbautolive .seg.four{grid-template-columns:1fr 1fr}#mbautolive .seg button{min-height:44px}.adstrip{background:var(--slate);border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}.adstrip .slots{display:flex;gap:6px;justify-content:center}.adstrip .slot{flex:0 0 76px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:2px dashed var(--edge);font-family:var(--display);font-size:13px}.adstrip .slot.on{background:var(--pink);color:var(--soot);border-style:solid}.adstrip .slot.miss{border-style:solid;color:var(--bluel)}.adstrip .camhead{display:flex;align-items:center;gap:8px}.adstrip .camhead .tag{margin-left:auto}.adstrip .camnote{margin:0;font-size:12px;color:var(--muted)}.adedit>.actions{display:none}';document.head.appendChild(css);
 window.MBAuto={paint:paint,settingsHtml:settingsHtml,linked:linked,
   _test:{LOG:LOG,A:A,run:run,onRaw:onRaw,toDart:toDart,step:step,setHost:setHost}};
 })();
