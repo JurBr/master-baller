@@ -108,9 +108,16 @@ function step(){
   var wants=!!(gi&&gi.mode==='autodarts'&&gi.inMatch);
   A.want=wants||run.testOn;
   if(wants)A.idleSince=0;
-  if(!wants){cancelAuto();run.proposed=false;if(playStep(st))return;pl.on=false;paint();return;}
+  if(!wants){run.wasWant=false;cancelAuto();run.proposed=false;if(playStep(st))return;pl.on=false;paint();return;}
   logGame(gi);
   var ds=st?st.darts:[];
+  /* darts still in the board when a match starts are from before: wait for the takeout */
+  if(!run.wasWant){run.wasWant=true;run.sig='';run.proposed=false;clearFix();run.startAt=Date.now();log('match starts');}
+  if(run.startAt){
+    /* wait for a fresh report from Autodarts before trusting what is on the board */
+    if(!(st&&st.t>=run.startAt)&&Date.now()-run.startAt<5000){paint();return;}
+    run.startAt=0;run.used=ds.length>0;run.lastLen=ds.length;log('darts already on the board at the start: '+ds.length);
+  }
   /* a new visit starts on the board once the darts are out */
   if(!ds.length&&run.lastLen){run.used=false;run.sig='';if(!run.edit)clearFix();}
   if(!ds.length&&run.used){run.used=false;run.sig='';}
@@ -151,7 +158,11 @@ function playStep(st){
   if(!pi||!pi.active){return false;}
   A.want=true;
   var ds=st?st.darts:[];
-  if(!pl.on){pl.on=true;pl.idx=ds.length;pl.skip=ds.length>0;pl.lastLen=ds.length;log('play '+pi.kind+' starts, darts on the board: '+ds.length);}
+  if(!pl.on){pl.on=true;pl.startAt=Date.now();log('play '+pi.kind+' starts');}
+  if(pl.startAt){
+    if(!(st&&st.t>=pl.startAt)&&Date.now()-pl.startAt<5000){paint();return true;}
+    pl.startAt=0;pl.idx=ds.length;pl.skip=ds.length>0;pl.lastLen=ds.length;log('darts already on the board at the start: '+ds.length);
+  }
   if(!ds.length){if(pl.lastLen>0){log('takeout');try{window.__play.visitEnd();}catch(e){}}pl.idx=0;pl.skip=false;}
   if(ds.length<pl.idx)pl.idx=ds.length;
   pl.lastLen=ds.length;
@@ -170,11 +181,12 @@ function playStep(st){
 function paintPlay(){
   var el=document.getElementById('mbautoplay');if(!el)return;
   var mini=el.classList.contains('mini');
-  var pi=playInfo()||{},st=A.state,ds=st?st.darts:[],ok=linked();
+  var pi=playInfo()||{},st=A.state,ds=st&&!pl.startAt?st.darts:[],ok=linked();
   var late=pl.stuckSince&&Date.now()-pl.stuckSince>5000,txt;
   if(!ok)txt='Looking for Autodarts on this computer';
   else if(st&&st.running===false)txt='Autodarts is stopped: press Start in Autodarts';
   else if(run.resetAt)txt='Resetting Autodarts';
+  else if(pl.startAt)txt='Connecting to Autodarts';
   else if(ds.length&&run.resetFail)txt='Press Reset in Autodarts';
   else if(ds.length&&(pl.skip||pl.idx>=3))txt=late?(mini?'Takeout not seen':'Autodarts did not see the takeout'):'Pull your darts out';
   else txt=pi.target?'Throw at '+pi.target:'Throw your darts';
@@ -212,6 +224,7 @@ function label(d){if(!d||!d.m)return 'miss';if(d.n===25)return d.m===2?'Bull':'2
 function statusText(){
   var gi=gameInfo(),st=A.state;
   if(!linked())return 'Looking for Autodarts on this computer';
+  if(run.startAt)return 'Connecting to Autodarts';
   if(st&&st.running===false)return 'Autodarts is stopped: press Start in Autodarts';
   if(gi&&gi.proposal)return run.auto?'Taking this visit':'Is this right?';
   if(run.resetAt)return 'Resetting Autodarts';
@@ -227,13 +240,14 @@ function paint(){
   if(el&&el.parentNode)el.parentNode.classList.toggle('adedit',!!run.edit);
   if(el&&run.edit){var ek=editHtml();if(el.dataset.k!==ek){el.dataset.k=ek;el.innerHTML=ek;}}
   else if(el){
-    var gi=gameInfo(),ds=gi&&gi.proposal?gi.proposal:(A.state&&!run.used?A.state.darts:[]),txt=statusText();
+    var gi=gameInfo(),ds=gi&&gi.proposal?gi.proposal:(A.state&&!run.used&&!run.startAt?A.state.darts:[]),txt=statusText();
     var key=txt+'|'+ds.map(label).join(',')+'|'+(run.auto?1:0)+'|'+linked()+'|'+(run.used?1:0)+(run.resetFail?1:0)+(run.resetAt?1:0);
     if(el.dataset.k!==key||run.auto){
       el.dataset.k=key;
       var h='<div class="camhead"><span class="dot'+(linked()?'':' off')+'" aria-hidden="true"></span><b>'+txt+'</b><span class="tag">Autodarts</span></div><div class="slots">';
       for(var i=0;i<3;i++){var d=ds[i];h+='<span class="slot'+(d?(d.m?' on':' miss'):'')+'">'+(d?label(d):'')+'</span>';}
       h+='</div>';
+      if(gi&&gi.kind==='doubles')h+='<p class="camnote">Only the three doubles count here. A single is a miss, so keep aiming at the same doubles.</p>';
       if(gi&&gi.kind==='defend'&&ds.length)h+='<div class="camtotal">'+ds.reduce(function(a,d){return a+(d.m?d.n*d.m:0);},0)+'</div>';
       if(run.auto){var p=Math.min(1,(Date.now()-run.auto.t0)/run.auto.ms);h+='<div class="bar"><i style="width:'+Math.round(p*100)+'%;animation:none"></i></div>';}
       if(linked()&&gi&&gi.kind&&run.used&&A.state&&A.state.darts.length&&!run.resetAt){
