@@ -774,7 +774,9 @@ let BEST={};
 if(!EMBED)try{BEST=JSON.parse(localStorage.getItem('mbGlobeBest')||'{}')||{};}catch(e){BEST={};}
 function saveBest(id,stars){if((BEST[id]||0)>=stars)return;BEST[id]=stars;if(!EMBED)try{localStorage.setItem('mbGlobeBest',JSON.stringify(BEST));}catch(e){}}
 const LIVES=3;
-const allowedD=sh=>sh.bull?[25]:sh.score.map(i=>sh.nums[i]);
+/* the finish: like a real leg, any double (or the bull) checks out; the ball still goes in like the real goal */
+const ANYD=Array.from({length:20},(_,i)=>i+1).concat([25]);
+const allowedD=sh=>ANYD;
 const dlab=n=>n===25?'Bull':'D'+n;
 const starHtml=(n,max=3)=>'★'.repeat(n)+'<i>'+'★'.repeat(max-n)+'</i>';
 const THROWS=[];for(let n=1;n<=20;n++)for(let m=1;m<=3;m++)THROWS.push({n:n,m:m,v:n*m});THROWS.push({n:25,m:1,v:25},{n:25,m:2,v:50});
@@ -858,7 +860,7 @@ function renderMenu(){
 }
 function renderSel(){
   const g=GOALS[SEL],b=BEST[g.id]||0;
-  $('sel').innerHTML='<div class="selc"><h2>'+g.title+'</h2><p class="pst"><b>'+poster(g)+', '+g.year+'</b>'+g.where.charAt(0).toUpperCase()+g.where.slice(1)+' ('+g.host+'), '+g.clock+'</p><p>'+stepsLabel(g)+'. Finish: check out '+g.shot.co+' on '+allowedD(g.shot).map(dlab).join(' or ')+'.</p>'+
+  $('sel').innerHTML='<div class="selc"><h2>'+g.title+'</h2><p class="pst"><b>'+poster(g)+', '+g.year+'</b>'+g.where.charAt(0).toUpperCase()+g.where.slice(1)+' ('+g.host+'), '+g.clock+'</p><p>'+stepsLabel(g)+'. Finish: check out '+g.shot.co+''+'.</p>'+
     '<div class="lrow"><b>Your best<small>'+['Not played yet','Singles lit','Double ring lit','Treble ring and gold wire'][b]+'</small></b><span class="stars">'+starHtml(b)+'</span><button type="button" class="btn pink" data-play="'+SEL+'"'+(canPlay()?'':' disabled')+'>Play</button></div>'+
     (EMBED&&HOST?'<p class="att">'+(HOST.left?'Each goal you start uses one globe: '+HOST.left+' of '+HOST.max+' left before your next match. Stars pay XP and money.':'No globes left. Play your next league or cup match for five new attempts.')+'</p>':'')+'</div>';
 }
@@ -1122,14 +1124,11 @@ function drawGoal(){
   const isGoal=out&&out.type==='goal';
   const arcH=(sh.path.arc||0)*H*.28,cur=(sh.path.curve||0)*W*.35;
   /* plaques with the target doubles */
-  const al=allowedD(sh);
-  if(sh.bull)plaque(W/2,bar+6+Math.max(H*.06,14),zw*.7,Math.max(H*.11,26),ARC.blue,ARC.pinkd,'BULL');
-  else for(let i=0;i<3;i++){const hot=sh.score.indexOf(i)>=0,ph=Math.max(H*.11,26);
-    plaque(gx0+zw*(i+.5),bar+6+ph/2,zw*.6,ph,hot?ARC.blue:'#6E6585',hot?ARC.pinkd:'#2E2842','D'+sh.nums[i]);}
+  /* no target doubles on the goal any more: any double finishes */
   if(isGoal&&t>=IMP)ballAt(tx,ty,W*.022);
   drawNet(gx0,gx1,bar,ground,{x:tx,y:ty},isGoal?netAmp(t,IMP):0,zw*.42);
   ctx.setLineDash([5,6]);ctx.strokeStyle='rgba(236,60,133,.5)';ctx.lineWidth=2;
-  if(!sh.bull)[1,2].forEach(i=>{ctx.beginPath();ctx.moveTo(gx0+zw*i,bar+4);ctx.lineTo(gx0+zw*i,ground);ctx.stroke();});ctx.setLineDash([]);
+  ctx.setLineDash([]);
   ctx.strokeStyle=CHALK;ctx.lineWidth=6;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(gx0,ground);ctx.lineTo(gx0,bar);ctx.lineTo(gx1,bar);ctx.lineTo(gx1,ground);ctx.stroke();
   /* keeper */
   const kh=gh*(sh.keeper==='out'?.72:sh.keeper==='rush'?.68:.62);
@@ -1297,7 +1296,7 @@ function render(){
     p='<div class="card"><h1>'+g.title+'</h1><div class="sub">'+g.match+', '+g.year+', '+g.where+' ('+g.host+'), '+g.clock+'</div><p>'+stepsLabel(g).charAt(0).toUpperCase()+stepsLabel(g).slice(1)+'. Score before the goal: '+g.sides[0]+' '+g.before[0]+' : '+g.before[1]+' '+g.sides[1]+'.</p>';
     p+='<p class="m">A pass is a number on the board around the player on the ball: a single is one mark, a double two, a treble three. A dribble is a visit total. How much it takes stays hidden.</p>';
     if(EMBED&&HOST)p+='<p class="att">Kick off uses one globe ('+HOST.left+' of '+HOST.max+' left).</p>';
-    p+='<p style="font-size:13px">Three chances. Stars come from how well you throw: more marks than a pass needs, a big visit past a defender, and a checkout in as few darts as possible. A lost chance costs points and rules out three stars. <b style="color:var(--pink)">Finish: check out '+g.shot.co+'</b> on '+allowedD(g.shot).map(dlab).join(' or ')+'.</p><button type="button" class="btn pink" data-a="go"'+(canPlay()?'':' disabled')+'>Kick off</button></div>';
+    p+='<p style="font-size:13px">Three chances. Stars come from how well you throw: more marks than a pass needs, a big visit past a defender, and a checkout in as few darts as possible. A lost chance costs points and rules out three stars. <b style="color:var(--pink)">Finish: check out '+g.shot.co+'</b> on any double. Two darts is the best you can do for the most stars.</p><button type="button" class="btn pink" data-a="go"'+(canPlay()?'':' disabled')+'>Kick off</button></div>';
   }else if(st&&st.kind==='dribble'&&(S.phase==='pass'||(S.phase==='anim'&&S.view==='pitch'&&!S.replay))){
     const v=S.typed,ok=v!==''&&+v<=180,dis=lock?' disabled':'';
     p='<div class="sit"><div class="t">'+st.title+' '+(S.step+1)+' of '+g.steps.length+'<span>'+hintOf(st)+'Score high to beat him.</span></div></div>';
@@ -1311,7 +1310,7 @@ function render(){
   }else if(S.phase==='shot'||(S.phase==='anim'&&S.view==='goal'&&!S.replay)){
     const sh=g.shot,full=S.darts.length>=sh.darts,dis=(full||lock?' disabled':'');
     const tgt=sh.co,rem=tgt-S.darts.reduce((a,d)=>a+d.n*d.m,0),left=sh.darts-S.darts.length,rt=left>0&&rem>1?bestRoute(rem,left,allowedD(sh)):null;
-    p='<div class="sit"><div class="t">'+sh.title+'<span>'+hintOf(sh)+'Check out '+tgt+' on '+allowedD(sh).map(dlab).join(' or ')+'</span></div>'+slotsHtml(sh.darts)+'</div>';
+    p='<div class="sit"><div class="t">'+sh.title+'<span>'+hintOf(sh)+'Check out '+tgt+''+'</span></div>'+slotsHtml(sh.darts)+'</div>';
     p+='<div class="co"><b>'+rem+'</b><span>'+(rt?rt:'no finish left')+'</span></div>';
     p+='<div class="mult">'+['Single','Double','Treble'].map((t,i)=>'<button type="button" class="btn" data-mult="'+(i+1)+'" aria-pressed="'+(S.mult===i+1)+'"'+dis+'>'+t+'</button>').join('')+'</div>';
     p+='<div class="grid">'+Array.from({length:20},(_,i)=>'<button type="button" class="btn" data-cn="'+(i+1)+'"'+dis+'>'+(i+1)+'</button>').join('')+'<button type="button" class="btn" data-cn="25"'+(full||lock||S.mult===3?' disabled':'')+'>Bull</button><button type="button" class="btn ghost" data-a="miss"'+dis+'>Miss</button><button type="button" class="btn ghost w2" data-a="undo"'+(!S.darts.length||lock?' disabled':'')+'>Undo</button></div>';
@@ -1417,8 +1416,8 @@ function resolveShot(){
   let r=sh.co;const al=allowedD(sh);
   for(const d of S.darts){
     r-=d.n*d.m;
-    if(r===0&&d.m===2&&al.indexOf(d.n)>=0){out=goal(sh.bull?0:sh.nums.indexOf(d.n));break;}
-    if(r===0){out={type:'saved',zone:1,high:false};title='Wrong double';text='You checked out on '+dl(d)+', not on '+al.map(dlab).join(' or ')+'. '+(sh.saved||'The keeper saves it.');break;}
+    if(r===0&&d.m===2){out=goal(1);break;}
+    if(r===0){out={type:'over',zone:pz==null?1:pz,high:true};title='Bust';text='You need a double to finish: '+dl(d)+' leaves nothing for one.';break;}
     if(r<2){out={type:'over',zone:pz==null?1:pz,high:true};title='Bust';text='Too much on it: the ball flies over the bar.';break;}
   }
   if(!out){out={type:'saved',zone:pz==null?1:pz,high:ph};title='Not finished';text=r+' left. '+(sh.saved||'The keeper saves it.');}
