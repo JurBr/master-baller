@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Master Baller goal replays</title>
+<meta name="claude:search" content="Master Baller: Around the Globe. Replay twenty famous World Cup goals by throwing real darts, on a dartboard level map where better throwing lights up more rings.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/*FONT*/
+:root{color-scheme:dark;--ink:#16131F;--card:#231E33;--card2:#2A2440;--line:#3A3350;--edge:#1D1B1A;--well:#0E0C15;--text:#F4EFF7;--muted:#B7AECB;--pink:#EC3C85;--pinkl:#F57AAE;--pinkd:#B6205F;--blue:#13ADEC;--bluel:#62CDF5;--blued:#127AA5;--px:"Press Start 2P",ui-monospace,monospace;--body:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--ink);color:var(--text);font:15px/1.4 var(--body);-webkit-tap-highlight-color:transparent;touch-action:manipulation;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--bluel);outline-offset:2px}
+#app{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+.btn{border:2px solid var(--edge);background:var(--card2);border-radius:10px;box-shadow:0 4px 0 var(--well);font-weight:800;min-height:46px;padding:4px 10px;transition:transform .05s,box-shadow .05s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--well)}
+.btn:disabled{opacity:.35;transform:none;box-shadow:0 4px 0 var(--well)}
+.btn.pink{background:var(--pink);border:3px solid var(--edge);color:var(--ink);box-shadow:0 5px 0 var(--blued)}
+.btn.blue{background:var(--blue);border:3px solid var(--edge);color:var(--ink);box-shadow:0 5px 0 var(--pinkd)}
+.btn.ghost{background:transparent;border-color:var(--line);box-shadow:none}
+@media (prefers-reduced-motion:reduce){.btn,.lvlbtn{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<style>
+#menu{padding:14px 14px 24px;display:flex;flex-direction:column;gap:12px}
+.logo{text-align:center;padding:10px 0 2px}
+.logo b{display:block;font:400 22px/1.3 var(--px);color:var(--pink);text-shadow:3px 3px 0 var(--blued)}
+.logo b+b{color:var(--blue);text-shadow:3px 3px 0 var(--pinkd)}
+.logo span{display:block;font:400 10px/1.6 var(--px);color:var(--bluel);margin-top:10px}
+#board{width:100%;max-width:460px;margin:0 auto}
+#board svg{display:block;width:100%;height:auto;touch-action:manipulation}
+#board .seg{cursor:pointer}
+#board .seg:focus-visible{outline:none}
+#board .seg:focus-visible .hit{stroke:var(--bluel);stroke-width:3}
+#board text{pointer-events:none}
+.glow{animation:glow 1.1s ease-in-out infinite;pointer-events:none}
+@keyframes glow{0%,100%{opacity:1}50%{opacity:.25}}
+.lap{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--muted)}
+.lap b{font:400 10px/1.5 var(--px);color:var(--pink)}
+.key{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:2px solid var(--edge)}
+.selc{background:var(--card);border:3px solid var(--edge);border-radius:14px;box-shadow:0 5px 0 var(--pink);padding:12px;display:flex;flex-direction:column;gap:8px}
+.selc h2{margin:0;font:400 11px/1.5 var(--px);color:var(--pink)}
+.selc p{margin:0;font-size:13px;color:var(--muted)}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:8px}
+.lrow b{font-size:14px}.lrow b small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.lrow .btn{min-height:42px;min-width:78px}
+.linkb{background:none;border:0;color:var(--bluel);font-weight:700;font-size:12px;text-decoration:underline;padding:6px}
+.lvl{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;text-align:left;width:100%;background:var(--card);border:3px solid var(--edge);border-radius:14px;box-shadow:0 5px 0 var(--pink);padding:12px}
+.lvl:active{transform:translateY(3px);box-shadow:0 2px 0 var(--pink)}
+.lvl .no{font:400 20px var(--px);color:var(--ink);background:var(--blue);border:2px solid var(--edge);border-radius:10px;height:52px;display:grid;place-items:center;box-shadow:0 3px 0 var(--pinkd)}
+.lvl h2{margin:0;font:400 11px/1.5 var(--px);color:var(--pink)}
+.lvl p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.lvl .meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:12px;font-weight:700;color:var(--bluel)}
+.stars{color:var(--pink);letter-spacing:2px}.stars i{color:#4A4262;font-style:normal}
+.selc p.pst{color:var(--bluel);font-weight:700}.selc p.pst b{display:block;color:var(--text);font-size:14px}
+.note{font-size:12px;color:var(--muted);text-align:center;margin:4px 8px 0}
+#menu{position:relative}
+.leave{position:absolute;left:12px;top:12px;min-height:36px;padding:0 12px;font-size:13px;border-radius:999px}
+</style>
+<section id="menu">
+  <button type="button" class="btn leave" id="leave" hidden>&larr; Complex</button>
+  <div class="logo"><b>MASTER</b><b>BALLER</b><span>AROUND THE GLOBE</span></div>
+  <div class="lap" id="lap"></div>
+  <div id="board"></div>
+  <div class="key"><span><i style="background:#EC3C85"></i>1 star: singles</span><span><i style="background:#13ADEC"></i>2 stars: double ring</span><span><i style="background:#13ADEC;box-shadow:0 0 0 2px #FFD23F"></i>3 stars: treble ring and gold wire</span></div>
+  <div id="sel"></div>
+  <p class="note">Every goal is open: pick any segment. The better you throw, the more of its rings light up.</p>
+</section>
+
+<style>
+#play{display:flex;flex-direction:column;flex:1}
+.top{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#0F0D16;border-bottom:2px solid var(--line);min-height:40px}
+.top .ico{border:2px solid var(--edge);background:var(--card2);border-radius:999px;min-width:36px;min-height:32px;font-weight:800;box-shadow:0 2px 0 var(--well)}
+.score{font:400 13px var(--px);flex:1;text-align:center;white-space:nowrap}
+.score small{font:700 12px var(--body);margin:0 6px;color:var(--muted)}
+.score small.us{color:var(--pink)}
+.clock{font:400 11px var(--px);color:var(--bluel);white-space:nowrap}
+.lives{display:flex;gap:3px}
+.lives i{width:11px;height:11px;border-radius:50%;background:#fff;border:2px solid var(--edge);display:block}
+.lives i.off{background:#3A3350}
+.meter{font-size:12px;color:#FFD23F;letter-spacing:1px;white-space:nowrap}.meter i{color:#4A4262;font-style:normal}
+canvas{display:block;width:100%;background:#103d22}
+#panel{padding:8px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.sit{display:flex;align-items:center;gap:8px;min-height:34px}
+.sit .t{flex:1;font-weight:800;font-size:14px;line-height:1.2}
+.sit .t span{display:block;font-weight:600;font-size:12px;color:var(--bluel)}
+.slots{display:flex;gap:4px}
+.slot{width:38px;height:30px;border:2px dashed #4A4262;border-radius:8px;display:grid;place-items:center;font:400 9px var(--px)}
+.slot.on{border:2px solid var(--pink);color:var(--pink);background:rgba(236,60,133,.12)}
+.slot.x{border:2px solid var(--line);color:var(--muted)}
+.slot.lock{border:2px solid #2E2842;background:repeating-linear-gradient(45deg,#231E33 0 4px,#2E2842 4px 8px)}
+.row{display:grid;grid-template-columns:56px repeat(3,minmax(0,1fr));gap:7px}
+.num{min-height:52px;border:2px solid var(--edge);border-radius:10px;background:var(--blue);color:var(--ink);box-shadow:0 4px 0 var(--pinkd);display:grid;place-items:center;font:400 15px var(--px)}
+.row .btn{min-height:52px;font-size:15px}
+.zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.zones.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.zones .btn{min-height:64px;font:400 14px/1.3 var(--px);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.zones .btn span{font:600 12px var(--body);margin-top:6px;color:var(--muted)}
+.zones .btn.hot{background:#1B3550}
+.zones .btn.hot span{color:var(--bluel)}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
+.acts.one{grid-template-columns:minmax(0,1fr)}
+.co{display:flex;align-items:baseline;gap:10px;min-height:30px}.co b{font:400 24px var(--px);color:var(--pink)}.co span{font-size:13px;font-weight:700;color:var(--bluel)}
+.mult{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.mult .btn{min-height:42px}.mult .btn[aria-pressed=true]{background:var(--pink);color:var(--ink);box-shadow:0 4px 0 var(--blued)}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.grid .btn{min-height:40px;padding:0;font:400 11px var(--px)}.grid .btn.ghost{font:700 13px var(--body)}.grid .w2{grid-column:span 2}
+.visit{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#1C1829;border:2px solid var(--line);border-radius:10px;padding:6px 12px;min-height:46px}
+.visit b{font:400 24px var(--px);color:var(--pink)}
+.visit span{font-size:12px;font-weight:700;color:var(--muted);text-align:right}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.pad .btn{min-height:46px;font:400 15px var(--px)}.pad .btn.ok{font:800 15px var(--body)}
+.result{background:var(--card);border:3px solid var(--edge);border-radius:14px;padding:12px;cursor:pointer}
+.result.good{box-shadow:0 5px 0 var(--pink)}.result.bad{box-shadow:0 5px 0 var(--blue)}
+.result h2{margin:0 0 6px;font:400 14px/1.4 var(--px);color:var(--pink)}
+.result.bad h2{color:var(--blue)}
+.result p{margin:0;font-size:14px}
+.result small{display:block;margin-top:6px;color:var(--muted);font-size:12px;font-weight:700}
+.bar{height:5px;background:var(--line);border-radius:3px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pink);animation:fill linear forwards}
+.result.bad .bar i{background:var(--blue)}
+@keyframes fill{from{width:0}to{width:100%}}
+.skip{font-size:11px;color:var(--muted);margin-top:6px}
+.card{background:var(--card);border:3px solid var(--edge);border-radius:16px;box-shadow:0 6px 0 var(--pink);padding:14px;display:flex;flex-direction:column;gap:10px}
+.card h1{margin:0;font:400 14px/1.5 var(--px);color:var(--pink)}
+.card .sub{font-size:12px;font-weight:700;color:var(--bluel);margin-top:-4px}
+.card p{margin:0;font-size:14px}
+.card p.m{font-size:13px;color:var(--muted)}
+.card ol{margin:0;padding-left:20px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+.card ol b{color:var(--text)}
+.big{font:400 28px var(--px);color:var(--pink);text-align:center;letter-spacing:4px}
+.big i{color:#4A4262;font-style:normal}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
+.facts div{background:#1C1829;border:2px solid var(--line);border-radius:10px;padding:8px 4px}
+.facts small{display:block;font-size:11px;color:var(--muted);font-weight:700}
+.facts b{font:400 15px var(--px);color:var(--blue)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.banner{position:fixed;left:50%;top:28%;transform:translate(-50%,-50%);background:var(--pink);color:var(--ink);border:3px solid var(--edge);border-radius:14px;box-shadow:0 7px 0 var(--blued),0 14px 30px rgba(0,0,0,.45);padding:14px 22px;text-align:center;z-index:5;animation:pop .45s ease-out}
+.banner b{display:block;font:400 26px/1.3 var(--px);letter-spacing:1px}
+.banner span{font-weight:800;font-size:14px}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(.4);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+</style>
+<section id="play" hidden>
+  <div class="top">
+    <button type="button" class="ico" id="quit" aria-label="Back to the goals">&#8592;</button>
+    <div class="score" id="score"></div>
+    <span class="clock" id="clock"></span>
+    <div class="lives" id="lives" aria-label="Chances left"></div>
+    <span class="meter" id="meter" aria-label="Stars on course for"></span>
+  </div>
+  <canvas id="cv" aria-label="Pitch"></canvas>
+  <div id="panel"></div>
+</section>
+<div class="banner" id="banner" hidden></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5],RAD=Math.PI/180;
+const ARC={ink:'#16131F',pink:'#EC3C85',blue:'#13ADEC',pinkd:'#B6205F',blued:'#127AA5',edge:'#1D1B1A',px:'"Press Start 2P",ui-monospace,monospace'};
+const CHALK='#f1ece1',SOOT='#14110f';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+const hyp=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const bez=(a,c,b,t)=>({x:(1-t)*(1-t)*a.x+2*(1-t)*t*c.x+t*t*b.x,y:(1-t)*(1-t)*a.y+2*(1-t)*t*c.y+t*t*b.y});
+function segOf(dx,dy){let d=Math.atan2(dx,-dy)/RAD;d=(d+360+9)%360;return Math.floor(d/18)%20;}
+function distToSeg(p,a,b){const vx=b.x-a.x,vy=b.y-a.y,l=vx*vx+vy*vy;const t=l?clamp(((p.x-a.x)*vx+(p.y-a.y)*vy)/l,0,1):0;return Math.hypot(p.x-(a.x+vx*t),p.y-(a.y+vy*t));}
+function seedOf(s){let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))%9973;return h;}
+
+/* ---------- looks: skin, hair colour, hairstyle, beard ---------- */
+const SK={pale:'#f3d6bd',light:'#e8c3a0',olive:'#d0a277',tan:'#b07a4f',brown:'#865636',dark:'#57361f'};
+const HC={blond:'#d8b25a',light:'#a77b45',brown:'#5d3b22',dark:'#2b1d14',black:'#121010',ginger:'#c0662f',grey:'#9b9b9b'};
+const L=(s,c,h,b)=>({skin:SK[s],hc:HC[c],hair:h,beard:!!b});
+
+/* ---------- kits (approximate, from match photos) ---------- */
+const KIT={
+  ned14:{shirt:'#14285f',trim:'#f36c21',shorts:'#14285f',socks:'#14285f'},
+  esp14:{shirt:'#f4f4f0',trim:'#c8102e',shorts:'#f4f4f0',socks:'#f4f4f0'},
+  espGk:{shirt:'#2c2c33',trim:'#9be15d',shorts:'#2c2c33',socks:'#2c2c33'},
+  ars:{shirt:'#db0007',sleeves:'#ffffff',trim:'#ffffff',shorts:'#ffffff',socks:'#ffffff'},
+  nor:{shirt:'#fff200',sleeves:'#00a650',trim:'#00a650',shorts:'#00a650',socks:'#fff200'},
+  norGk:{shirt:'#7fc8ef',trim:'#1b2a4a',shorts:'#1b2a4a',socks:'#7fc8ef'},
+  ado17:{shirt:'#ffd400',pat:'stripes',c2:'#0a8a3a',shorts:'#0a8a3a',socks:'#ffd400'},
+  fey:{shirt:'#e30613',pat:'halves',c2:'#ffffff',shorts:'#111111',socks:'#111111'},
+  feyGk:{shirt:'#33a852',trim:'#111',shorts:'#111111',socks:'#33a852'},
+  ned10:{shirt:'#f36c21',trim:'#ffffff',shorts:'#f36c21',socks:'#f36c21'},
+  uru:{shirt:'#7ec3ee',trim:'#ffffff',shorts:'#111111',socks:'#111111'},
+  uruGk:{shirt:'#f2e14c',trim:'#111',shorts:'#111111',socks:'#f2e14c'},
+  azAway:{shirt:'#7cc4ec',trim:'#d4202b',shorts:'#7cc4ec',socks:'#7cc4ec'},
+  wil:{shirt:'#d4202b',pat:'tri',c2:'#ffffff',c3:'#1c2f73',shorts:'#1c2f73',socks:'#1c2f73'},
+  wilGk:{shirt:'#2b2b2b',trim:'#f2e14c',shorts:'#2b2b2b',socks:'#2b2b2b'},
+  ado15:{shirt:'#ffd400',pat:'stripes',c2:'#0a8a3a',sleeves:'#0a8a3a',shorts:'#0a8a3a',socks:'#ffd400'},
+  adoGk15:{shirt:'#7a1f3d',trim:'#ffffff',shorts:'#7a1f3d',socks:'#7a1f3d'},
+  psv:{shirt:'#e2001a',pat:'stripes',c2:'#ffffff',shorts:'#111111',socks:'#e2001a'},
+  psvGk:{shirt:'#f2e14c',trim:'#111',shorts:'#111111',socks:'#f2e14c'},
+  bra58:{shirt:'#1d4fa3',trim:'#ffffff',shorts:'#ffffff',socks:'#ffffff'},
+  swe58:{shirt:'#fcd116',trim:'#1d4fa3',shorts:'#1d4fa3',socks:'#fcd116'},
+  sweGk:{shirt:'#3a3a3a',trim:'#fcd116',shorts:'#1d4fa3',socks:'#3a3a3a'},
+  bra70:{shirt:'#ffdf00',trim:'#009c3b',shorts:'#1d4fa3',socks:'#ffffff'},
+  ita:{shirt:'#1f5fbf',trim:'#ffffff',shorts:'#ffffff',socks:'#1f5fbf'},
+  itaGk:{shirt:'#222222',trim:'#dddddd',shorts:'#222222',socks:'#222222'},
+  sco78:{shirt:'#1b2a5a',trim:'#ffffff',shorts:'#ffffff',socks:'#d4202b'},
+  ned78:{shirt:'#f36c21',trim:'#ffffff',shorts:'#ffffff',socks:'#f36c21'},
+  nedGk78:{shirt:'#f2e14c',trim:'#111',shorts:'#111111',socks:'#f2e14c'},
+  mex86:{shirt:'#0a7a3d',trim:'#ffffff',shorts:'#ffffff',socks:'#d4202b'},
+  bul86:{shirt:'#ffffff',trim:'#0a7a3d',shorts:'#0a7a3d',socks:'#d4202b'},
+  bulGk:{shirt:'#f2e14c',trim:'#111',shorts:'#111111',socks:'#f2e14c'},
+  arg86:{shirt:'#1c2b6b',trim:'#ffffff',shorts:'#111111',socks:'#1c2b6b'},
+  eng:{shirt:'#f4f4f0',trim:'#1b2a5a',shorts:'#1b2a5a',socks:'#f4f4f0'},
+  engGk:{shirt:'#7d8590',trim:'#111',shorts:'#111111',socks:'#7d8590'},
+  tch90:{shirt:'#ffffff',trim:'#d4202b',shorts:'#1b2a5a',socks:'#ffffff'},
+  tchGk:{shirt:'#2b2b2b',trim:'#f2e14c',shorts:'#2b2b2b',socks:'#2b2b2b'},
+  ksa94:{shirt:'#ffffff',trim:'#0a7a3d',shorts:'#ffffff',socks:'#ffffff'},
+  bel94:{shirt:'#d4202b',trim:'#111',shorts:'#d4202b',socks:'#d4202b'},
+  belGk:{shirt:'#2e8b57',trim:'#111',shorts:'#111111',socks:'#2e8b57'},
+  arg:{shirt:'#8ec8ee',pat:'stripes',c2:'#ffffff',shorts:'#111111',socks:'#ffffff'},
+  argGk:{shirt:'#3b3b3b',trim:'#dddddd',shorts:'#111111',socks:'#3b3b3b'},
+  ned98:{shirt:'#f36c21',trim:'#ffffff',shorts:'#ffffff',socks:'#f36c21'},
+  scg06:{shirt:'#ffffff',trim:'#1b3b8f',shorts:'#1b3b8f',socks:'#ffffff'},
+  scgGk:{shirt:'#f2e14c',trim:'#111',shorts:'#111111',socks:'#f2e14c'},
+  mex:{shirt:'#0a7a3d',trim:'#ffffff',shorts:'#ffffff',socks:'#0a7a3d'},
+  mexGk:{shirt:'#2b2b2b',trim:'#f2e14c',shorts:'#2b2b2b',socks:'#2b2b2b'},
+  rsa10:{shirt:'#ffd400',trim:'#0a7a3d',shorts:'#0a7a3d',socks:'#ffd400'},
+  ger10:{shirt:'#f4f4f0',trim:'#111',shorts:'#111111',socks:'#f4f4f0'},
+  gerGk:{shirt:'#7a7a7a',trim:'#111',shorts:'#111111',socks:'#7a7a7a'},
+  esp10:{shirt:'#1b2a5e',trim:'#f2c500',shorts:'#1b2a5e',socks:'#1b2a5e'},
+  nedGk10:{shirt:'#2b2b2b',trim:'#f36c21',shorts:'#2b2b2b',socks:'#2b2b2b'},
+  col14:{shirt:'#ffd400',trim:'#1b2a5e',shorts:'#1b2a5e',socks:'#ffffff'},
+  fra18:{shirt:'#1b2a5e',trim:'#d4202b',shorts:'#1b2a5e',socks:'#d4202b'},
+  bra22:{shirt:'#ffdf00',trim:'#009c3b',shorts:'#1d4fa3',socks:'#ffffff'},
+  srb22:{shirt:'#c6363c',trim:'#ffffff',shorts:'#1b2a5e',socks:'#ffffff'},
+  srbGk:{shirt:'#2b2b2b',trim:'#f2e14c',shorts:'#2b2b2b',socks:'#2b2b2b'},
+  fra22:{shirt:'#1b2a5e',trim:'#c9a44c',shorts:'#1b2a5e',socks:'#1b2a5e'},
+  argGk22:{shirt:'#f2e14c',trim:'#111',shorts:'#111111',socks:'#f2e14c'}
+};
+
+/* ---------- the board: 20 World Cup goals, clockwise from 20, oldest first ----------
+   Pitch units: 100 wide, 150 long, attacking up (goal line y 0, box to y 24, spot y 16, posts x 44.6 and 55.4, halfway y 75).
+   Teams: us, them, gk (their keeper). Shot: nums are the three doubles left, centre, right; score lists the ones that count; co is the checkout. */
+const GOALS=[
+{id:'pele58',title:'The Boy King',match:'Sweden v Brazil',year:1958,host:'SWE',where:'final, Solna',clock:'55′',
+ sides:['SWE','BRA'],usSide:1,before:[1,2],after:[1,3],kits:{us:KIT.bra58,them:KIT.swe58,gk:KIT.sweGk},
+ players:{
+  nilton:{t:'us',x:12,y:38,lk:L('brown','black','short')},pele:{t:'us',x:52,y:21,lk:L('dark','black','buzz')},
+  vava:{t:'us',x:62,y:15,lk:L('tan','black','short')},garrincha:{t:'us',x:84,y:24,lk:L('tan','black','short')},
+  zagallo:{t:'us',x:24,y:28,lk:L('light','dark','short')},didi:{t:'us',x:42,y:46,lk:L('dark','black','short')},
+  gustav:{t:'them',x:50,y:16,lk:L('pale','light','short')},parling:{t:'them',x:42,y:18},axbom:{t:'them',x:31,y:20},
+  bergmark:{t:'them',x:70,y:17},liedholm:{t:'them',x:46,y:36},gren:{t:'them',x:58,y:32},
+  svensson:{t:'gk',x:50,y:4,lk:L('pale','blond','short')}
+ },
+ steps:[
+  {from:'nilton',to:'pele',dest:{x:50,y:18},need:2,darts:3,loft:8,endH:1.8,top:-3,zoom:1.2,cx:42,title:'High ball in',
+   after:{gustav:{x:50,y:14},parling:{x:45,y:17},svensson:{x:49,y:5},vava:{x:58,y:12}},
+   cut:'Sweden head it away.',wide:'The cross sails over everyone.'},
+  {from:'pele',to:'pele',dest:{x:46,y:11},need:2,darts:2,loft:4.5,endH:1.2,top:-3,zoom:1.5,cx:48,title:'The sombrero',
+   after:{gustav:{x:51,y:15},parling:{x:43,y:15},svensson:{x:48,y:5}},
+   wide:'The flick runs away from him.'}
+ ],
+ shot:{by:'pele',pose:'kick',dir:1,nums:[11,14,9],score:[0],co:76,darts:3,keeper:'set',
+   path:{zone:0,high:false,arc:.1,curve:.05},title:'Volley',
+   ok:'Volleyed in before the ball touches the grass. 1 : 3, and a star is born!',wide:'The volley skims past the post.'}
+},
+{id:'ca70',title:'The Beautiful Game',match:'Brazil v Italy',year:1970,host:'MEX',where:'final, Mexico City',clock:'86′',
+ sides:['BRA','ITA'],usSide:0,before:[3,1],after:[4,1],kits:{us:KIT.bra70,them:KIT.ita,gk:KIT.itaGk},
+ players:{
+  clodoaldo:{t:'us',x:46,y:96,lk:L('dark','black','short')},rivelino:{t:'us',x:24,y:80,lk:L('olive','black','long',1)},
+  jairzinho:{t:'us',x:16,y:58,lk:L('dark','black','curly')},pele:{t:'us',x:52,y:40,lk:L('dark','black','buzz')},
+  tostao:{t:'us',x:42,y:28,lk:L('light','dark','short')},ca:{t:'us',x:86,y:72,lk:L('brown','black','curly')},
+  gerson:{t:'us',x:58,y:88,lk:L('light','dark','balding')},
+  i1:{t:'them',x:43,y:90},i2:{t:'them',x:44,y:83},i3:{t:'them',x:34,y:74},
+  facchetti:{t:'them',x:22,y:52,lk:L('light','dark','short')},
+  d1:{t:'them',x:40,y:22},d2:{t:'them',x:54,y:20},d3:{t:'them',x:62,y:34},m1:{t:'them',x:58,y:62},
+  albertosi:{t:'gk',x:50,y:4,lk:L('light','dark','short')}
+ },
+ steps:[
+  {kind:'dribble',from:'clodoaldo',vs:'i1',dest:{x:40,y:86},side:-1,need:45,top:50,zoom:1.2,cx:44,title:'Dribble',tackle:'Robbed in his own half.',slide:'A sliding tackle stops the samba.'},
+  {kind:'dribble',from:'clodoaldo',vs:'i2',dest:{x:46,y:78},side:1,need:50,top:46,zoom:1.2,cx:44,title:'Dribble',hint:'And another one',ok:'Four Italians left behind in a little slalom.',tackle:'Italy close him down.',slide:'Taken out with a slide.'},
+  {from:'clodoaldo',to:'rivelino',dest:{x:24,y:72},need:1,darts:3,top:40,zoom:1.1,cx:40,title:'Out to the left',
+   after:{jairzinho:{x:14,y:50},facchetti:{x:18,y:46},ca:{x:84,y:58}},cut:'Italy step in.',wide:'Out of play.'},
+  {from:'rivelino',to:'jairzinho',dest:{x:14,y:42},need:2,darts:2,loft:2,top:16,zoom:1,cx:40,title:'Down the line',hint:'First time along the touchline',
+   after:{facchetti:{x:20,y:38},pele:{x:50,y:30},ca:{x:84,y:44},d3:{x:60,y:28}},wide:'Over the touchline.'},
+  {kind:'dribble',from:'jairzinho',vs:'facchetti',dest:{x:34,y:30},side:1,need:55,top:10,zoom:1.1,cx:42,after:{pele:{x:50,y:24},ca:{x:80,y:34}},title:'Cut inside'},
+  {from:'jairzinho',to:'pele',dest:{x:50,y:22},need:1,darts:2,top:4,zoom:1.2,cx:55,title:'Square it',hint:'Square it to the edge of the box',
+   after:{ca:{x:76,y:26},d2:{x:52,y:17},d1:{x:42,y:19}},cut:'A blue shirt nicks it.'},
+  {from:'pele',to:'ca',dest:{x:72,y:18},need:2,darts:2,top:-3,zoom:1.3,cx:60,title:'The blind pass',
+   after:{albertosi:{x:52,y:5},d3:{x:64,y:22}},cut:'Italy cut it out.',wide:'Too heavy, out for a goal kick.'}
+ ],
+ shot:{by:'ca',pose:'kick',dir:1,nums:[16,8,11],score:[0],co:92,darts:3,keeper:'set',
+   path:{zone:0,high:false,arc:.08,curve:.06},title:'First time drive',
+   wide:'It flashes past the far post.'}
+},
+{id:'gemmill78',title:'The Mendoza Dance',match:'Scotland v Netherlands',year:1978,host:'ARG',where:'group stage, Mendoza',clock:'68′',
+ sides:['SCO','NED'],usSide:0,before:[2,1],after:[3,1],kits:{us:KIT.sco78,them:KIT.ned78,gk:KIT.nedGk78},
+ players:{
+  gemmill:{t:'us',x:80,y:34,lk:L('pale','light','balding')},dalglish:{t:'us',x:62,y:24,lk:L('pale','brown','short')},
+  jordan:{t:'us',x:42,y:14,lk:L('pale','ginger','short')},souness:{t:'us',x:60,y:46,lk:L('pale','dark','curly',1)},
+  jansen:{t:'them',x:76,y:30,lk:L('pale','blond','short')},krol:{t:'them',x:62,y:19,lk:L('pale','blond','long')},
+  poortvliet:{t:'them',x:56,y:13,lk:L('pale','light','short')},
+  d1:{t:'them',x:46,y:17},d2:{t:'them',x:36,y:20},m1:{t:'them',x:52,y:34},m2:{t:'them',x:42,y:40},
+  jongbloed:{t:'gk',x:50,y:4,lk:L('pale','dark','balding')}
+ },
+ steps:[
+  {kind:'dribble',from:'gemmill',vs:'jansen',dest:{x:70,y:26},side:1,need:45,top:0,zoom:1.3,cx:62,title:'Dribble'},
+  {from:'gemmill',to:'dalglish',dest:{x:62,y:24},need:1,darts:3,top:0,zoom:1.4,cx:60,title:'One',
+   after:{gemmill:{x:66,y:20},krol:{x:61,y:17}}},
+  {from:'dalglish',to:'gemmill',dest:{x:66,y:20},need:2,darts:2,top:0,zoom:1.4,cx:60,title:'Two',
+   cut:'A Dutch leg gets there first.',wide:'It squirts away.'},
+  {kind:'dribble',from:'gemmill',vs:'krol',dest:{x:58,y:14},side:-1,need:55,top:-3,zoom:1.4,cx:56,title:'Nutmeg'},
+  {kind:'dribble',from:'gemmill',vs:'poortvliet',dest:{x:54,y:9},side:1,need:60,top:-3,zoom:1.45,cx:54,after:{jongbloed:{x:51,y:6}},title:'Last man',slide:'A last ditch slide.'}
+ ],
+ shot:{by:'gemmill',pose:'kick',dir:1,nums:[3,19,7],score:[1],co:68,darts:3,keeper:'rush',
+   path:{zone:1,high:true,arc:1.1,curve:0},title:'The chip',
+   wide:'The chip drifts over the bar.'}
+},
+{id:'negrete86',title:'Azteca Scissors',match:'Mexico v Bulgaria',year:1986,host:'MEX',where:'round of 16, Mexico City',clock:'34′',
+ sides:['MEX','BUL'],usSide:0,before:[0,0],after:[1,0],kits:{us:KIT.mex86,them:KIT.bul86,gk:KIT.bulGk},
+ players:{
+  negrete:{t:'us',x:38,y:30,lk:L('olive','black','long')},aguirre:{t:'us',x:44,y:24,lk:L('olive','black','short',1)},
+  hugo:{t:'us',x:60,y:14,lk:L('olive','black','curly')},m3:{t:'us',x:68,y:34},
+  d1:{t:'them',x:40,y:17},d2:{t:'them',x:52,y:16},d3:{t:'them',x:62,y:18},d4:{t:'them',x:30,y:22},m1:{t:'them',x:40,y:36},m2:{t:'them',x:54,y:30},
+  mikhailov:{t:'gk',x:50,y:4,lk:L('light','dark','balding')}
+ },
+ steps:[
+  {from:'negrete',to:'aguirre',dest:{x:44,y:24},need:1,darts:3,top:-3,zoom:1.35,cx:46,title:'One',
+   after:{negrete:{x:48,y:17},m1:{x:42,y:32}},cut:'Bulgaria cut it out.'},
+  {from:'aguirre',to:'negrete',dest:{x:49,y:16},need:2,darts:2,loft:4,endH:2.4,arrive:'volley',top:-3,zoom:1.45,cx:48,title:'Two',
+   after:{d2:{x:53,y:13},mikhailov:{x:49,y:5}},cut:'A Bulgarian head gets there first.',wide:'Too high for anyone.'}
+ ],
+ shot:{by:'negrete',pose:'bicycle',dir:1,incoming:'left',nums:[12,5,20],score:[0],co:57,darts:3,keeper:'set',
+   path:{zone:0,high:false,arc:.15,curve:0},title:'Scissor kick',hint:'Both feet off the ground, into the corner',
+   wide:'The scissor kick flies past the post.'}
+},
+{id:'maradona86',title:'Goal of the Century',match:'Argentina v England',year:1986,host:'MEX',where:'quarter final, Mexico City',clock:'55′',
+ sides:['ARG','ENG'],usSide:0,before:[1,0],after:[2,0],kits:{us:KIT.arg86,them:KIT.eng,gk:KIT.engGk},
+ players:{
+  enrique:{t:'us',x:48,y:92,lk:L('light','dark','short')},maradona:{t:'us',x:40,y:86,lk:L('olive','black','curly')},
+  valdano:{t:'us',x:30,y:30,lk:L('light','dark','short')},burruchaga:{t:'us',x:72,y:48,lk:L('light','dark','curly')},
+  beardsley:{t:'them',x:47,y:80,lk:L('pale','dark','short')},reid:{t:'them',x:52,y:70,lk:L('pale','dark','curly')},
+  butcher:{t:'them',x:60,y:46,lk:L('pale','light','short')},fenwick:{t:'them',x:58,y:26,lk:L('pale','dark','short')},
+  hoddle:{t:'them',x:66,y:68},sansom:{t:'them',x:32,y:26},stevens:{t:'them',x:74,y:28},
+  shilton:{t:'gk',x:50,y:4,lk:L('pale','dark','curly')}
+ },
+ steps:[
+  {from:'enrique',to:'maradona',dest:{x:42,y:84},need:1,darts:3,top:44,zoom:1.2,cx:46,title:'Short pass',
+   wide:'The pass runs out.'},
+  {kind:'dribble',from:'maradona',vs:'beardsley',dest:{x:48,y:76},side:-1,need:45,top:42,zoom:1.2,cx:48,title:'Spin'},
+  {kind:'dribble',from:'maradona',vs:'reid',dest:{x:60,y:56},side:1,need:50,top:30,zoom:1.1,cx:52,title:'Go'},
+  {kind:'dribble',from:'maradona',vs:'butcher',dest:{x:60,y:34},side:-1,need:55,top:16,zoom:1.15,cx:54,title:'Dribble'},
+  {kind:'dribble',from:'maradona',vs:'fenwick',dest:{x:56,y:16},side:1,need:60,top:0,zoom:1.25,cx:52,title:'Dribble'},
+  {kind:'dribble',from:'maradona',vs:'shilton',dest:{x:46,y:8},side:-1,need:65,top:-3,zoom:1.4,cx:50,title:'Round the keeper'}
+ ],
+ shot:{by:'maradona',pose:'kick',dir:-1,nums:[20,1,18],score:[0],co:100,darts:3,keeper:'out',
+   path:{zone:0,high:false,arc:.05,curve:0},title:'Into the empty net',
+   wide:'It rolls wide of the post.'}
+},
+{id:'baggio90',title:'Roman Slalom',match:'Italy v Czechoslovakia',year:1990,host:'ITA',where:'group stage, Rome',clock:'78′',
+ sides:['ITA','TCH'],usSide:0,before:[1,0],after:[2,0],kits:{us:KIT.ita,them:KIT.tch90,gk:KIT.tchGk},
+ players:{
+  baggio:{t:'us',x:22,y:58,lk:L('light','dark','curly')},giannini:{t:'us',x:40,y:48,lk:L('light','dark','short')},
+  schillaci:{t:'us',x:56,y:20,lk:L('olive','black','short')},donadoni:{t:'us',x:74,y:40,lk:L('light','dark','short')},
+  m1:{t:'them',x:28,y:52},m2:{t:'them',x:46,y:42},d1:{t:'them',x:36,y:32},hasek:{t:'them',x:42,y:22,lk:L('light','dark','short')},
+  d2:{t:'them',x:52,y:14},d3:{t:'them',x:62,y:22},
+  stejskal:{t:'gk',x:50,y:4,lk:L('light','dark','short')}
+ },
+ steps:[
+  {from:'baggio',to:'giannini',dest:{x:40,y:48},need:1,darts:3,top:14,zoom:1.1,cx:38,title:'One',
+   after:{baggio:{x:28,y:40},m1:{x:27,y:46}},cut:'Intercepted.'},
+  {from:'giannini',to:'baggio',dest:{x:30,y:38},need:2,darts:2,top:10,zoom:1.15,cx:38,title:'Two',hint:'First time return into his path',
+   cut:'A white shirt gets there.',wide:'Too far ahead of him.'},
+  {kind:'dribble',from:'baggio',vs:'d1',dest:{x:40,y:26},side:1,need:50,top:4,zoom:1.25,cx:42,title:'Cut inside',hint:'The defender backs off',ok:'He cuts inside and the defender buys it.',tackle:'Taken off his toes.',slide:'A slide stops him.'},
+  {kind:'dribble',from:'baggio',vs:'hasek',dest:{x:47,y:15},side:-1,need:60,top:-3,zoom:1.35,cx:48,after:{stejskal:{x:49,y:6}},title:'Dribble'}
+ ],
+ shot:{by:'baggio',pose:'kick',dir:1,nums:[6,10,15],score:[2],co:81,darts:3,keeper:'rush',
+   path:{zone:2,high:false,arc:.05,curve:0},title:'Finish',
+   wide:'Just wide of the post.'}
+},
+{id:'owairan94',title:'Seventy Metres',match:'Belgium v Saudi Arabia',year:1994,host:'USA',where:'group stage, Washington',clock:'5′',
+ sides:['BEL','KSA'],usSide:1,before:[0,0],after:[0,1],kits:{us:KIT.ksa94,them:KIT.bel94,gk:KIT.belGk},
+ players:{
+  jawad:{t:'us',x:38,y:104,lk:L('tan','black','short')},owairan:{t:'us',x:46,y:98,lk:L('tan','black','short',1)},
+  f2:{t:'us',x:72,y:60},f3:{t:'us',x:24,y:66},
+  b1:{t:'them',x:48,y:84},b2:{t:'them',x:57,y:63},b3:{t:'them',x:57,y:44},b4:{t:'them',x:54,y:25},
+  b5:{t:'them',x:40,y:20},b6:{t:'them',x:66,y:22},b7:{t:'them',x:34,y:50},
+  preud:{t:'gk',x:50,y:4,lk:L('light','dark','curly')}
+ },
+ steps:[
+  {from:'jawad',to:'owairan',dest:{x:46,y:94},need:1,darts:3,top:54,zoom:1.2,cx:44,title:'The pass',
+   cut:'Belgium press and win it.',wide:'Out of play.'},
+  {kind:'dribble',from:'owairan',vs:'b1',dest:{x:52,y:74},side:1,need:45,top:46,zoom:1.1,cx:50,title:'Burst',hint:'Through the gap between two Belgians',ok:'A burst of pace, straight through two Belgians.',tackle:'Blocked off at halfway.',slide:'A sliding tackle at halfway.'},
+  {kind:'dribble',from:'owairan',vs:'b2',dest:{x:58,y:54},side:-1,need:50,top:30,zoom:1.1,cx:54,title:'Dribble',hint:'Keep running',ok:'Another one beaten.',tackle:'Taken off his toes.',slide:'Slid in from the side.'},
+  {kind:'dribble',from:'owairan',vs:'b3',dest:{x:54,y:34},side:1,need:55,top:14,zoom:1.1,cx:52,title:'Dribble',hint:'Belgium back pedal',ok:'And another. The Belgians cannot catch him.',tackle:'Body checked.',slide:'A last ditch slide.'},
+  {kind:'dribble',from:'owairan',vs:'b4',dest:{x:52,y:16},side:-1,need:60,top:-2,zoom:1.2,cx:50,after:{preud:{x:50,y:8}},title:'Into the box',hint:'The last defender',tackle:'The last man gets a toe to it.',slide:'A slide on the edge of the box.'}
+ ],
+ shot:{by:'owairan',pose:'kick',dir:1,nums:[1,18,4],score:[1],co:84,darts:3,keeper:'rush',
+   path:{zone:1,high:true,arc:.4,curve:0},title:'Finish',
+   wide:'Over the bar.'}
+},
+{id:'owen98',title:'Wonder Boy',match:'Argentina v England',year:1998,host:'FRA',where:'round of 16, Saint Étienne',clock:'16′',
+ sides:['ARG','ENG'],usSide:1,before:[1,1],after:[1,2],kits:{us:KIT.eng,them:KIT.arg,gk:KIT.argGk},
+ players:{
+  beckham:{t:'us',x:40,y:86,lk:L('pale','blond','short')},owen:{t:'us',x:52,y:72,lk:L('light','dark','short')},
+  scholes:{t:'us',x:66,y:60,lk:L('pale','ginger','short')},shearer:{t:'us',x:38,y:40,lk:L('pale','dark','short')},
+  veron:{t:'them',x:45,y:80,lk:L('light','dark','bald')},chamot:{t:'them',x:54,y:56,lk:L('light','dark','long')},
+  ayala:{t:'them',x:62,y:33,lk:L('olive','dark','long')},
+  d3:{t:'them',x:44,y:30},d4:{t:'them',x:30,y:34},m1:{t:'them',x:64,y:80},m2:{t:'them',x:34,y:64},
+  roa:{t:'gk',x:50,y:4,lk:L('light','dark','long')}
+ },
+ steps:[
+  {from:'beckham',to:'owen',dest:{x:50,y:68},need:2,darts:2,loft:2.5,endH:.8,top:36,zoom:1.2,cx:48,title:'First time',
+   after:{veron:{x:47,y:75},scholes:{x:66,y:52}}},
+  {kind:'dribble',from:'owen',vs:'chamot',dest:{x:58,y:44},side:1,need:50,top:20,zoom:1.1,cx:54,title:'Run'},
+  {kind:'dribble',from:'owen',vs:'ayala',dest:{x:66,y:22},side:1,need:55,top:2,zoom:1.2,title:'Round the centre back',cx:58,after:{scholes:{x:70,y:28},roa:{x:52,y:5}},hint:'Veer right around him'}
+ ],
+ shot:{by:'owen',title:'Across the keeper',pose:'kick',dir:1,nums:[17,3,19],score:[0],co:94,darts:3,keeper:'set',
+   path:{zone:0,high:true,arc:.35,curve:-.05},hint:'Rifle it into the far top corner',
+   wide:'It flies past the far post.'}
+},
+{id:'bergkamp98',title:'Three Touches',match:'Netherlands v Argentina',year:1998,host:'FRA',where:'quarter final, Marseille',clock:'90′',
+ sides:['NED','ARG'],usSide:0,before:[1,1],after:[2,1],kits:{us:KIT.ned98,them:KIT.arg,gk:KIT.argGk},
+ players:{
+  fdb:{t:'us',x:28,y:88,lk:L('pale','blond','short')},bergkamp:{t:'us',x:60,y:40,lk:L('pale','light','short')},
+  kluivert:{t:'us',x:42,y:30,lk:L('brown','black','buzz')},davids:{t:'us',x:40,y:68,lk:L('brown','black','braids')},
+  ayala:{t:'them',x:63,y:36,lk:L('olive','dark','long')},
+  d2:{t:'them',x:46,y:26},d3:{t:'them',x:34,y:30},m1:{t:'them',x:44,y:54},m2:{t:'them',x:60,y:58},m3:{t:'them',x:32,y:76},
+  roa:{t:'gk',x:50,y:4,lk:L('light','dark','long')}
+ },
+ steps:[
+  {from:'fdb',to:'bergkamp',dest:{x:66,y:15},need:3,darts:3,loft:14,endH:1.6,top:10,zoom:1,cx:50,title:'The long ball',hint:'Sixty yards from his own half',
+   after:{ayala:{x:64,y:14},roa:{x:52,y:5},kluivert:{x:44,y:20},d2:{x:47,y:20}},
+   wide:'The ball runs out for a goal kick.'},
+  {kind:'dribble',from:'bergkamp',vs:'ayala',dest:{x:61,y:10},side:-1,need:55,top:-3,zoom:1.5,cx:58,title:'Second touch'}
+ ],
+ shot:{by:'bergkamp',pose:'kick',dir:1,nums:[14,9,12],score:[0],co:88,darts:3,keeper:'set',
+   path:{zone:0,high:true,arc:.3,curve:.05},title:'Third touch',
+   wide:'It flies into the side netting.'}
+},
+{id:'cambiasso06',title:'24 Passes',match:'Argentina v Serbia and Montenegro',year:2006,host:'GER',where:'group stage, Gelsenkirchen',clock:'31′',
+ sides:['ARG','SCG'],usSide:0,before:[1,0],after:[2,0],kits:{us:KIT.arg,them:KIT.scg06,gk:KIT.scgGk},
+ players:{
+  saviola:{t:'us',x:30,y:34,lk:L('light','dark','short')},riquelme:{t:'us',x:46,y:46,lk:L('olive','black','short')},
+  cambiasso:{t:'us',x:40,y:38,lk:L('light','dark','bald')},crespo:{t:'us',x:47,y:18,lk:L('light','dark','short')},
+  sorin:{t:'us',x:14,y:42,lk:L('light','dark','long')},maxi:{t:'us',x:76,y:30,lk:L('light','dark','curly')},
+  mascherano:{t:'us',x:52,y:60,lk:L('light','dark','short')},
+  d1:{t:'them',x:36,y:20},d2:{t:'them',x:46,y:13},d3:{t:'them',x:56,y:17},d4:{t:'them',x:68,y:20},m1:{t:'them',x:38,y:42},m2:{t:'them',x:54,y:36},m3:{t:'them',x:24,y:36},m4:{t:'them',x:62,y:46},
+  jevric:{t:'gk',x:50,y:4,lk:L('light','dark','short')}
+ },
+ steps:[
+  {from:'saviola',to:'riquelme',dest:{x:46,y:44},need:1,darts:3,top:6,zoom:1.15,cx:42,title:'Pass 20'},
+  {from:'riquelme',to:'saviola',dest:{x:30,y:30},need:1,darts:3,top:6,zoom:1.15,cx:42,title:'Pass 21',
+   after:{cambiasso:{x:42,y:30}}},
+  {from:'saviola',to:'cambiasso',dest:{x:42,y:26},need:1,darts:2,top:2,zoom:1.3,cx:44,title:'Pass 22'},
+  {from:'cambiasso',to:'crespo',dest:{x:47,y:18},need:1,darts:2,top:-2,zoom:1.4,cx:48,title:'Pass 23',
+   after:{cambiasso:{x:50,y:21}}},
+  {from:'crespo',to:'cambiasso',dest:{x:52,y:15},need:2,darts:2,top:-3,zoom:1.45,cx:50,title:'Pass 24',
+   after:{d2:{x:48,y:12},jevric:{x:51,y:6}},cut:'The backheel hits a defender.',wide:'The backheel runs away from everyone.'}
+ ],
+ shot:{by:'cambiasso',pose:'kick',dir:-1,nums:[13,6,10],score:[2],co:62,darts:3,keeper:'set',
+   path:{zone:2,high:true,arc:.25,curve:0},title:'First time',hint:'Left foot, into the roof of the net',
+   wide:'Over the bar.'}
+},
+{id:'maxi06',title:'Leipzig Rocket',match:'Argentina v Mexico',year:2006,host:'GER',where:'round of 16, Leipzig',clock:'98′',
+ sides:['ARG','MEX'],usSide:0,before:[1,1],after:[2,1],kits:{us:KIT.arg,them:KIT.mex,gk:KIT.mexGk},
+ players:{
+  riquelme:{t:'us',x:40,y:56,lk:L('olive','black','short')},sorin:{t:'us',x:16,y:50,lk:L('light','dark','long')},
+  maxi:{t:'us',x:76,y:30,lk:L('light','dark','curly')},crespo:{t:'us',x:50,y:20,lk:L('light','dark','short')},
+  tevez:{t:'us',x:38,y:24,lk:L('olive','black','short')},
+  d1:{t:'them',x:38,y:16},d2:{t:'them',x:48,y:13},d3:{t:'them',x:60,y:15},d4:{t:'them',x:70,y:20},m1:{t:'them',x:28,y:42},m2:{t:'them',x:50,y:38},m3:{t:'them',x:64,y:38},
+  sanchez:{t:'gk',x:50,y:4,lk:L('olive','black','short')}
+ },
+ steps:[
+  {from:'riquelme',to:'sorin',dest:{x:16,y:48},need:1,darts:3,top:10,zoom:1,cx:44,title:'Out wide',
+   after:{maxi:{x:74,y:26}}},
+  {from:'sorin',to:'maxi',dest:{x:72,y:23},need:2,darts:3,loft:9,endH:2.6,top:0,zoom:1,cx:50,title:'Crossfield ball',hint:'Switch it to the right edge of the box',
+   after:{d4:{x:68,y:18},sanchez:{x:49,y:5}},cut:'Mexico head it clear.'}
+ ],
+ shot:{by:'maxi',pose:'side',dir:-1,incoming:'left',long:true,nums:[15,2,17],score:[0],co:75,darts:3,keeper:'set',
+   path:{zone:0,high:true,arc:.7,curve:.05},title:'Chest and volley',hint:'Swivel, left foot, into the far top corner',
+   wide:'The volley sails over.'}
+},
+{id:'tshabalala10',title:'The Opener',match:'South Africa v Mexico',year:2010,host:'RSA',where:'opening match, Johannesburg',clock:'55′',
+ sides:['RSA','MEX'],usSide:0,before:[0,0],after:[1,0],kits:{us:KIT.rsa10,them:KIT.mex,gk:KIT.mexGk},
+ players:{
+  lets:{t:'us',x:46,y:92,lk:L('dark','black','short')},dikgacoi:{t:'us',x:52,y:78,lk:L('dark','black','buzz')},
+  mphela:{t:'us',x:56,y:48,lk:L('dark','black','short')},tsha:{t:'us',x:22,y:64,lk:L('dark','black','braids')},
+  modise:{t:'us',x:80,y:56},
+  d1:{t:'them',x:34,y:42},d2:{t:'them',x:46,y:40},d3:{t:'them',x:58,y:42},d4:{t:'them',x:70,y:46},m1:{t:'them',x:46,y:70},m2:{t:'them',x:60,y:86},
+  perez:{t:'gk',x:50,y:4,lk:L('olive','black','short')}
+ },
+ steps:[
+  {from:'lets',to:'dikgacoi',dest:{x:52,y:78},need:1,darts:3,top:40,zoom:1,cx:50,title:'Win it, give it',
+   after:{tsha:{x:22,y:52},mphela:{x:54,y:40},d1:{x:34,y:34},d2:{x:46,y:34}}},
+  {from:'dikgacoi',to:'tsha',dest:{x:28,y:26},need:2,darts:3,loft:3,top:6,zoom:1,cx:44,title:'Through ball',
+   after:{d1:{x:32,y:22},d2:{x:44,y:20},perez:{x:50,y:5},mphela:{x:52,y:22}},cut:'A Mexican defender reads it.',wide:'Too heavy, through to the keeper.'}
+ ],
+ shot:{by:'tsha',pose:'kick',dir:-1,long:true,nums:[4,13,6],score:[2],co:51,darts:3,keeper:'set',
+   path:{zone:2,high:true,arc:.35,curve:-.1},title:'Left foot thunder',hint:'High into the far top corner',
+   wide:'Over the bar.'}
+},
+{id:'gio10',title:'From Another Postcode',match:'Uruguay v Netherlands',year:2010,host:'RSA',where:'semi final, Cape Town',clock:'18′',
+ sides:['URU','NED'],usSide:1,before:[0,0],after:[0,1],kits:{us:KIT.ned10,them:KIT.uru,gk:KIT.uruGk},
+ players:{
+  gio:{t:'us',x:11,y:41,lk:L('olive','dark','short')},sneijder:{t:'us',x:33,y:52,lk:L('light','dark','short')},
+  kuyt:{t:'us',x:17,y:24,lk:L('pale','ginger','short')},rvp:{t:'us',x:50,y:21,lk:L('light','dark','short')},
+  robben:{t:'us',x:80,y:30,lk:L('pale','light','bald')},bommel:{t:'us',x:50,y:60,lk:L('light','dark','short')},
+  d1:{t:'them',x:28,y:19},d2:{t:'them',x:42,y:16},d3:{t:'them',x:56,y:17},d4:{t:'them',x:70,y:21},
+  m1:{t:'them',x:24,y:33},m2:{t:'them',x:42,y:31},m3:{t:'them',x:58,y:35},f1:{t:'them',x:44,y:62},
+  muslera:{t:'gk',x:46,y:3,lk:L('light','dark','long')}
+ },
+ steps:[
+  {from:'sneijder',to:'gio',dest:{x:11,y:41},need:1,darts:3,top:-2,zoom:1.1,cx:40,title:'Out to the left',
+   after:{m1:{x:21,y:36},d1:{x:26,y:20}},cut:'Uruguay cut it out.',wide:'Over the touchline.'}
+ ],
+ shot:{by:'gio',pose:'kick',dir:-1,nums:[20,1,18],score:[2],co:72,darts:3,keeper:'far',long:true,
+   path:{zone:2,high:true,arc:.5,curve:-.35,post:true},title:'Long shot',hint:'Top right corner, in off the far post',
+   wide:'It sails wide of the far post.'}
+},
+{id:'forlan10',title:'On the Turn',match:'Uruguay v Germany',year:2010,host:'RSA',where:'third place match, Port Elizabeth',clock:'51′',
+ sides:['URU','GER'],usSide:0,before:[1,1],after:[2,1],kits:{us:KIT.uru,them:KIT.ger10,gk:KIT.gerGk},
+ players:{
+  arevalo:{t:'us',x:80,y:32,lk:L('olive','black','long')},forlan:{t:'us',x:44,y:30,lk:L('light','blond','long')},
+  suarez:{t:'us',x:56,y:14,lk:L('light','dark','short')},cavani:{t:'us',x:34,y:16,lk:L('light','dark','long')},
+  d1:{t:'them',x:40,y:13},d2:{t:'them',x:52,y:10},d3:{t:'them',x:62,y:15},d4:{t:'them',x:74,y:26},m1:{t:'them',x:48,y:34},m2:{t:'them',x:60,y:30},
+  butt:{t:'gk',x:50,y:4,lk:L('light','light','short')}
+ },
+ steps:[
+  {from:'arevalo',to:'forlan',dest:{x:46,y:22},need:2,darts:3,loft:6,endH:1.2,arrive:'volley',top:-3,zoom:1.2,cx:56,title:'The cross',
+   after:{m1:{x:47,y:28},butt:{x:51,y:5}},cut:'Germany head it clear.',wide:'The cross floats out of play.'}
+ ],
+ shot:{by:'forlan',pose:'side',dir:1,incoming:'right',nums:[7,16,8],score:[2],co:70,darts:3,keeper:'set',
+   path:{zone:2,high:false,arc:.35,curve:0,post:true},title:'Volley on the turn',hint:'Down into the corner, inside the right hand post',
+   wide:'It bounces past the post.'}
+},
+{id:'iniesta10',title:'Minute 116',match:'Netherlands v Spain',year:2010,host:'RSA',where:'final, Johannesburg',clock:'116′',
+ sides:['NED','ESP'],usSide:1,before:[0,0],after:[0,1],kits:{us:KIT.esp10,them:KIT.ned10,gk:KIT.nedGk10},
+ players:{
+  navas:{t:'us',x:74,y:56,lk:L('light','dark','short')},fabregas:{t:'us',x:46,y:38,lk:L('light','dark','short')},
+  iniesta:{t:'us',x:62,y:26,lk:L('pale','dark','balding')},torres:{t:'us',x:30,y:24,lk:L('pale','blond','short')},
+  d1:{t:'them',x:38,y:18},d2:{t:'them',x:50,y:15},d3:{t:'them',x:60,y:19},m1:{t:'them',x:36,y:42},m2:{t:'them',x:56,y:42},m3:{t:'them',x:68,y:46},
+  stek:{t:'gk',x:50,y:4,lk:L('pale','blond','short')}
+ },
+ steps:[
+  {from:'navas',to:'fabregas',dest:{x:46,y:34},need:1,darts:3,top:8,zoom:1.1,cx:56,title:'Into midfield',
+   after:{iniesta:{x:62,y:20}}},
+  {from:'fabregas',to:'iniesta',dest:{x:62,y:15},need:2,darts:2,top:-3,zoom:1.3,cx:58,title:'Into the box',
+   after:{d3:{x:58,y:13},stek:{x:52,y:5}},cut:'A Dutch leg gets there.'}
+ ],
+ shot:{by:'iniesta',pose:'kick',dir:1,nums:[8,11,14],score:[0],co:64,darts:3,keeper:'set',
+   path:{zone:0,high:false,arc:.2,curve:0},title:'Half volley',
+   wide:'Past the far post.'}
+},
+{id:'rvp14',title:'The Flying Dutchman',match:'Spain v Netherlands',year:2014,host:'BRA',where:'group stage, Salvador',clock:'44′',
+ sides:['ESP','NED'],usSide:1,before:[1,0],after:[1,1],kits:{us:KIT.ned14,them:KIT.esp14,gk:KIT.espGk},
+ players:{
+  blind:{t:'us',x:6,y:66,lk:L('pale','light','short')},rvp:{t:'us',x:61,y:33,lk:L('light','dark','short')},
+  robben:{t:'us',x:82,y:42,lk:L('pale','light','bald')},sneijder:{t:'us',x:38,y:50,lk:L('light','dark','short')},
+  guzman:{t:'us',x:26,y:62,lk:L('tan','black','buzz')},dejong:{t:'us',x:47,y:70,lk:L('brown','black','buzz')},
+  azpi:{t:'them',x:22,y:33,lk:L('light','dark','short')},pique:{t:'them',x:41,y:27,lk:L('light','dark','short',1)},
+  ramos:{t:'them',x:54,y:33,lk:L('olive','dark','short',1)},alba:{t:'them',x:70,y:34,lk:L('light','dark','buzz')},
+  busq:{t:'them',x:45,y:47,lk:L('light','dark','short')},alonso:{t:'them',x:58,y:52,lk:L('light','light','short',1)},
+  xavi:{t:'them',x:30,y:52,lk:L('light','dark','short')},iniesta:{t:'them',x:68,y:58,lk:L('pale','dark','balding')},
+  cas:{t:'gk',x:50,y:5,lk:L('light','dark','short')}
+ },
+ steps:[
+  {from:'blind',to:'rvp',dest:{x:46,y:18},need:3,darts:3,loft:12,endH:2.4,arrive:'dive',top:-3,title:'Long ball',hint:'40 yards over the Spanish line',
+   after:{pique:{x:44,y:28},ramos:{x:52,y:27},alba:{x:61,y:29},azpi:{x:27,y:31},cas:{x:48,y:11},robben:{x:84,y:32},sneijder:{x:40,y:42},busq:{x:45,y:41},alonso:{x:56,y:47}}}
+ ],
+ shot:{by:'rvp',pose:'dive',dir:1,incoming:'left',nums:[5,20,1],score:[1],co:97,darts:3,keeper:'out',
+   path:{zone:1,high:true,arc:1.2,curve:0},title:'Diving header',
+   
+   wide:'The header drops wide of the post.'}
+},
+{id:'james14',title:'Off the Bar',match:'Colombia v Uruguay',year:2014,host:'BRA',where:'round of 16, Rio de Janeiro',clock:'28′',
+ sides:['COL','URU'],usSide:0,before:[0,0],after:[1,0],kits:{us:KIT.col14,them:KIT.uru,gk:KIT.uruGk},
+ players:{
+  armero:{t:'us',x:22,y:64,lk:L('dark','black','buzz')},aguilar:{t:'us',x:54,y:38,lk:L('tan','black','short')},
+  james:{t:'us',x:46,y:42,lk:L('olive','dark','short')},jackson:{t:'us',x:50,y:18,lk:L('dark','black','short')},
+  cuadrado:{t:'us',x:78,y:34,lk:L('dark','black','short')},
+  d1:{t:'them',x:36,y:18},d2:{t:'them',x:48,y:15},d3:{t:'them',x:58,y:17},d4:{t:'them',x:68,y:21},m1:{t:'them',x:40,y:38},m2:{t:'them',x:58,y:44},
+  muslera:{t:'gk',x:50,y:4,lk:L('light','dark','long')}
+ },
+ steps:[
+  {from:'armero',to:'aguilar',dest:{x:53,y:34},need:1,darts:3,loft:7,endH:2.6,top:8,zoom:1.1,cx:46,title:'Long ball',
+   after:{james:{x:47,y:37}},cut:'Uruguay win the header.'},
+  {from:'aguilar',to:'james',dest:{x:48,y:34},need:2,darts:2,loft:2,endH:2,top:8,zoom:1.4,cx:48,title:'Knock down',
+   after:{m1:{x:43,y:33}},cut:'A sky blue head gets there first.',wide:'The header goes astray.'}
+ ],
+ shot:{by:'james',pose:'kick',dir:-1,long:true,nums:[19,7,16],score:[1],co:53,darts:3,keeper:'set',
+   path:{zone:1,high:true,arc:.6,curve:0},title:'Chest, turn, volley',hint:'Before it lands, in off the underside of the bar',
+   ok:'He swivels and volleys it in off the underside of the bar. 1 : 0, the goal of the tournament!',wide:'Over the bar.'}
+},
+{id:'pavard18',title:'Outside of the Boot',match:'France v Argentina',year:2018,host:'RUS',where:'round of 16, Kazan',clock:'57′',
+ sides:['FRA','ARG'],usSide:0,before:[1,2],after:[2,2],kits:{us:KIT.fra18,them:KIT.arg,gk:KIT.argGk},
+ players:{
+  matuidi:{t:'us',x:30,y:44,lk:L('dark','black','bald')},hernandez:{t:'us',x:14,y:36,lk:L('light','dark','short')},
+  pavard:{t:'us',x:78,y:34,lk:L('light','dark','curly')},griezmann:{t:'us',x:44,y:24,lk:L('light','blond','short')},
+  giroud:{t:'us',x:50,y:13,lk:L('light','dark','short',1)},mbappe:{t:'us',x:36,y:13,lk:L('brown','black','buzz')},
+  d1:{t:'them',x:40,y:11},d2:{t:'them',x:48,y:9},d3:{t:'them',x:58,y:11},d4:{t:'them',x:66,y:16},m1:{t:'them',x:24,y:30},m2:{t:'them',x:46,y:32},m3:{t:'them',x:60,y:30},
+  armani:{t:'gk',x:50,y:4,lk:L('light','dark','short',1)}
+ },
+ steps:[
+  {from:'matuidi',to:'hernandez',dest:{x:12,y:26},need:1,darts:3,top:4,zoom:1,cx:46,title:'Out to the left',
+   after:{pavard:{x:76,y:28},m1:{x:18,y:27}}},
+  {from:'hernandez',to:'pavard',dest:{x:74,y:23},need:2,darts:3,loft:6,endH:.7,arrive:'volley',top:0,zoom:1,cx:50,title:'The cross',hint:'It flies across the whole box',
+   after:{d4:{x:68,y:18},armani:{x:49,y:5}},cut:'Argentina head it away.',wide:'Out for a throw.'}
+ ],
+ shot:{by:'pavard',pose:'side',dir:-1,incoming:'left',long:true,nums:[9,12,5],score:[0],co:69,darts:3,keeper:'set',
+   path:{zone:0,high:true,arc:.4,curve:-.25},title:'Outside of the boot',hint:'Half volley, swerving into the far top corner',
+   wide:'It swerves wide.'}
+},
+{id:'richarlison22',title:'Scissor Kick',match:'Brazil v Serbia',year:2022,host:'QAT',where:'group stage, Lusail',clock:'73′',
+ sides:['BRA','SRB'],usSide:0,before:[1,0],after:[2,0],kits:{us:KIT.bra22,them:KIT.srb22,gk:KIT.srbGk},
+ players:{
+  vinicius:{t:'us',x:18,y:28,lk:L('dark','black','curly')},richarlison:{t:'us',x:52,y:22,lk:L('brown','black','buzz')},
+  neymar:{t:'us',x:40,y:40,lk:L('light','dark','short')},raphinha:{t:'us',x:80,y:24,lk:L('tan','dark','long')},
+  d1:{t:'them',x:34,y:16},d2:{t:'them',x:46,y:12},d3:{t:'them',x:57,y:14},d4:{t:'them',x:66,y:16},m1:{t:'them',x:28,y:32},m2:{t:'them',x:48,y:30},
+  vanja:{t:'gk',x:50,y:4,lk:L('light','dark','short')}
+ },
+ steps:[
+  {from:'vinicius',to:'richarlison',dest:{x:50,y:14},need:2,darts:3,loft:1.5,endH:.6,top:-3,zoom:1.2,cx:42,title:'Trivela',
+   after:{d2:{x:46,y:11},d3:{x:56,y:12},vanja:{x:49,y:5}},cut:'Serbia block the cross.',wide:'Behind everyone.'},
+  {from:'richarlison',to:'richarlison',dest:{x:51,y:12},need:1,darts:2,loft:2.5,endH:2.4,top:-3,zoom:1.5,cx:50,title:'Knock it up',hint:'Left foot, flick it up, turn your back to goal',
+   ok:'Up it goes. He turns his back to goal.',cut:'A defender nicks it off his toe.',wide:'The touch is too heavy.'}
+ ],
+ shot:{by:'richarlison',pose:'bicycle',dir:1,incoming:'left',nums:[10,15,2],score:[2],co:61,darts:3,keeper:'set',
+   path:{zone:2,high:false,arc:.15,curve:0},title:'Scissor kick',hint:'Right foot, sideways, into the corner',
+   ok:'A sideways scissor kick, into the corner. 2 : 0!',wide:'It flies past the post.'}
+},
+{id:'mbappe22',title:'Final Volley',match:'Argentina v France',year:2022,host:'QAT',where:'final, Lusail',clock:'81′',
+ sides:['ARG','FRA'],usSide:1,before:[2,1],after:[2,2],kits:{us:KIT.fra22,them:KIT.arg,gk:KIT.argGk22},
+ players:{
+  rabiot:{t:'us',x:44,y:52,lk:L('light','dark','long')},mbappe:{t:'us',x:26,y:42,lk:L('brown','black','buzz')},
+  thuram:{t:'us',x:40,y:30,lk:L('brown','black','buzz')},coman:{t:'us',x:56,y:60,lk:L('brown','black','short')},
+  d1:{t:'them',x:30,y:20},d2:{t:'them',x:44,y:17},d3:{t:'them',x:54,y:18},d4:{t:'them',x:64,y:22},m1:{t:'them',x:34,y:42},m2:{t:'them',x:52,y:44},
+  martinez:{t:'gk',x:50,y:4,lk:L('light','dark','short',1)}
+ },
+ steps:[
+  {from:'rabiot',to:'mbappe',dest:{x:28,y:35},need:1,darts:3,loft:5,endH:2.4,top:6,zoom:1.1,cx:40,title:'Lofted pass',
+   after:{thuram:{x:38,y:26}},cut:'Argentina win the header.'},
+  {from:'mbappe',to:'thuram',dest:{x:38,y:26},need:2,darts:2,loft:2,endH:1.4,top:2,zoom:1.3,cx:38,title:'Header',
+   after:{mbappe:{x:31,y:22}},cut:'Intercepted.',wide:'The header goes astray.'},
+  {from:'thuram',to:'mbappe',dest:{x:34,y:16},need:2,darts:2,loft:2.5,endH:1.4,arrive:'volley',top:-3,zoom:1.35,cx:40,title:'The flick',
+   after:{d1:{x:31,y:13},martinez:{x:48,y:5}},cut:'A defender gets a toe to it.',wide:'The flick is too long.'}
+ ],
+ shot:{by:'mbappe',pose:'side',dir:1,incoming:'right',nums:[18,4,13],score:[2],co:86,darts:3,keeper:'set',
+   path:{zone:2,high:false,arc:.2,curve:0},title:'First time volley',
+   wide:'Past the far post.'}
+}
+];
+
+/* ---------- club goals, kept for later boards (not on this board) ---------- */
+const ARCHIVE=[
+{id:'wilshere',title:'Five Seconds',match:'Arsenal v Norwich City',where:'Premier League, Emirates, 19 Oct 2013',clock:'18′',
+ sides:['ARS','NOR'],usSide:0,before:[0,0],after:[1,0],kits:{us:KIT.ars,them:KIT.nor,gk:KIT.norGk},
+ players:{
+  wilshere:{t:'us',x:55,y:41,lk:L('light','brown','short')},cazorla:{t:'us',x:40,y:35,lk:L('light','dark','buzz')},
+  giroud:{t:'us',x:50,y:27,lk:L('light','dark','short',1)},ozil:{t:'us',x:76,y:31,lk:L('olive','black','short')},
+  arteta:{t:'us',x:47,y:57,lk:L('light','dark','short')},gibbs:{t:'us',x:10,y:45,lk:L('brown','black','buzz')},
+  sagna:{t:'us',x:90,y:50,lk:L('dark','black','braids')},
+  d1:{t:'them',x:33,y:22},d2:{t:'them',x:45,y:21},d3:{t:'them',x:57,y:21},d4:{t:'them',x:69,y:23},
+  m1:{t:'them',x:46,y:31},m2:{t:'them',x:60,y:34},m3:{t:'them',x:37,y:43},m4:{t:'them',x:64,y:45},f1:{t:'them',x:52,y:53},
+  ruddy:{t:'gk',x:50,y:4,lk:L('pale','brown','short')}
+ },
+ steps:[
+  {from:'wilshere',to:'cazorla',dest:{x:40,y:35},need:1,darts:3,top:14,zoom:1.5,cx:50,title:'Lay it off',
+   after:{wilshere:{x:53,y:33},m3:{x:39,y:40},m2:{x:58,y:32}},cut:'A Norwich midfielder nips in.'},
+  {from:'cazorla',to:'giroud',dest:{x:50,y:26},need:1,darts:2,top:12,zoom:1.5,cx:50,title:'First time',
+   after:{wilshere:{x:56,y:30},m1:{x:47,y:29},d2:{x:47,y:22}},cut:'The pass is read and cut out.'},
+  {from:'giroud',to:'wilshere',dest:{x:56,y:30},need:2,darts:2,top:10,zoom:1.6,cx:52,title:'Backheel',
+   after:{d3:{x:57,y:24},m2:{x:60,y:31}},cut:'The backheel hits a yellow shirt.',wide:'The backheel rolls away from everyone.'},
+  {from:'wilshere',to:'giroud',dest:{x:49,y:25},need:2,darts:2,loft:.8,top:8,zoom:1.6,cx:52,title:'Flick it back',
+   after:{wilshere:{x:55,y:27},d2:{x:47,y:21},m1:{x:46,y:28}},cut:'Norwich get a foot in.',wide:'The flick goes nowhere.'},
+  {from:'giroud',to:'wilshere',dest:{x:55,y:14},need:2,darts:2,top:-2,zoom:1.35,cx:52,title:'Around the corner',
+   after:{d2:{x:49,y:19},d3:{x:59,y:20},d4:{x:66,y:20},ruddy:{x:53,y:8},m1:{x:48,y:24}},cut:'A Norwich defender gets there first.'}
+ ],
+ shot:{by:'wilshere',pose:'kick',dir:1,nums:[19,3,17],score:[0,2],co:[0,54,91],darts:3,keeper:'rush',
+   path:{zone:null,high:false,arc:.1,curve:0},title:'Sidefoot finish',
+   wide:'The finish slides wide.'}
+},
+{id:'meijers',title:'1, 2, 3, Bang!',match:'ADO Den Haag v Feyenoord',where:'Eredivisie, Den Haag, 5 Nov 2017',clock:'44′',
+ sides:['ADO','FEY'],usSide:0,before:[0,1],after:[1,1],kits:{us:KIT.ado17,them:KIT.fey,gk:KIT.feyGk},
+ players:{
+  meijers:{t:'us',x:40,y:40,lk:L('light','brown','short')},bakker:{t:'us',x:52,y:39,lk:L('light','dark','short')},
+  khayati:{t:'us',x:23,y:26,lk:L('olive','black','short')},johnsen:{t:'us',x:51,y:16,lk:L('pale','blond','short')},
+  becker:{t:'us',x:82,y:27,lk:L('dark','black','buzz')},immers:{t:'us',x:64,y:31,lk:L('light','dark','buzz')},
+  d1:{t:'them',x:31,y:20},d2:{t:'them',x:44,y:17},d3:{t:'them',x:57,y:18},d4:{t:'them',x:71,y:22},
+  m1:{t:'them',x:35,y:33},m2:{t:'them',x:49,y:31},m3:{t:'them',x:62,y:37},f1:{t:'them',x:47,y:52},
+  jones:{t:'gk',x:50,y:4,lk:L('light','brown','buzz')}
+ },
+ steps:[
+  {from:'meijers',to:'bakker',dest:{x:52,y:39},need:1,darts:3,top:8,zoom:1.25,cx:48,title:'Tap it right',
+   after:{meijers:{x:37,y:31},m1:{x:37,y:35},m2:{x:50,y:34}},cut:'Feyenoord press and win it.'},
+  {from:'bakker',to:'khayati',dest:{x:23,y:26},need:1,darts:2,top:6,zoom:1.25,cx:46,title:'One touch',
+   after:{meijers:{x:34,y:22},d1:{x:27,y:22},m1:{x:31,y:30}},cut:'The ball is intercepted.',wide:'Over the touchline.'},
+  {from:'khayati',to:'meijers',dest:{x:33,y:13},need:2,darts:2,loft:6,endH:1.6,arrive:'volley',top:-3,zoom:1.35,cx:42,title:'The chip',
+   after:{d1:{x:29,y:16},d2:{x:41,y:14},jones:{x:47,y:5}},cut:'A Feyenoord defender heads it clear.',wide:'The chip floats over everyone.'}
+ ],
+ shot:{by:'meijers',pose:'side',dir:-1,incoming:'left',nums:[5,20,1],score:[0,2],needT:true,co:[0,70,130],darts:3,keeper:'set',
+   path:{zone:null,high:true,arc:.25,curve:0},title:'Volley',hint:'Power first: any treble. Then a top corner',
+   saved:'Right at the keeper. He holds it.',weak:'No power on it. The keeper gathers easily.',wide:'The volley flies over the bar.'}
+},
+{id:'dembele',title:'Tita tovenaar',match:'Willem II v AZ',where:'Eredivisie, Tilburg, 27 Sep 2008',clock:'37′',
+ sides:['WIL','AZ'],usSide:1,before:[0,3],after:[0,4],kits:{us:KIT.azAway,them:KIT.wil,gk:KIT.wilGk},
+ players:{
+  dembele:{t:'us',x:34,y:64,lk:L('brown','black','braids')},hamdaoui:{t:'us',x:58,y:26,lk:L('olive','black','short')},
+  zeeuw:{t:'us',x:66,y:50,lk:L('light','dark','short')},schaars:{t:'us',x:44,y:78,lk:L('light','dark','short')},
+  w1:{t:'them',x:38,y:57},w2:{t:'them',x:30,y:46},w3:{t:'them',x:40,y:36},w4:{t:'them',x:34,y:26},w5:{t:'them',x:44,y:21},
+  w6:{t:'them',x:60,y:20},w7:{t:'them',x:70,y:40},w8:{t:'them',x:54,y:48},
+  aerts:{t:'gk',x:49,y:4,lk:L('light','dark','short')}
+ },
+ steps:[
+  {kind:'dribble',from:'dembele',vs:'w1',dest:{x:34,y:52},side:-1,need:50,top:22,zoom:1.3,cx:42,title:'Dribble',hint:'First man steps in',ok:'A drop of the shoulder and he\u2019s gone.',tackle:'Taken off his toes.',slide:'A sliding tackle wins it cleanly.'},
+  {kind:'dribble',from:'dembele',vs:'w2',dest:{x:36,y:42},side:1,need:55,top:14,zoom:1.3,cx:42,after:{w8:{x:48,y:44}},title:'Dribble',hint:'Cut inside the second',ok:'Inside, and the second one is on the floor.',tackle:'He steps across and takes it.',slide:'Slid in from the side. Ball gone.'},
+  {kind:'dribble',from:'dembele',vs:'w3',dest:{x:34,y:31},side:-1,need:60,top:6,zoom:1.3,cx:42,after:{hamdaoui:{x:56,y:22}},title:'Dribble',hint:'Now the centre back',ok:'Through the legs, almost. Three down.',tackle:'The centre back gets his body in.',slide:'A last ditch slide stops him.'},
+  {kind:'dribble',from:'dembele',vs:'w4',dest:{x:38,y:22},side:1,need:60,top:-2,zoom:1.3,cx:44,title:'Dribble',hint:'Into the box',ok:'Into the box. Four.',tackle:'Blocked off at the edge of the box.',slide:'Slide tackle on the edge of the box.'},
+  {kind:'dribble',from:'dembele',vs:'w5',dest:{x:41,y:13},side:-1,need:65,top:-3,zoom:1.35,cx:46,after:{aerts:{x:47,y:6}},title:'Last man',hint:'One more, then the keeper',tackle:'The last man gets a toe to it.',slide:'A brave slide on the six yard line.'}
+ ],
+ shot:{by:'dembele',pose:'kick',dir:1,nums:[19,3,17],score:[2],co:[0,54,91],darts:3,keeper:'rush',
+   path:{zone:2,high:false,arc:.05,curve:-.15},title:'Finish across goal',hint:'From the left, slide it low into the far right corner',
+   wide:'It rolls past the far post.'}
+},
+{id:'hansen',title:'The keeper’s backheel',match:'ADO Den Haag v PSV',where:'Eredivisie, Den Haag, 11 Aug 2015',clock:'90+5′',
+ sides:['ADO','PSV'],usSide:0,before:[1,2],after:[2,2],kits:{us:KIT.ado15,them:KIT.psv,gk:KIT.psvGk,ugk:KIT.adoGk15},
+ players:{
+  gorre:{t:'us',x:86,y:31,lk:L('dark','black','short')},hansen:{t:'ugk',x:50,y:16,lk:L('pale','light','short')},
+  a1:{t:'us',x:38,y:14},a2:{t:'us',x:58,y:12},a3:{t:'us',x:44,y:20},a4:{t:'us',x:62,y:19},a5:{t:'us',x:33,y:21},
+  p1:{t:'them',x:40,y:11},p2:{t:'them',x:53,y:10},p3:{t:'them',x:47,y:13},p4:{t:'them',x:60,y:15},p5:{t:'them',x:36,y:17},p6:{t:'them',x:55,y:20},p7:{t:'them',x:66,y:14},
+  w1:{t:'them',x:80,y:27},w2:{t:'them',x:79,y:30},
+  zoet:{t:'gk',x:49,y:4,lk:L('light','dark','short')}
+ },
+ steps:[
+  {from:'gorre',to:'hansen',dest:{x:47,y:9},need:2,darts:3,loft:9,endH:1.8,arrive:'heel',top:-3,zoom:1.25,cx:58,title:'Free kick',
+   after:{p3:{x:47,y:11},p2:{x:51,y:8},a1:{x:42,y:10},zoet:{x:48,y:5}},ok:'Everybody goes for it, the ball drops at the keeper.',cut:'PSV head it clear.',wide:'Over everyone and out.'}
+ ],
+ shot:{by:'hansen',pose:'heel',dir:1,incoming:'right',bull:true,nums:[25],score:[0],co:[0,75,110],darts:3,keeper:'set',box:true,
+   path:{zone:0,high:false,arc:.3,curve:0},title:'Flying backheel',hint:'Hit the bull',
+   wide:'The backheel loops wide.'}
+}
+];
+
+/* ---------- stars and saved results ---------- */
+let BEST={};
+try{BEST=JSON.parse(localStorage.getItem('mbGlobeBest')||'{}')||{};}catch(e){BEST={};}
+function saveBest(id,stars){if((BEST[id]||0)>=stars)return;BEST[id]=stars;try{localStorage.setItem('mbGlobeBest',JSON.stringify(BEST));}catch(e){}}
+const LIVES=3;
+const allowedD=sh=>sh.bull?[25]:sh.score.map(i=>sh.nums[i]);
+const dlab=n=>n===25?'Bull':'D'+n;
+const starHtml=(n,max=3)=>'★'.repeat(n)+'<i>'+'★'.repeat(max-n)+'</i>';
+const THROWS=[];for(let n=1;n<=20;n++)for(let m=1;m<=3;m++)THROWS.push({n:n,m:m,v:n*m});THROWS.push({n:25,m:1,v:25},{n:25,m:2,v:50});
+const dl=t=>t.n===25?(t.m===2?'Bull':'25'):(t.m===1?'':t.m===2?'D':'T')+t.n;
+function setupCost(t){if(t.m===3)return t.n===20?0:t.n===19?1:t.n===18?2:t.n===17?3:6+(20-t.n)*.05;if(t.m===1)return t.n===25?6:t.n===20?3:t.n===19?3.5:5;return 12;}
+function bestRoute(r,n,allowed){
+  const ds=allowed.map(x=>({n:x,m:2,v:2*x}));let best=null;const add=(c,rt)=>{if(!best||c<best.c)best={c:c,rt:rt};};
+  ds.forEach(d=>{if(d.v===r)add(0,[d]);});
+  if(n>=2)THROWS.forEach(a=>ds.forEach(d=>{if(a.v+d.v===r)add(10+setupCost(a),[a,d]);}));
+  if(n>=3&&!best)THROWS.forEach(a=>THROWS.forEach(b=>ds.forEach(d=>{if(a.v+b.v+d.v===r)add(20+setupCost(a)+setupCost(b),[a,b,d]);})));
+  if(!best)return null;const rt=best.rt.slice(0,-1).sort((x,y)=>y.v-x.v);rt.push(best.rt[best.rt.length-1]);return rt.map(dl).join(' ');
+}
+function minDarts(r,allowed){if(allowed.some(x=>2*x===r))return 1;if(THROWS.some(a=>allowed.some(x=>a.v+2*x===r)))return 2;return 3;}
+/* quality points: up to 3 for every pass, dribble and the finish. A lost chance costs 3. */
+const passPts=(mk,req)=>mk>=req+3?3:mk>=req+1?2:1;
+const dribPts=m=>m>=30?3:m>=15?2:1;
+const finPts=(used,min)=>used<=min?3:used===min+1?2:1;
+function starsOf(pts,max,lost){if(!max)return lost?2:3;const p=Math.max(0,pts)/max;return p>=.8&&!lost?3:p>=.5?2:1;}
+const ptsTxt=q=>q+' of 3 points';
+const hintOf=x=>x&&x.hint?x.hint+'. ':'';
+const okOf=st=>st.ok||(st.kind==='dribble'?'Past him, and away.':'The pass finds its man.');
+const shotOk=g=>g.shot.ok||'In it goes! '+g.after[0]+' : '+g.after[1]+'.';
+
+/* ---------- the level map: a dartboard, one goal per segment, clockwise from 20 ----------
+   1 star lights the singles pink, 2 stars the double ring blue, 3 stars the treble ring blue and a gold wire around the segment. */
+const NG=GOALS.length;
+let SEL=null;
+const poster=g=>g.sides[g.usSide]+' v '+g.sides[1-g.usSide];
+function wedge(r0,r1,a0,a1){
+  const p=(r,a)=>[(r*Math.sin(a*RAD)).toFixed(2),(-r*Math.cos(a*RAD)).toFixed(2)];
+  const A=p(r1,a0),B=p(r1,a1),C=p(r0,a1),D=p(r0,a0);
+  return 'M'+A[0]+' '+A[1]+'A'+r1+' '+r1+' 0 0 1 '+B[0]+' '+B[1]+'L'+C[0]+' '+C[1]+'A'+r0+' '+r0+' 0 0 0 '+D[0]+' '+D[1]+'Z';
+}
+function radialText(txt,th,r,size,fill,avail,weight,dy){
+  if(!txt)return '';
+  const right=th<180,rot=right?th-90:th+90,x=right?r:-r,est=txt.length*size*.56;
+  const fit=est>avail?' textLength="'+avail+'" lengthAdjust="spacingAndGlyphs"':'';
+  return '<text transform="rotate('+rot.toFixed(1)+')" x="'+x+'" y="'+(size*.36+(dy||0)).toFixed(1)+'" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="'+(weight||700)+'" font-size="'+size+'" fill="'+fill+'"'+fit+'>'+txt+'</text>';
+}
+function splitTitle(t){
+  const w=t.split(' ');if(w.length<2||t.length<=9)return [t];
+  let best=null;for(let i=1;i<w.length;i++){const a=w.slice(0,i).join(' '),b=w.slice(i).join(' '),d=Math.max(a.length,b.length);if(!best||d<best.d)best={d:d,l:[a,b]};}
+  return best.l;
+}
+function renderMenu(){
+  if(SEL===null){SEL=0;for(let i=0;i<NG;i++)if(!BEST[GOALS[i].id]){SEL=i;break;}}
+  const R={bull:6.4,obull:16,ti:97,to:107,di:160,do:170};
+  let svg='<svg viewBox="-200 -200 400 400" role="img" aria-label="Level map: a dartboard with one goal per segment">';
+  svg+='<circle r="196" fill="#0F0D16" stroke="#1D1B1A" stroke-width="3"/>';
+  let total=0,gold='';
+  for(let k=0;k<20;k++){
+    const th=k*18,a0=th-9,a1=th+9,g=GOALS[k],st=BEST[g.id]||0;total+=st;
+    const base=k%2?'#2C2640':'#231E33',ring='#3A3350';
+    const fS=st>=1?'#EC3C85':base,fD=st>=2?'#13ADEC':ring,fT=st>=3?'#13ADEC':ring;
+    svg+='<g class="seg" data-seg="'+k+'" tabindex="0" role="button" aria-label="'+g.title+', '+poster(g)+' '+g.year+', '+st+' stars">';
+    svg+='<path class="hit" d="'+wedge(R.obull,R.do,a0,a1)+'" fill="transparent" stroke="none"/>';
+    svg+='<path d="'+wedge(R.obull,R.ti,a0,a1)+'" fill="'+fS+'"/>';
+    svg+='<path d="'+wedge(R.to,R.di,a0,a1)+'" fill="'+fS+'"/>';
+    svg+='<path d="'+wedge(R.ti,R.to,a0,a1)+'" fill="'+fT+'"/>';
+    svg+='<path d="'+wedge(R.di,R.do,a0,a1)+'" fill="'+fD+'"/>';
+    svg+='<path d="'+wedge(R.obull,R.do,a0,a1)+'" fill="none" stroke="#16131F" stroke-width="1"/>';
+    if(st>=3)gold+='<path class="wire" d="'+wedge(R.obull,R.do,a0,a1)+'" fill="none" stroke="#FFD23F" stroke-width="2.6" stroke-linejoin="round"/>';
+    const ink=st?'#16131F':'#F4EFF7',ink2=st?'#3B1027':'#B7AECB';
+    const tl=splitTitle(g.title);
+    if(tl.length===1)svg+=radialText(tl[0],th,133.5,8.6,ink,50);
+    else{svg+=radialText(tl[0],th,133.5,8.2,ink,50,700,-5);svg+=radialText(tl[1],th,133.5,8.2,ink,50,700,5);}
+    svg+=radialText(poster(g),th,70,7.4,ink2,46,700,-4.2);
+    svg+=radialText(String(g.year),th,70,7,ink2,46,600,4.6);
+    svg+='<text x="'+(184*Math.sin(th*RAD)).toFixed(1)+'" y="'+(-184*Math.cos(th*RAD)+4).toFixed(1)+'" text-anchor="middle" font-family=\'"Press Start 2P",monospace\' font-size="9" fill="#F4EFF7">'+ORDER[k]+'</text>';
+    svg+='</g>';
+  }
+  svg+=gold;
+  {const th=SEL*18;svg+='<path class="selr" d="'+wedge(R.obull+2.5,R.do-2.5,th-7.8,th+7.8)+'" fill="#fff" fill-opacity=".12" stroke="#fff" stroke-width="2.2" pointer-events="none"/>';}
+  svg+='<circle r="'+R.obull+'" fill="#13ADEC" stroke="#16131F" stroke-width="1.5"/><circle r="'+R.bull+'" fill="#EC3C85" stroke="#16131F"/>';
+  svg+='</svg>';
+  $('board').innerHTML=svg;
+  $('lap').innerHTML='<b>World Cup mix</b><span>'+total+' of '+NG*3+' stars</span>';
+  renderSel();
+}
+function renderSel(){
+  const g=GOALS[SEL],b=BEST[g.id]||0;
+  $('sel').innerHTML='<div class="selc"><h2>'+g.title+'</h2><p class="pst"><b>'+poster(g)+', '+g.year+'</b>'+g.where.charAt(0).toUpperCase()+g.where.slice(1)+' ('+g.host+'), '+g.clock+'</p><p>'+stepsLabel(g)+'. Finish: check out '+g.shot.co+' on '+allowedD(g.shot).map(dlab).join(' or ')+'.</p>'+
+    '<div class="lrow"><b>Your best<small>'+['Not played yet','Singles lit','Double ring lit','Treble ring and gold wire'][b]+'</small></b><span class="stars">'+starHtml(b)+'</span><button type="button" class="btn pink" data-play="'+SEL+'">Play</button></div></div>';
+}
+function stepsLabel(g){const p=g.steps.filter(s=>s.kind!=='dribble').length,d=g.steps.length-p;return [p?p+' pass'+(p>1?'es':''):'',d?d+' dribble'+(d>1?'s':''):''].filter(Boolean).join(', ')+' and a finish';}
+
+/* ---------- state ---------- */
+let S=null,animTok=0,autoT=null;
+const cv=$('cv'),ctx=cv.getContext('2d');let W=360,H=310,dpr=1;
+function lookOf(id){
+  const p=S.g.players[id];if(p.lk)return p.lk;
+  const h=seedOf(id+S.g.id);
+  return p.lk=L(['light','pale','olive','tan','brown','dark','light','olive'][h%8],['dark','brown','black','light','dark','blond'][(h>>3)%6],['short','short','buzz','short','curly','long','bald','pony'][(h>>5)%8],h%5===0);
+}
+function kitOf(id){const t=S.g.players[id].t,k=S.g.kits;return t==='us'?k.us:t==='gk'?k.gk:t==='ugk'?k.ugk:k.them;}
+function viewOf(st){return st?{top:st.top,zoom:st.zoom||1,cx:st.cx||50}:{top:S.top,zoom:S.zoom,cx:S.cx};}
+function start(i){
+  const g=GOALS[i],pos={};
+  Object.keys(g.players).forEach(k=>pos[k]={x:g.players[k].x,y:g.players[k].y});
+  const v=viewOf(g.steps[0]);
+  S={g:g,gi:i,maxLives:LIVES,lives:LIVES,pts:0,maxPts:0,lost:0,mult:1,typed:'',step:0,pos:pos,pose:{},darts:[],phase:'intro',
+     top:v.top,zoom:v.zoom,cx:v.cx,ball:null,score:g.before.slice(),thrown:0,view:'pitch',shot:null,shotT:0,replay:false};
+  S.snap=snapNow();
+  $('menu').hidden=true;$('play').hidden=false;resize();render();
+}
+function snapNow(){return JSON.stringify({pos:S.pos,pose:S.pose});}
+function restore(s){const o=JSON.parse(s);S.pos=o.pos;S.pose=o.pose;}
+function quit(){animTok++;clearTimeout(autoT);S=null;$('banner').hidden=true;$('play').hidden=true;$('menu').hidden=false;renderMenu();window.scrollTo(0,0);}
+
+/* ---------- drawing helpers ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function label(str,x,y,size,color,weight,font){ctx.font=(weight||800)+' '+size+'px '+(font||'Inter,system-ui,sans-serif');ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(str,x,y);}
+function ballAt(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle=SOOT;ctx.lineWidth=Math.max(1,r*.18);ctx.stroke();ctx.beginPath();ctx.arc(x,y,r*.36,0,7);ctx.fillStyle=SOOT;ctx.fill();}
+function plaque(x,y,w,h,fill,shadow,text,alpha){
+  ctx.save();ctx.globalAlpha=alpha==null?1:alpha;
+  ctx.fillStyle=shadow;rr(x-w/2,y-h/2+4,w,h,6);ctx.fill();
+  ctx.fillStyle=fill;rr(x-w/2,y-h/2,w,h,6);ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=ARC.edge;ctx.stroke();
+  label(text,x,y+1,Math.max(8,Math.min(h*.42,(w*.84)/Math.max(3,text.length))),ARC.ink,400,ARC.px);ctx.restore();
+}
+function shirtPattern(kit,x,y,w,h){
+  if(!kit.pat)return false;
+  ctx.save();ctx.clip();
+  if(kit.pat==='stripes'){ctx.fillStyle=kit.c2;for(let i=-3;i<=3;i++)ctx.fillRect(x+w/2+i*w*.25-w*.065,y,w*.13,h);}
+  else if(kit.pat==='halves'){ctx.fillStyle=kit.c2;ctx.fillRect(x+w/2,y,w/2,h);}
+  else if(kit.pat==='tri'){const sw=w/6;for(let i=0;i<7;i++){ctx.fillStyle=[kit.shirt,kit.c2,kit.c3][i%3];ctx.fillRect(x+i*sw-sw*.5,y,sw,h);}}
+  ctx.restore();return true;
+}
+/* hair on a head of radius r centred at (x,y); front true shows the face */
+function hair(x,y,r,lk,front){
+  ctx.fillStyle=lk.hc;
+  const st=lk.hair;
+  if(st==='bald'){ctx.fillStyle='rgba(255,255,255,.25)';ctx.beginPath();ctx.arc(x-r*.3,y-r*.45,r*.25,0,7);ctx.fill();return;}
+  if(st==='balding'){ctx.beginPath();ctx.arc(x,y,r*1.02,Math.PI*.9,Math.PI*1.12);ctx.lineTo(x,y);ctx.fill();ctx.beginPath();ctx.arc(x,y,r*1.02,Math.PI*1.88,Math.PI*2.1);ctx.lineTo(x,y);ctx.fill();return;}
+  if(st==='curly'){ctx.beginPath();ctx.arc(x,y-r*.25,r*1.2,Math.PI,Math.PI*2);ctx.fill();}
+  if(st==='long'||st==='braids'){ctx.fillRect(x-r*1.05,y-r*.3,r*.45,r*1.9);ctx.fillRect(x+r*.6,y-r*.3,r*.45,r*1.9);if(!front)ctx.fillRect(x-r*.8,y,r*1.6,r*1.6);}
+  if(st==='pony'){ctx.beginPath();ctx.arc(x+r*.95,y-r*.2,r*.38,0,7);ctx.fill();}
+  ctx.globalAlpha=st==='buzz'?.6:1;
+  if(front){ctx.beginPath();ctx.arc(x,y-r*.05,r*1.03,Math.PI*1.03,Math.PI*1.97);ctx.closePath();ctx.fill();}
+  else{ctx.beginPath();ctx.arc(x,y,r*1.03,Math.PI*.85,Math.PI*2.15);ctx.closePath();ctx.fill();ctx.beginPath();ctx.arc(x,y,r*1.02,0,7);ctx.fill();}
+  ctx.globalAlpha=1;
+  if(st==='braids'){ctx.strokeStyle=lk.hc;ctx.lineWidth=Math.max(1,r*.18);for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(x+i*r*.32,y-r*.2);ctx.lineTo(x+i*r*.42,y+r*(front?1.5:1.9));ctx.stroke();}}
+}
+function beard(x,y,r,lk){if(!lk.beard)return;ctx.fillStyle=lk.hc;ctx.globalAlpha=.55;ctx.beginPath();ctx.arc(x,y+r*.15,r*.95,Math.PI*.1,Math.PI*.9);ctx.closePath();ctx.fill();ctx.globalAlpha=1;}
+
+/* small pitch figure (feet at x,y), as in the app */
+function base(x,y,u,kit,lk,pose){
+  const h=u*7.4,w=h*.36,ln=Math.max(1,u*.28);
+  const shape=f=>{ctx.fillStyle=f;ctx.fill();ctx.strokeStyle=SOOT;ctx.lineWidth=ln;ctx.stroke();};
+  if(pose!=='noshadow'&&pose!=='air'){ctx.beginPath();ctx.ellipse(x,y,w*.75,w*.24,0,0,7);ctx.fillStyle='rgba(0,0,0,.3)';ctx.fill();}
+  rr(x-w*.36,y-h*.36,w*.28,h*.36,w*.1);shape(kit.socks);rr(x+w*.08,y-h*.36,w*.28,h*.36,w*.1);shape(kit.socks);
+  if(pose==='keeper'||pose==='air'){
+    ctx.lineCap='round';ctx.strokeStyle=SOOT;ctx.lineWidth=w*.34;ctx.beginPath();ctx.moveTo(x-w*1.5,y-h*.98);ctx.lineTo(x,y-h*.68);ctx.lineTo(x+w*1.5,y-h*.98);ctx.stroke();
+    ctx.strokeStyle=kit.shirt;ctx.lineWidth=w*.22;ctx.stroke();ctx.lineCap='butt';
+  }else{
+    rr(x-w*.66,y-h*.78,w*.24,h*.32,w*.1);shape(lk.skin);rr(x+w*.42,y-h*.78,w*.24,h*.32,w*.1);shape(lk.skin);
+    if(kit.sleeves){rr(x-w*.66,y-h*.78,w*.24,h*.14,w*.1);shape(kit.sleeves);rr(x+w*.42,y-h*.78,w*.24,h*.14,w*.1);shape(kit.sleeves);}
+  }
+  rr(x-w*.44,y-h*.52,w*.88,h*.2,w*.1);shape(kit.shorts);
+  rr(x-w*.48,y-h*.82,w*.96,h*.36,w*.18);ctx.fillStyle=kit.shirt;ctx.fill();
+  if(!shirtPattern(kit,x-w*.48,y-h*.82,w*.96,h*.36)){ctx.fillStyle=kit.trim;ctx.fillRect(x-w*.1,y-h*.8,w*.2,h*.32);}
+  rr(x-w*.48,y-h*.82,w*.96,h*.36,w*.18);ctx.strokeStyle=SOOT;ctx.lineWidth=ln;ctx.stroke();
+  const hx=x,hy=y-h*.9,r=w*.32;
+  ctx.beginPath();ctx.arc(hx,hy,r,0,7);shape(lk.skin);beard(hx,hy,r,lk);hair(hx,hy,r,lk,true);
+}
+/* pitch figure with a pose: dive, fall, lunge, volley, heel, slide */
+function player(x,y,u,kit,lk,pose,dir){
+  dir=dir||1;const hip=u*2.6;
+  if(pose==='slide'){
+    ctx.save();ctx.globalAlpha=.35;ctx.fillStyle='#d9e8c8';
+    for(let i=1;i<=3;i++){ctx.beginPath();ctx.arc(x-dir*u*(2.2+i*2),y-u*.6,u*(1.4-i*.25),0,7);ctx.fill();}
+    ctx.restore();ctx.save();ctx.translate(x,y);ctx.rotate(-dir*1.35);base(0,0,u,kit,lk,'noshadow');ctx.restore();return;
+  }
+  if(pose==='fall'){ctx.beginPath();ctx.ellipse(x,y,u*3.4,u*.8,0,0,7);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fill();ctx.save();ctx.translate(x,y);ctx.rotate(dir*1.5);base(0,0,u,kit,lk,'noshadow');ctx.restore();return;}
+  const R={dive:1.45,lunge:.4,volley:.75,heel:2.5}[pose];
+  if(R){
+    const lift={dive:2.6,lunge:0,volley:.8,heel:2.2}[pose]*u;
+    ctx.beginPath();ctx.ellipse(x,y,u*2.4,u*.7,0,0,7);ctx.fillStyle='rgba(0,0,0,.28)';ctx.fill();
+    ctx.save();ctx.translate(x,y-hip-lift);ctx.rotate(R*dir);base(0,hip,u,kit,lk,'noshadow');ctx.restore();return;
+  }
+  base(x,y,u,kit,lk,pose);
+}
+
+/* big figure for the goal view: hip at (cx,cy), k = unit (standing height about 10k) */
+const POSE={
+  stand:{kL:[-.5,2.4],fL:[-.6,4.8],kR:[.5,2.4],fR:[.6,4.8],hL:[-1.7,-.6],hR:[1.7,-.6],rot:0,lift:0},
+  ready:{kL:[-.6,2.3],fL:[-.9,4.7],kR:[.6,2.3],fR:[.9,4.7],hL:[-2,-1.2],hR:[2,-1.2],rot:0,lift:0},
+  kick:{kL:[-.6,2.3],fL:[-.8,4.7],kR:[.7,1.5],fR:[.5,2.9],hL:[-2.5,-2.4],hR:[2.2,-1.1],rot:-.1,lift:0},
+  side:{kL:[-.3,2.4],fL:[-.4,4.8],kR:[2.1,.3],fR:[4,-.8],hL:[-2.6,-2.2],hR:[1.4,-3.8],rot:-.55,lift:.3},
+  dive:{kL:[-.3,2.5],fL:[-.2,4.9],kR:[.4,2.4],fR:[.5,4.7],hL:[-1.1,.6],hR:[1.1,.6],rot:1.45,lift:2.6},
+  heel:{kL:[-.4,2.2],fL:[-.8,4.3],kR:[1,1.3],fR:[2,-.7],hL:[-2.4,-4.1],hR:[2.4,-3.3],rot:.18,lift:1},
+  bicycle:{kL:[-1,1.8],fL:[-1.9,3.3],kR:[.3,2.3],fR:[.2,5.1],hL:[-2.7,-1.2],hR:[2.7,-1.6],rot:2.65,lift:2.4}
+};
+const FRONT={heel:1,bicycle:1};
+function lerpPose(a,b,p){const o={};for(const k in a)o[k]=Array.isArray(a[k])?[a[k][0]+(b[k][0]-a[k][0])*p,a[k][1]+(b[k][1]-a[k][1])*p]:a[k]+(b[k]-a[k])*p;return o;}
+function figPose(pose,p){return lerpPose(POSE.ready,POSE[pose]||POSE.stand,clamp(p,0,1));}
+/* contact point (screen) of the ball for a pose */
+function figContact(cx,cy,k,pose,p,dir){
+  const P=figPose(pose,p),pt=pose==='dive'?[0,-4.6]:P.fR;
+  const x=pt[0]*dir,y=pt[1],c=Math.cos(P.rot*dir),s=Math.sin(P.rot*dir);
+  return {x:cx+(x*c-y*s)*k,y:cy-P.lift*k+(x*s+y*c)*k};
+}
+function fig(cx,cy,k,kit,lk,pose,p,dir){
+  const P=figPose(pose,p),front=!!FRONT[pose];
+  ctx.save();ctx.translate(cx,cy-P.lift*k);ctx.rotate(P.rot*dir);ctx.scale(k*dir,k);
+  ctx.lineCap='round';ctx.lineJoin='round';
+  const limb=(a,b,w,col)=>{ctx.strokeStyle=SOOT;ctx.lineWidth=w+.28;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();};
+  const leg=(hx,kn,ft)=>{limb([hx,.2],kn,.75,lk.skin);limb([hx,.1],[hx+(kn[0]-hx)*.45,.1+(kn[1]-.1)*.45],.85,kit.shorts);limb(kn,ft,.62,kit.socks);ctx.fillStyle=SOOT;ctx.beginPath();ctx.arc(ft[0],ft[1],.42,0,7);ctx.fill();};
+  leg(-.45,P.kL,P.fL);leg(.45,P.kR,P.fR);
+  /* shorts and shirt */
+  ctx.fillStyle=kit.shorts;ctx.strokeStyle=SOOT;ctx.lineWidth=.14;rr(-1,-.5,2,1.3,.3);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-1.25,-3.3);ctx.lineTo(1.25,-3.3);ctx.lineTo(1.05,-.1);ctx.lineTo(-1.05,-.1);ctx.closePath();
+  ctx.fillStyle=kit.shirt;ctx.fill();
+  if(!shirtPattern(kit,-1.25,-3.3,2.5,3.2)&&kit.trim&&!front){ctx.fillStyle=kit.trim;ctx.fillRect(-.6,-3.2,1.2,.25);}
+  ctx.beginPath();ctx.moveTo(-1.25,-3.3);ctx.lineTo(1.25,-3.3);ctx.lineTo(1.05,-.1);ctx.lineTo(-1.05,-.1);ctx.closePath();ctx.strokeStyle=SOOT;ctx.lineWidth=.14;ctx.stroke();
+  if(front&&kit.trim&&!kit.pat){ctx.fillStyle=kit.trim;ctx.beginPath();ctx.moveTo(-.4,-3.3);ctx.lineTo(0,-2.8);ctx.lineTo(.4,-3.3);ctx.fill();}
+  /* arms */
+  const arm=(sh,hd)=>{const el=[sh[0]+(hd[0]-sh[0])*.45,sh[1]+(hd[1]-sh[1])*.45];limb(sh,hd,.5,lk.skin);limb(sh,el,.62,kit.sleeves||kit.shirt);};
+  arm([-1.15,-3.1],P.hL);arm([1.15,-3.1],P.hR);
+  /* head */
+  ctx.fillStyle=lk.skin;ctx.beginPath();ctx.arc(0,-4.25,.78,0,7);ctx.fill();ctx.strokeStyle=SOOT;ctx.lineWidth=.12;ctx.stroke();
+  if(front){beard(0,-4.25,.78,lk);ctx.fillStyle=SOOT;ctx.beginPath();ctx.arc(-.27,-4.3,.09,0,7);ctx.arc(.27,-4.3,.09,0,7);ctx.fill();}
+  hair(0,-4.25,.78,lk,front);
+  ctx.restore();
+}
+
+function drawField(){
+  for(let b=0;b<10;b++){ctx.fillStyle=b%2?'#1c6a3a':'#1f7340';ctx.fillRect(0,b*15,100,15);}
+  ctx.strokeStyle='rgba(241,236,225,.62)';ctx.lineWidth=.45;ctx.strokeRect(0,0,100,150);
+  ctx.beginPath();ctx.moveTo(0,75);ctx.lineTo(100,75);ctx.stroke();ctx.beginPath();ctx.arc(50,75,13,0,7);ctx.stroke();
+  ctx.strokeRect(20,0,60,24);ctx.strokeRect(37,0,26,8);
+  ctx.beginPath();ctx.arc(50,16,.5,0,7);ctx.stroke();ctx.beginPath();ctx.arc(50,16,13,.2*Math.PI,.8*Math.PI);ctx.stroke();
+  ctx.fillStyle='rgba(241,236,225,.25)';ctx.fillRect(44.6,-3,10.8,3);ctx.strokeStyle=CHALK;ctx.strokeRect(44.6,-3,10.8,3);
+}
+const VH=86;
+function drawPitch(){
+  const g=S.g,z=S.zoom||1,s=W/100*z,vw=100/z,left=clamp((S.cx||50)-vw/2,-2,102-vw),top=S.top,st=g.steps[S.step];
+  const sx=x=>(x-left)*s,sy=y=>(y-top)*s;
+  ctx.save();ctx.scale(s,s);ctx.translate(-left,-top);
+  ctx.fillStyle='#103d22';ctx.fillRect(left-5,top-1,vw+10,H/s+4);
+  drawField();
+  const live=st&&(S.phase==='pass'||S.phase==='intro')&&!S.replay;
+  const isDrib=st&&st.kind==='dribble';
+  let c=null,tseg=-1;
+  if(st&&!isDrib){c=S.pos[st.from];tseg=segOf(st.dest.x-c.x,st.dest.y-c.y);}
+  if(live&&!isDrib){
+    ctx.save();ctx.beginPath();ctx.rect(0,-3,100,153);ctx.clip();
+    const dist=hyp(st.dest,c),a0=(tseg*18-9-90)*RAD,a1=(tseg*18+9-90)*RAD;
+    ctx.beginPath();ctx.arc(c.x,c.y,dist+7,a0,a1);ctx.arc(c.x,c.y,5,a1,a0,true);ctx.closePath();
+    ctx.fillStyle='rgba(98,205,245,.30)';ctx.fill();ctx.strokeStyle='rgba(19,173,236,.95)';ctx.lineWidth=.7;ctx.stroke();
+    ctx.strokeStyle='rgba(241,236,225,.2)';ctx.lineWidth=.25;
+    for(let k=0;k<20;k++){const a=(k*18+9-90)*RAD;ctx.beginPath();ctx.moveTo(c.x+5*Math.cos(a),c.y+5*Math.sin(a));ctx.lineTo(c.x+170*Math.cos(a),c.y+170*Math.sin(a));ctx.stroke();}
+    [5,44,49,76,81].forEach(r=>{ctx.beginPath();ctx.arc(c.x,c.y,r,0,7);ctx.stroke();});
+    const rc=S.pos[st.to];
+    if(hyp(rc,st.dest)>2.5){ctx.setLineDash([1.4,1.2]);ctx.strokeStyle='rgba(244,239,247,.85)';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(rc.x,rc.y);ctx.lineTo(st.dest.x,st.dest.y);ctx.stroke();ctx.setLineDash([]);
+      ctx.beginPath();ctx.ellipse(st.dest.x,st.dest.y,3.6,1.3,0,0,7);ctx.strokeStyle='rgba(98,205,245,.9)';ctx.lineWidth=.5;ctx.stroke();}
+    ctx.restore();
+  }
+  if(live&&isDrib){
+    const a=S.pos[st.from],d=S.pos[st.vs],cp=dribCtrl(st,a,d);
+    ctx.setLineDash([1.4,1.2]);ctx.strokeStyle='rgba(98,205,245,.95)';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(cp.x,cp.y,st.dest.x,st.dest.y);ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.ellipse(d.x,d.y,4,1.5,0,0,7);ctx.strokeStyle='rgba(216,64,47,.95)';ctx.lineWidth=.6;ctx.stroke();
+  }
+  ctx.restore();
+  if(live&&!isDrib){
+    for(let n=0;n<20;n++){const an=(n*18-90)*RAD,isT=n===tseg;
+      label(String(ORDER[n]),sx(c.x+12.5*Math.cos(an)),sy(c.y+12.5*Math.sin(an)),isT?Math.max(10,s*3.3):Math.max(9,s*2.9),isT?ARC.blue:'rgba(241,236,225,.55)',isT?800:600,'"Arial Narrow",Inter,sans-serif');}
+  }
+  const people=Object.keys(S.pos).map(id=>({id:id,p:S.pos[id],pl:g.players[id]}));
+  people.sort((a,b)=>a.p.y-b.p.y);
+  const carrier=st&&!S.ball&&S.view==='pitch'?st.from:null;
+  people.forEach(o=>{
+    const kit=kitOf(o.id),lk=lookOf(o.id),ps=S.pose[o.id],pz=ps?ps.p:(o.pl.t==='gk'?'keeper':null);
+    if(o.id===carrier){ctx.beginPath();ctx.ellipse(sx(o.p.x),sy(o.p.y),s*3.6,s*1.3,0,0,7);ctx.strokeStyle=ARC.blue;ctx.lineWidth=2.5;ctx.stroke();}
+    player(sx(o.p.x),sy(o.p.y),s,kit,lk,pz,ps?ps.d:1);
+    if(o.id===carrier)ballAt(sx(o.p.x+1.9),sy(o.p.y+.4)-s*.7,s*1.05);
+    if(o.pl.n){ctx.font='700 '+Math.max(10,s*2.6)+'px Inter,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='top';ctx.lineWidth=3;ctx.strokeStyle='rgba(16,13,22,.85)';ctx.strokeText(o.pl.n,sx(o.p.x),sy(o.p.y)+s*1.2);ctx.fillStyle=CHALK;ctx.fillText(o.pl.n,sx(o.p.x),sy(o.p.y)+s*1.2);}
+  });
+  if(S.ball){const b=S.ball,bh=b.h||0;
+    /* the shadow stays on the grass, the ball rises above it */
+    ctx.beginPath();ctx.ellipse(sx(b.x),sy(b.y),s*(1.1-Math.min(.5,bh*.03)),s*.42,0,0,7);ctx.fillStyle='rgba(0,0,0,'+(bh>.2?.35:.2)+')';ctx.fill();
+    ballAt(sx(b.x),sy(b.y)-s*.7-bh*s,s*(1.05+bh*.035));}
+  if(live&&!isDrib){
+    const d=st.dest,hy=sy(d.y)-s*10.6,x=sx(d.x),y=hy<14?sy(d.y)+s*4.2:hy,w=s*8.4,h=s*5.6;
+    ctx.fillStyle=ARC.pinkd;rr(x-w/2,y-h/2+Math.max(2,h*.16),w,h,4);ctx.fill();
+    ctx.fillStyle=ARC.blue;rr(x-w/2,y-h/2,w,h,4);ctx.fill();ctx.strokeStyle=ARC.edge;ctx.lineWidth=2;ctx.stroke();
+    const num=String(ORDER[tseg]);label(num,x,y+1,Math.min(h*.5,w*.84/num.length),ARC.ink,400,ARC.px);
+  }
+}
+function dribCtrl(st,a,d){
+  /* the run bends around the defender on the chosen side */
+  const vx=st.dest.x-a.x,vy=st.dest.y-a.y,l=Math.hypot(vx,vy)||1,nx=-vy/l,ny=vx/l;
+  return {x:d.x+nx*st.side*7,y:d.y+ny*st.side*7};
+}
+
+/* ---------- goal view ---------- */
+let CROWD=null;
+function crowd(){
+  if(CROWD&&CROWD.w===W)return CROWD;
+  let r=12345;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
+  const dots=[];for(let i=0;i<280;i++)dots.push({x:rnd()*W,y:rnd(),c:rnd()});
+  return CROWD={w:W,dots:dots};
+}
+function drawNet(gx0,gx1,bar,ground,hit,amp,sig){
+  const gw=gx1-gx0,gh=ground-bar;
+  const P=(x,y)=>{if(!amp)return [x,y];const dx=hit.x-x,dy=hit.y-y,q=Math.exp(-(dx*dx+dy*dy)/(2*sig*sig));return [x+dx*amp*q,y+dy*amp*q];};
+  ctx.strokeStyle='rgba(241,236,225,.16)';ctx.lineWidth=1;
+  for(let i=0;i<=24;i++){const x=gx0+gw*i/24;ctx.beginPath();for(let j=0;j<=16;j++){const p=P(x,bar+gh*j/16);j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);}ctx.stroke();}
+  for(let j=0;j<=10;j++){const y=bar+gh*j/10;ctx.beginPath();for(let i=0;i<=32;i++){const q=P(gx0+gw*i/32,y);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);}ctx.stroke();}
+}
+const netAmp=(t,imp)=>{if(t<imp)return 0;const u=(t-imp)/(1-imp);return .55*Math.exp(-2.6*u)*(.55+.45*Math.cos(u*13));};
+function goalGeo(){
+  const gx0=W*.08,gx1=W*.92,bar=H*.15,ground=H*.6,gw=gx1-gx0,zw=gw/3;
+  return {gx0:gx0,gx1:gx1,bar:bar,ground:ground,gw:gw,zw:zw,gh:ground-bar};
+}
+/* where the shooter stands on screen, from his spot on the pitch */
+function shooterGeo(){
+  const sh=S.g.shot,p=S.pos[sh.by]||{x:50,y:16},G=goalGeo();
+  const off=clamp((p.x-50)/40,-1,1),far=!!sh.long;
+  const k=H*(far?.034:sh.box?.03:.042),cy=far?H*.86:sh.box?H*.74:H*.8;
+  let cx=W*(.5+(far?off*.36:Math.sign(off||1)*Math.max(.2,Math.abs(off)*.3)));
+  if(sh.pose==='dive')cx=W*.2;
+  return {cx:cx,cy:sh.pose==='dive'?H*.6:cy,k:k,G:G};
+}
+function drawGoal(){
+  const g=S.g,sh=g.shot,out=S.shot,t=S.shotT,kits=g.kits,G=goalGeo(),{gx0,gx1,bar,ground,gw,zw,gh}=G;
+  ctx.fillStyle=ARC.ink;ctx.fillRect(0,0,W,H);
+  const cr=crowd(),cols=[kits.us.shirt,kits.us.c2||kits.us.trim,'#3A3350','#2E2842'];
+  ctx.fillStyle='#231E33';ctx.fillRect(0,H*.02,W,ground-H*.05);
+  cr.dots.forEach(d=>{ctx.fillStyle=cols[Math.floor(d.c*4)];ctx.fillRect(d.x,H*.03+d.y*(ground-H*.1),3,3);});
+  ctx.fillStyle='#1f7340';ctx.fillRect(0,ground,W,H-ground);
+  for(let i=0;i<4;i++){ctx.fillStyle=i%2?'#1c6a3a':'#1f7340';ctx.fillRect(0,ground+(H-ground)*(i/4),W,(H-ground)/4);}
+  ctx.strokeStyle='rgba(241,236,225,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,ground+2);ctx.lineTo(W,ground+2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(gx0-W*.12,H);ctx.lineTo(gx0+zw*.4,ground+(H-ground)*.28);ctx.lineTo(gx1-zw*.4,ground+(H-ground)*.28);ctx.lineTo(gx1+W*.12,H);ctx.stroke();
+  const SG=shooterGeo(),lk=lookOf(sh.by),kit=kitOf(sh.by),dir=sh.dir||1;
+  const tc=sh.incoming?.34:.2,IMP=.78;
+  const pp=clamp((t-(tc-.12))/.16,0,1);
+  const contact=sh.incoming?figContact(SG.cx,SG.cy,SG.k,sh.pose,1,dir):{x:SG.cx+.7*SG.k*dir,y:SG.cy+4.7*SG.k};
+  /* target of the shot */
+  const zone=out?out.zone:1,high=out?out.high:false;
+  let tx=gx0+zw*(zone+.5)+(zone-1)*zw*.3,ty=high?bar+gh*.14:ground-gh*.12;
+  if(out&&out.post){tx=zone===2?gx1-W*.03:gx0+W*.03;}
+  const isGoal=out&&out.type==='goal';
+  const arcH=(sh.path.arc||0)*H*.28,cur=(sh.path.curve||0)*W*.35;
+  /* plaques with the target doubles */
+  const al=allowedD(sh);
+  if(sh.bull)plaque(W/2,bar+6+Math.max(H*.06,14),zw*.7,Math.max(H*.11,26),ARC.blue,ARC.pinkd,'BULL');
+  else for(let i=0;i<3;i++){const hot=sh.score.indexOf(i)>=0,ph=Math.max(H*.11,26);
+    plaque(gx0+zw*(i+.5),bar+6+ph/2,zw*.6,ph,hot?ARC.blue:'#6E6585',hot?ARC.pinkd:'#2E2842','D'+sh.nums[i]);}
+  if(isGoal&&t>=IMP)ballAt(tx,ty,W*.022);
+  drawNet(gx0,gx1,bar,ground,{x:tx,y:ty},isGoal?netAmp(t,IMP):0,zw*.42);
+  ctx.setLineDash([5,6]);ctx.strokeStyle='rgba(236,60,133,.5)';ctx.lineWidth=2;
+  if(!sh.bull)[1,2].forEach(i=>{ctx.beginPath();ctx.moveTo(gx0+zw*i,bar+4);ctx.lineTo(gx0+zw*i,ground);ctx.stroke();});ctx.setLineDash([]);
+  ctx.strokeStyle=CHALK;ctx.lineWidth=6;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(gx0,ground);ctx.lineTo(gx0,bar);ctx.lineTo(gx1,bar);ctx.lineTo(gx1,ground);ctx.stroke();
+  /* keeper */
+  const kh=gh*(sh.keeper==='out'?.72:sh.keeper==='rush'?.68:.62);
+  let kx=gx0+gw/2,kf=sh.keeper==='out'?ground+(H-ground)*.36:sh.keeper==='rush'?ground+(H-ground)*.16:ground+H*.01;
+  if(sh.keeper==='far')kx=gx0+zw*.5;
+  if(sh.keeper==='out')kx=gx0+gw*.6;
+  let rot=0,lift=0,dx=0;
+  if(out&&t>tc){
+    const p=clamp((t-tc)/(IMP-tc)*1.15,0,1);
+    if(sh.keeper==='out'&&isGoal){lift=kh*.18*Math.sin(p*Math.PI*.5);}
+    else{
+      const aim=out.type==='saved'?tx:(sh.keeper==='far'?tx-zw*.25:kx+(zone===0?1:zone===2?-1:(out.kd||1))*zw*.7);
+      dx=(aim-kx)*p*(sh.keeper==='far'?.92:.85);rot=Math.sign(aim-kx||1)*1.25*p;lift=(high?kh*.35:kh*.06)*Math.sin(p*Math.PI*.5);
+    }
+  }
+  const kk=g.players[Object.keys(g.players).find(k=>g.players[k].t==='gk')];
+  ctx.save();ctx.translate(kx+dx,kf-lift);ctx.rotate(rot);base(0,0,kh/7.4,kits.gk,kk?kk.lk||L('light','dark','short'):L('light','dark','short'),rot||lift>2?'air':'keeper');ctx.restore();
+  /* bodies in a crowded box */
+  if(sh.box){
+    const bodies=[[.22,'them'],[.34,'us'],[.43,'them'],[.6,'them'],[.7,'us'],[.8,'them'],[.15,'us'],[.88,'them']];
+    bodies.forEach((b,i)=>{const bx=W*b[0],by=ground+(H-ground)*(.18+(i%3)*.08);const lkB=L(['light','tan','brown','pale','olive'][i%5],['dark','black','brown','blond'][i%4],['short','buzz','curly','short'][i%4]);base(bx,by,(H*.026),b[1]==='us'?kits.us:kits.them,lkB,null);});
+  }
+  /* the ball */
+  let bp=null,br=W*.05;
+  const inStart=sh.incoming==='left'?{x:-W*.1,y:H*.3}:sh.incoming==='right'?{x:W*1.1,y:H*.3}:null;
+  if(t<tc){
+    if(inStart){const u=out?.45+.55*(t/tc):.82;bp=bez(inStart,{x:(inStart.x+contact.x)/2,y:H*.05},contact,u);br=W*.035;}
+    else{bp=contact;br=W*.05;}
+  }else if(t<IMP||!out||out.type!=='goal'){
+    const u=clamp((t-tc)/(IMP-tc),0,1);
+    let end={x:tx,y:ty};
+    if(out&&out.type==='saved')end={x:kx+dx+Math.sign(tx-kx||1)*kh*.25,y:kf-lift-kh*.8};
+    if(out&&out.type==='over')end={x:tx,y:bar-H*.12};
+    if(out&&out.type==='wide')end={x:zone===0?gx0-W*.08:gx1+W*.08,y:ty};
+    const ctl={x:(contact.x+end.x)/2+cur,y:Math.min(contact.y,end.y)-arcH};
+    if(!out)bp=contact;
+    else if(u<1||out.type==='goal')bp=bez(contact,ctl,end,ease(u));
+    else{const e=clamp((t-IMP)/(1-IMP),0,1);bp=lerp(end,{x:end.x+(end.x<W/2?-1:1)*W*.3,y:end.y+H*.25},e);}
+    br=W*.05-(W*.05-W*.022)*(out?ease(u):0);
+  }
+  /* shooter in front: back to camera, or facing it for a backheel or a bicycle kick */
+  fig(SG.cx,SG.cy,SG.k,kit,lk,sh.pose,pp,dir);
+  if(bp&&!(isGoal&&t>=IMP))ballAt(bp.x,bp.y,br);
+  ctx.font='700 12px Inter,system-ui,sans-serif';ctx.textAlign='right';ctx.textBaseline='top';ctx.fillStyle=CHALK;
+  const kn='The keeper';
+  ctx.fillText({out:kn+' is off his line',rush:kn+' rushes out',far:kn+' at his near post',set:kn+' set'}[sh.keeper]||'',W*.96,H*.03);
+}
+function draw(){
+  if(!S)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  if(S.view==='goal')drawGoal();else drawPitch();
+}
+function resize(){
+  dpr=window.devicePixelRatio||1;W=cv.clientWidth||360;
+  H=Math.round(Math.max(W*.62,Math.min(W*VH/100,window.innerHeight-340)));
+  cv.style.height=H+'px';cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);CROWD=null;draw();
+}
+window.addEventListener('resize',()=>{if(S)resize();});
+
+/* ---------- animation ---------- */
+function animate(dur,frame,done){
+  const tok=++animTok;
+  const t0=performance.now();
+  (function step(now){if(tok!==animTok)return;const t=clamp((now-t0)/dur,0,1);frame(t);draw();if(t<1)requestAnimationFrame(step);else done();})(t0);
+}
+const feet=p=>({x:p.x+1.9,y:p.y+.4});
+function nextView(){const n=S.g.steps[S.step+1];return n?viewOf(n):{top:S.top,zoom:S.zoom,cx:S.cx};}
+function moveCam(v0,v1,e){S.top=v0.top+(v1.top-v0.top)*e;S.zoom=v0.zoom+(v1.zoom-v0.zoom)*e;S.cx=v0.cx+(v1.cx-v0.cx)*e;}
+function animPass(st,res,done){
+  const start=JSON.parse(JSON.stringify(S.pos)),end=JSON.parse(JSON.stringify(S.pos));
+  Object.keys(st.after||{}).forEach(k=>end[k]=st.after[k]);end[st.to]={x:st.dest.x,y:st.dest.y};
+  const from=feet(start[st.from]),dist=hyp(from,st.dest),v0={top:S.top,zoom:S.zoom,cx:S.cx},v1=res.ok?nextView():v0;
+  const loft=st.loft||0,endH=st.endH||0;
+  if(res.ok){
+    const dur=clamp(dist*24,800,2400);
+    animate(dur,t=>{const e=ease(t);
+      Object.keys(end).forEach(k=>S.pos[k]=lerp(start[k],end[k],Math.min(1,e*1.08)));
+      const b=lerp(from,st.arrive==='dive'?{x:st.dest.x+1.5,y:st.dest.y}:feet(st.dest),t);b.h=Math.sin(t*Math.PI)*loft+endH*t;S.ball=b;
+      if(st.arrive&&t>.82)S.pose[st.to]={p:st.arrive,d:st.arrive==='dive'?1:(st.dest.x<start[st.from].x?-1:1)};
+      moveCam(v0,v1,e);
+    },()=>{S.pos=end;S.ball=null;done();});
+    return;
+  }
+  if(res.kind==='cut'){
+    let bi=null,bd=1e9;
+    Object.keys(start).forEach(k=>{if(S.g.players[k].t!=='them')return;const d=distToSeg(start[k],from,st.dest);if(d<bd){bd=d;bi=k;}});
+    const vx=st.dest.x-from.x,vy=st.dest.y-from.y,o=start[bi];
+    const tt=clamp(((o.x-from.x)*vx+(o.y-from.y)*vy)/(vx*vx+vy*vy),.35,.85),ip=lerp(from,st.dest,tt);
+    const dur=clamp(hyp(from,ip)*14,480,1200),hAt=Math.sin(tt*Math.PI)*loft;
+    animate(dur,t=>{const e=ease(t);
+      Object.keys(end).forEach(k=>{if(k!==bi)S.pos[k]=lerp(start[k],end[k],e*.5);});
+      S.pos[bi]=lerp(o,{x:ip.x-1.4,y:ip.y-.3},Math.min(1,e*1.15));
+      if(hAt>2&&t>.6)S.pose[bi]={p:'lunge',d:1};
+      const b=lerp(from,ip,t);b.h=Math.sin(t*tt*Math.PI)*loft;S.ball=b;
+    },done);
+    return;
+  }
+  const ang=Math.atan2(st.dest.x-from.x,-(st.dest.y-from.y))+(Math.random()<.5?-1:1)*.38;
+  const far={x:from.x+Math.sin(ang)*dist*1.3,y:from.y-Math.cos(ang)*dist*1.3};
+  animate(clamp(dist*16,600,1500),t=>{const e=ease(t);
+    Object.keys(end).forEach(k=>S.pos[k]=lerp(start[k],end[k],e*.6));
+    const b=lerp(from,far,t);b.h=Math.sin(t*Math.PI)*Math.max(2,loft);S.ball=b;
+  },done);
+}
+/* a dribble: past the man on a good visit, or a tackle or slide that wins the ball */
+function animDribble(st,res,done){
+  const a0={x:S.pos[st.from].x,y:S.pos[st.from].y},d0={x:S.pos[st.vs].x,y:S.pos[st.vs].y},cp=dribCtrl(st,a0,d0);
+  const start=JSON.parse(JSON.stringify(S.pos)),end=JSON.parse(JSON.stringify(S.pos));
+  Object.keys(st.after||{}).forEach(k=>end[k]=st.after[k]);
+  const v0={top:S.top,zoom:S.zoom,cx:S.cx},v1=res.ok?nextView():v0;
+  const side=st.side,lungeTo=lerp(a0,st.dest,.45);
+  if(res.ok){
+    const slide=res.margin>=25,nx=S.g.steps[S.step+1],nv=nx&&nx.kind==='dribble'?nx.vs:null,nv0=nv?{x:S.pos[nv].x,y:S.pos[nv].y}:null;
+    animate(2200,t=>{const e=ease(t);
+      const p=bez(a0,cp,st.dest,e),q=bez(a0,cp,st.dest,Math.min(1,e+.06)),dx=q.x-p.x,dy=q.y-p.y,dl=Math.hypot(dx,dy)||1;S.pos[st.from]=p;
+      const touch=.8+Math.abs(Math.sin(t*Math.PI*7))*1.6;S.ball={x:p.x+dx/dl*touch+.8,y:p.y+dy/dl*touch,h:0};
+      if(nv&&t>.55){const u=ease((t-.55)/.45);S.pos[nv]=lerp(nv0,lerp(nv0,st.dest,.35),u);}
+      Object.keys(end).forEach(k=>{if(k!==st.from&&k!==st.vs&&k!==nv)S.pos[k]=lerp(start[k],end[k],e);});
+      const dt=clamp((t-.2)/.5,0,1);
+      S.pos[st.vs]=lerp(d0,{x:lungeTo.x-side*2,y:lungeTo.y},ease(dt)*.8);
+      if(t>.25)S.pose[st.vs]={p:slide?'slide':'lunge',d:a0.x<d0.x?-1:1};
+      if(t>.75)S.pose[st.vs]={p:slide?'fall':'lunge',d:a0.x<d0.x?-1:1};
+      moveCam(v0,v1,e);
+    },()=>{S.pos[st.from]={x:st.dest.x,y:st.dest.y};S.ball=null;done();});
+    return;
+  }
+  const slide=res.margin<=-25;
+  animate(1100,t=>{const e=ease(t);
+    const meet=lerp(a0,cp,.55);
+    const pa=lerp(a0,meet,Math.min(1,e*1.3));S.pos[st.from]=pa;
+    const dt=clamp((t-.15)/.5,0,1);S.pos[st.vs]=lerp(d0,{x:meet.x+(slide?2:1.2)*(a0.x<d0.x?1:-1),y:meet.y},ease(dt));
+    if(slide&&t>.2)S.pose[st.vs]={p:'slide',d:a0.x<d0.x?-1:1};
+    if(t<.6)S.ball={x:pa.x+1.9,y:pa.y-.6,h:0};
+    else{const u=(t-.6)/.4;S.ball=slide?{x:meet.x+side*8*u,y:meet.y+6*u,h:Math.sin(u*Math.PI)*3}:{x:S.pos[st.vs].x-1.6,y:S.pos[st.vs].y+.4,h:0};}
+    if(t>.7)S.pose[st.from]={p:slide?'fall':'lunge',d:side};
+  },done);
+}
+function animShot(out,done){
+  S.view='goal';out.kd=out.kd||(Math.random()<.5?1:-1);S.shot=out;S.shotT=0;
+  animate(out.type==='goal'?2300:1800,t=>{S.shotT=t;},done);
+}
+
+/* ---------- the panel ---------- */
+const passDarts=st=>3;
+const SLOTL=d=>d.kind==='T'?'T':d.kind==='D'?'D'+d.n:d.m===0?'–':d.n===25?(d.m===2?'BULL':'25'):(d.m===1?'':d.m===2?'D':'T')+d.n;
+function slotsHtml(max){
+  let h='<div class="slots">';
+  for(let i=0;i<3;i++){const d=S.darts[i];
+    if(i>=max)h+='<span class="slot lock" title="One touch: only '+max+' darts"></span>';
+    else if(d)h+='<span class="slot '+(d.m===0&&!d.kind?'x':'on')+'">'+SLOTL(d)+'</span>';
+    else h+='<span class="slot"></span>';}
+  return h+'</div>';
+}
+function marksNow(st){const n=ORDER[segOf(st.dest.x-S.pos[st.from].x,st.dest.y-S.pos[st.from].y)];return S.darts.reduce((a,d)=>a+(d.n===n?d.m:0),0);}
+function header(){
+  const g=S.g,s=S.score;
+  $('score').innerHTML='<small class="'+(g.usSide===0?'us':'')+'">'+g.sides[0]+'</small>'+s[0]+' : '+s[1]+'<small class="'+(g.usSide===1?'us':'')+'">'+g.sides[1]+'</small>';
+  $('clock').textContent=g.clock;
+  $('lives').innerHTML=Array.from({length:S.maxLives},(_,i)=>'<i class="'+(i<S.lives?'':'off')+'"></i>').join('');
+  $('meter').innerHTML=starHtml(starsOf(S.pts,S.maxPts,S.lost));
+}
+function render(){
+  if(!S)return;header();
+  const g=S.g,st=g.steps[S.step],lock=S.phase==='anim'||S.busy;let p='';
+  if(S.phase==='intro'){
+    p='<div class="card"><h1>'+g.title+'</h1><div class="sub">'+g.match+', '+g.year+', '+g.where+' ('+g.host+'), '+g.clock+'</div><p>'+stepsLabel(g).charAt(0).toUpperCase()+stepsLabel(g).slice(1)+'. Score before the goal: '+g.sides[0]+' '+g.before[0]+' : '+g.before[1]+' '+g.sides[1]+'.</p>';
+    p+='<p class="m">A pass is a number on the board around the player on the ball: a single is one mark, a double two, a treble three. A dribble is a visit total. How much it takes stays hidden.</p>';
+    p+='<p style="font-size:13px">Three chances. Stars come from how well you throw: more marks than a pass needs, a big visit past a defender, and a checkout in as few darts as possible. A lost chance costs points and rules out three stars. <b style="color:var(--pink)">Finish: check out '+g.shot.co+'</b> on '+allowedD(g.shot).map(dlab).join(' or ')+'.</p><button type="button" class="btn pink" data-a="go">Kick off</button></div>';
+  }else if(st&&st.kind==='dribble'&&(S.phase==='pass'||(S.phase==='anim'&&S.view==='pitch'&&!S.replay))){
+    const v=S.typed,ok=v!==''&&+v<=180,dis=lock?' disabled':'';
+    p='<div class="sit"><div class="t">'+st.title+' '+(S.step+1)+' of '+g.steps.length+'<span>'+hintOf(st)+'Score high to beat him.</span></div></div>';
+    p+='<div class="visit"><b>'+(v||'0')+'</b><span>Visit total<br>three darts</span></div>';
+    p+='<div class="pad">'+[1,2,3,4,5,6,7,8,9].map(n=>'<button type="button" class="btn" data-k="'+n+'"'+dis+'>'+n+'</button>').join('')+'<button type="button" class="btn ghost" data-k="b"'+dis+'>&#9003;</button><button type="button" class="btn" data-k="0"'+dis+'>0</button><button type="button" class="btn pink ok" data-k="ok"'+(ok&&!lock?'':' disabled')+'>Go</button></div>';
+  }else if(S.phase==='pass'||(S.phase==='anim'&&S.view==='pitch'&&!S.replay)){
+    const n=ORDER[segOf(st.dest.x-S.pos[st.from].x,st.dest.y-S.pos[st.from].y)],pd=passDarts(st),full=S.darts.length>=pd;
+    p='<div class="sit"><div class="t">'+st.title+'<span>Step '+(S.step+1)+' of '+g.steps.length+'. '+hintOf(st)+'</span></div>'+slotsHtml(pd)+'</div>';
+    p+='<div class="row"><span class="num">'+n+'</span>'+['Single','Double','Treble'].map((t,i)=>'<button type="button" class="btn" data-n="'+n+'" data-m="'+(i+1)+'"'+(full||lock?' disabled':'')+'>'+t+'</button>').join('')+'</div>';
+    p+='<div class="acts"><button type="button" class="btn ghost" data-a="miss"'+(full||lock?' disabled':'')+'>Miss or other</button><button type="button" class="btn ghost" data-a="undo"'+(!S.darts.length||lock?' disabled':'')+'>Undo</button></div>';
+  }else if(S.phase==='shot'||(S.phase==='anim'&&S.view==='goal'&&!S.replay)){
+    const sh=g.shot,full=S.darts.length>=sh.darts,dis=(full||lock?' disabled':'');
+    const tgt=sh.co,rem=tgt-S.darts.reduce((a,d)=>a+d.n*d.m,0),left=sh.darts-S.darts.length,rt=left>0&&rem>1?bestRoute(rem,left,allowedD(sh)):null;
+    p='<div class="sit"><div class="t">'+sh.title+'<span>'+hintOf(sh)+'Check out '+tgt+' on '+allowedD(sh).map(dlab).join(' or ')+'</span></div>'+slotsHtml(sh.darts)+'</div>';
+    p+='<div class="co"><b>'+rem+'</b><span>'+(rt?rt:'no finish left')+'</span></div>';
+    p+='<div class="mult">'+['Single','Double','Treble'].map((t,i)=>'<button type="button" class="btn" data-mult="'+(i+1)+'" aria-pressed="'+(S.mult===i+1)+'"'+dis+'>'+t+'</button>').join('')+'</div>';
+    p+='<div class="grid">'+Array.from({length:20},(_,i)=>'<button type="button" class="btn" data-cn="'+(i+1)+'"'+dis+'>'+(i+1)+'</button>').join('')+'<button type="button" class="btn" data-cn="25"'+(full||lock||S.mult===3?' disabled':'')+'>Bull</button><button type="button" class="btn ghost" data-a="miss"'+dis+'>Miss</button><button type="button" class="btn ghost w2" data-a="undo"'+(!S.darts.length||lock?' disabled':'')+'>Undo</button></div>';
+  }else if(S.phase==='result'){
+    const r=S.result;
+    p='<div class="result '+r.tone+'" data-a="cont"><h2>'+r.title+'</h2><p>'+r.text+'</p>'+(r.note?'<small>'+r.note+'</small>':'')+'<div class="bar"><i style="animation-duration:'+r.delay+'ms"></i></div><div class="skip">Tap to skip</div></div>';
+  }else if(S.phase==='end'){
+    const lost=S.lost,stars=starsOf(S.pts,S.maxPts,S.lost);
+    p='<div class="card"><h1>Goal replayed!</h1><div class="big">'+starHtml(stars)+'</div><p class="m" style="text-align:center">'+['','Singles lit on the board.','Double ring lit on the board.','Treble ring lit, with the gold wire.'][stars]+(stars<3?' '+(lost?'Replay it without losing a chance':'Throw cleaner')+' for more.':'')+'</p><div class="facts"><div><small>Points</small><b>'+Math.max(0,S.pts)+'/'+S.maxPts+'</b></div><div><small>Darts</small><b>'+S.thrown+'</b></div><div><small>Chances lost</small><b>'+lost+'</b></div></div><button type="button" class="btn pink" data-a="replay">Watch your goal</button><div class="two"><button type="button" class="btn" data-a="again">Try again</button><button type="button" class="btn blue" data-a="next">To the board</button></div></div>';
+  }else if(S.phase==='over'){
+    p='<div class="card"><h1>Chance gone</h1><p>No chances left. The real goal is still waiting for you.</p><div class="two"><button type="button" class="btn pink" data-a="again">Try again</button><button type="button" class="btn" data-a="menu">To the board</button></div></div>';
+  }else if(S.replay){
+    p='<div class="result good"><h2>Replay</h2><p>'+(S.replayText||'')+'</p></div><div class="acts one"><button type="button" class="btn ghost" data-a="stopreplay">Skip replay</button></div>';
+  }
+  $('panel').innerHTML=p;draw();
+}
+function setResult(tone,title,text,delay,next,note){
+  S.phase='result';S.result={tone:tone,title:title,text:text,delay:delay,next:next,note:note};render();
+  clearTimeout(autoT);autoT=setTimeout(cont,delay);
+}
+function cont(){clearTimeout(autoT);if(!S||S.phase!=='result')return;const n=S.result.next;S.result=null;n();}
+function nextStep(){
+  S.darts=[];S.typed='';
+  if(S.step===S.g.steps.length-1){S.view='goal';S.shot=null;S.shotT=0;S.phase='shot';render();}
+  else{S.step++;S.snap=snapNow();S.phase='pass';render();}
+}
+
+/* ---------- throwing ---------- */
+function dart(d){
+  if(S.busy)return;
+  const st=S.g.steps[S.step];
+  if(S.phase==='pass'){
+    if(S.darts.length>=passDarts(st))return;S.darts.push(d);S.thrown++;
+    if(S.darts.length>=passDarts(st)){S.busy=true;render();setTimeout(()=>{S.busy=false;resolvePass();},380);}else render();
+  }else if(S.phase==='shot'){
+    const sh=S.g.shot;if(S.darts.length>=sh.darts)return;S.darts.push(d);S.thrown++;
+    const rem=sh.co-S.darts.reduce((a,x)=>a+x.n*x.m,0);
+    const done=rem<2;
+    if(done||S.darts.length>=sh.darts){S.busy=true;render();setTimeout(()=>{S.busy=false;resolveShot();},380);}else render();
+  }
+}
+function resolvePass(){
+  const st=S.g.steps[S.step],mk=marksNow(st),req=st.need,last=S.step===S.g.steps.length-1;S.phase='anim';render();
+  const note=mk+' mark'+(mk===1?'':'s')+', '+req+' needed.';
+  if(mk>=req){const q=passPts(mk,req);S.pts+=q;S.maxPts+=3;animPass(st,{ok:true},()=>setResult('good',last?'He’s through!':'Pass completed',okOf(st),last?1300:1100,nextStep,note+' '+ptsTxt(q)+'.'));}
+  else{const kind=mk>0?'cut':'wide';animPass(st,{ok:false,kind:kind},()=>setResult('bad',kind==='cut'?'Intercepted':'No marks: pass goes astray',kind==='cut'?(st.cut||'The pass is cut out.'):(st.wide||'The pass runs out of play.'),2000,loseLife,(kind==='cut'?note+' ':'')+'Chance lost: minus 3 points.'));}
+}
+function resolveDribble(){
+  const st=S.g.steps[S.step],v=+S.typed,req=st.need,last=S.step===S.g.steps.length-1;S.thrown+=3;S.phase='anim';render();
+  const note=v+' scored, '+req+' needed.';
+  if(v>=req){const q=dribPts(v-req);S.pts+=q;S.maxPts+=3;animDribble(st,{ok:true,margin:v-req},()=>setResult('good',last?'Through on goal!':'Beaten!',okOf(st),last?1300:1100,nextStep,note+' '+ptsTxt(q)+'.'));}
+  else{const slide=req-v>=25;animDribble(st,{ok:false,margin:v-req},()=>setResult('bad',slide?'Sliding tackle':'Tackled',slide?(st.slide||'A sliding tackle wins it.'):(st.tackle||'Tackled.'),2000,loseLife,note+' Chance lost: minus 3 points.'));}
+}
+function resolveShot(){
+  const sh=S.g.shot;let out=null,title='',text='';
+  const pz=sh.path.zone,ph=sh.path.high;
+  const goal=z=>({type:'goal',zone:pz==null?z:pz,high:ph,post:!!sh.path.post});
+  let r=sh.co;const al=allowedD(sh);
+  for(const d of S.darts){
+    r-=d.n*d.m;
+    if(r===0&&d.m===2&&al.indexOf(d.n)>=0){out=goal(sh.bull?0:sh.nums.indexOf(d.n));break;}
+    if(r===0){out={type:'saved',zone:1,high:false};title='Wrong double';text='You checked out on '+dl(d)+', not on '+al.map(dlab).join(' or ')+'. '+(sh.saved||'The keeper saves it.');break;}
+    if(r<2){out={type:'over',zone:pz==null?1:pz,high:true};title='Bust';text='Too much on it: the ball flies over the bar.';break;}
+  }
+  if(!out){out={type:'saved',zone:pz==null?1:pz,high:ph};title='Not finished';text=r+' left. '+(sh.saved||'The keeper saves it.');}
+  S.phase='anim';render();
+  animShot(out,()=>{
+    if(out.type==='goal'){
+      S.score=S.g.after.slice();header();banner();
+      const used=S.darts.length,mn=minDarts(sh.co,allowedD(sh)),q=finPts(used,mn);S.pts+=q;S.maxPts+=3;header();
+      setResult('good','GOAL!',shotOk(S.g),2600,()=>{S.phase='end';saveBest(S.g.id,starsOf(S.pts,S.maxPts,S.lost));tellHost({type:'result',id:S.g.id,stars:starsOf(S.pts,S.maxPts,S.lost)});render();},'Checked out in '+used+' dart'+(used>1?'s':'')+', '+mn+' was the minimum. '+ptsTxt(q)+'.');
+    }else setResult('bad',title,text,2200,loseLife,'Chance lost: minus 3 points.');
+  });
+}
+function loseLife(){
+  S.lives--;S.lost++;S.pts-=3;S.darts=[];S.typed='';S.ball=null;S.mult=1;
+  if(S.lives<=0){S.phase='over';header();render();return;}
+  if(S.view==='goal'){S.shot=null;S.shotT=0;S.phase='shot';render();return;}
+  restore(S.snap);S.phase='pass';render();
+}
+function banner(){const b=$('banner');b.innerHTML='<b>GOAL!!!</b><span>'+S.g.match.split(' v ')[S.g.usSide]+'</span>';b.hidden=false;setTimeout(()=>{b.hidden=true;},1800);}
+
+/* ---------- replay of the whole move ---------- */
+function realOut(){const sh=S.g.shot;return {type:'goal',zone:sh.path.zone==null?sh.score[0]:sh.path.zone,high:sh.path.high,post:!!sh.path.post};}
+function replay(){
+  const g=S.g;S.replay=true;S.view='pitch';S.shot=null;S.ball=null;S.pose={};
+  Object.keys(g.players).forEach(k=>S.pos[k]={x:g.players[k].x,y:g.players[k].y});
+  const v=viewOf(g.steps[0]);S.step=0;S.top=v.top;S.zoom=v.zoom;S.cx=v.cx;S.phase='replay';
+  const run=i=>{
+    if(!S||!S.replay)return;
+    if(i<g.steps.length){S.step=i;const st=g.steps[i];S.replayText=okOf(st);render();
+      setTimeout(()=>{if(!S||!S.replay)return;const fn=st.kind==='dribble'?animDribble:animPass;fn(st,{ok:true,margin:30},()=>setTimeout(()=>run(i+1),350));},450);return;}
+    S.replayText=shotOk(g);render();
+    setTimeout(()=>{if(S&&S.replay)animShot(realOut(),()=>setTimeout(stopReplay,1200));},400);
+  };
+  run(0);
+}
+function stopReplay(){if(!S)return;animTok++;S.replay=false;S.view='goal';S.shotT=1;S.shot=realOut();S.phase='end';S.step=S.g.steps.length-1;render();}
+
+/* ---------- input ---------- */
+$('panel').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a],[data-n],[data-z],[data-d],[data-mult],[data-cn],[data-k],[data-b]');if(!b||b.disabled||!S)return;
+  const ds=b.dataset;
+  if(ds.mult){S.mult=+ds.mult;return render();}
+  if(ds.cn){const m=S.mult;S.mult=1;return dart({n:+ds.cn,m:m});}
+  if(ds.b)return dart({kind:'B',n:25,m:+ds.b});
+  if(ds.k){
+    if(S.busy||S.phase!=='pass')return;
+    if(ds.k==='b')S.typed=S.typed.slice(0,-1);
+    else if(ds.k==='ok'){if(S.typed!==''&&+S.typed<=180){S.busy=true;render();setTimeout(()=>{S.busy=false;resolveDribble();},250);}return;}
+    else if(S.typed.length<3)S.typed=(S.typed+ds.k).replace(/^0+(?=\d)/,'');
+    return render();
+  }
+  if(ds.n)return dart({n:+ds.n,m:+ds.m});
+  if(ds.z)return dart({kind:'D',z:+ds.z,n:S.g.shot.nums[+ds.z],m:2});
+  const a=ds.a;
+  if(a==='go'){S.phase='pass';render();}
+  else if(a==='miss')dart({n:0,m:0});
+  else if(a==='treble')dart({kind:'T',n:0,m:0});
+  else if(a==='undo'){if(S.darts.length&&!S.busy){S.darts.pop();S.thrown--;S.mult=1;render();}}
+  else if(a==='cont')cont();
+  else if(a==='again')start(S.gi);
+  else if(a==='next'){SEL=S.gi;quit();}
+  else if(a==='menu')quit();
+  else if(a==='replay')replay();
+  else if(a==='stopreplay')stopReplay();
+});
+$('board').addEventListener('click',e=>{const g=e.target.closest('.seg');if(g){SEL=+g.dataset.seg;renderMenu();}});
+$('board').addEventListener('keydown',e=>{const g=e.target.closest('.seg');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();SEL=+g.dataset.seg;renderMenu();const n=document.querySelector('.seg[data-seg="'+SEL+'"]');if(n)n.focus();}});
+$('sel').addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(!b||b.disabled)return;start(+b.dataset.play);});
+$('quit').addEventListener('click',quit);
+document.addEventListener('keydown',e=>{if(S&&S.phase==='result'&&(e.key===' '||e.key==='Enter')){e.preventDefault();cont();}});
+renderMenu();
+}
+
+/* ---------- inside the club complex (Master Baller career) ---------- */
+const EMBED=window.parent!==window;
+function tellHost(m){if(!EMBED)return;try{parent.postMessage(Object.assign({mb:'globe'},m),'*');}catch(e){}}
+if(EMBED){const lv=document.getElementById('leave');lv.hidden=false;lv.addEventListener('click',()=>tellHost({type:'leave'}));}
+</script>
+</body>
+</html>

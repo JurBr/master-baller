@@ -1,4 +1,4 @@
-"""Builds index.html (the web app) from src/game.html and src/camera.js.
+"""Builds index.html (the web app) from src/game.html, src/camera.js, src/online.js, src/autodarts.js and src/globe.html.
 Run: python3 build.py"""
 import re, base64, os
 g = open('src/game.html', encoding='utf-8').read()
@@ -9,6 +9,12 @@ pwa_head = ('<link rel="manifest" href="manifest.webmanifest">\n<meta name="them
             '<link rel="icon" href="icon-192.png">\n<link rel="apple-touch-icon" href="icon-192.png">\n')
 sw = ("<script>if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){});}</script>\n")
 out = g.replace('<title>Darts Striker Sketch</title>', '<title>Master Baller</title>\n' + pwa_head, 1)
+# Around the Globe (src/globe.html) runs in a frame inside the club complex; it gets the same embedded pixel font
+import json
+font = '\n'.join(re.findall(r"@font-face\{font-family:'Press Start 2P'[^}]*\}", g))
+globe = open('src/globe.html', encoding='utf-8').read().replace('/*FONT*/', font, 1)
+globe_js = 'window.GLOBE_HTML=' + json.dumps(globe).replace('</', '<\\/') + ';'
+out = out.replace('</body>', '<script>\n' + globe_js + '\n</script>\n</body>', 1)
 out = out.replace('</body>', '<script>\n' + c + '\n</script>\n<script>\n' + net + '\n</script>\n<script>\n' + auto + '\n</script>\n' + sw + '</body>', 1)
 open('index.html', 'w', encoding='utf-8').write(out)
 # app icons from the menu logo inside the game
