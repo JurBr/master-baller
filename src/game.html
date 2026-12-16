@@ -3282,6 +3282,7 @@ function ensureExtras(){
   DRILLS.forEach(function(d){C.training.owned[d[0]]=1;});
   if(!C.x01)C.x01={mode:'total',st:{},beat:{}};if(!C.dstats)C.dstats={seasons:{},log:[]};
   C.casino=C.casino||{key:'',count:0};
+  C.globe=C.globe||{key:'',used:0,best:{},earned:0};
   if(C.sponsor===undefined)C.sponsor=null;
 }
 /* prices follow your league (your income does too) and rise a little with every purchase */
@@ -4507,6 +4508,12 @@ function drawGlobeSpot(g,T,ts,hot){
   g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(cx,cy+T*1.32,R*.8,T*.16,0,0,7);g.fill();
   drawGlobeLogo(g,cx,cy-T*.08+bob,R,ts);
   drawSign(g,cx,16.48*T,'AROUND THE GLOBE','#13ADEC','#16131F',T);
+  /* attempts left before the next match: a little badge with a globe and n/5 */
+  var left=globeLeft(),bx=cx+T*2.25,by=cy+T*.2,bw=T*1.95,bh=T*.78,fs=Math.max(7,T*.34);
+  tRect(g,bx-bw/2-2,by-bh/2-2,bw+4,bh+4,'#1D1B1A');tRect(g,bx-bw/2,by-bh/2,bw,bh,left?'#F4EFF7':'#8D8A96');
+  var gr=bh*.32,gx=bx-bw/2+gr+T*.12;g.fillStyle=left?'#13ADEC':'#5D5A66';g.beginPath();g.arc(gx,by,gr,0,7);g.fill();
+  g.strokeStyle='#1D1B1A';g.lineWidth=1.5;g.stroke();g.beginPath();g.ellipse(gx,by,gr*.4,gr,0,0,7);g.moveTo(gx-gr,by);g.lineTo(gx+gr,by);g.stroke();
+  g.fillStyle='#16131F';g.font=fs+'px "Press Start 2P",monospace';g.textAlign='center';g.textBaseline='middle';g.fillText(left+'/'+GLOBE_MAX,bx+gr*.9,by+1);
 }
 
 /* the game itself lives in src/globe.html; build.py hands it over as window.GLOBE_HTML and it runs in a frame */
@@ -4517,11 +4524,26 @@ function openGlobe(){
   o.innerHTML='';var f=document.createElement('iframe');f.title='Around the Globe';f.srcdoc=window.GLOBE_HTML;o.appendChild(f);
   o.hidden=false;document.documentElement.classList.add('globeon');
 }
-function closeGlobe(){var o=document.getElementById('globeov');if(o){o.hidden=true;o.innerHTML='';}document.documentElement.classList.remove('globeon');}
+function closeGlobe(){var o=document.getElementById('globeov');if(o){o.hidden=true;o.innerHTML='';}document.documentElement.classList.remove('globeon');if(C&&ui.tab==='town'&&!ui.bld)render();}
+/* attempts: five globes between two real matches (league or cup), used when a goal kicks off, scored or not */
+var GLOBE_MAX=5,GLOBE_PAY=[0,100,200,400],GLOBE_XP=[0,15,30,50],GLOBE_BEST_XP=30;
+function globeData(){C.globe=C.globe||{key:'',used:0,best:{},earned:0};if(C.globe.key!==mdKey()){C.globe.key=mdKey();C.globe.used=0;}return C.globe;}
+function globeLeft(){return C?Math.max(0,GLOBE_MAX-globeData().used):0;}
+function globeReward(id,stars){
+  var g=globeData(),prev=g.best[id]||0,nb=stars>prev,before=levelFromXp(C.xp);
+  var xp=GLOBE_XP[stars]+(nb?GLOBE_BEST_XP:0),m=Math.round(GLOBE_PAY[stars]*lf());
+  if(nb)g.best[id]=stars;C.xp+=xp;C.money+=m;g.earned=(g.earned||0)+m;titleBonus(before,levelFromXp(C.xp),null);save();
+  var after=levelFromXp(C.xp);return {xp:xp,money:money(m),newBest:nb,lvUp:after>before?after:0};
+}
+function globeTell(f,m){try{f.contentWindow.postMessage(Object.assign({mb:'globeHost',left:globeLeft(),max:GLOBE_MAX,best:C?globeData().best:{}},m),'*');}catch(e){}}
 window.addEventListener('message',function(e){
   var d=e.data,o=document.getElementById('globeov'),f=o&&o.querySelector('iframe');
   if(!d||d.mb!=='globe'||!f||e.source!==f.contentWindow)return;
-  if(d.type==='leave')closeGlobe();
+  if(d.type==='leave')return closeGlobe();
+  if(!C)return;
+  if(d.type==='ready')globeTell(f,{type:'state'});
+  else if(d.type==='start'){var g=globeData();if(g.used<GLOBE_MAX){g.used++;save();}globeTell(f,{type:'state'});}
+  else if(d.type==='result'){var st=Math.max(1,Math.min(3,Math.round(+d.stars||1))),r=globeReward(String(d.id),st);globeTell(f,Object.assign({type:'reward',id:d.id},r));}
 });
 
 /* ---------- town screens ---------- */
@@ -4532,7 +4554,7 @@ function renderTown(){
   if(ui.bld)return renderBuilding();
   return '<section class="ccard towncard"><span class="label">Club complex</span><canvas id="town" class="town" aria-label="Your club complex. Tap a building to go inside, or the globe to play Around the Globe."></canvas>'
    +'<p class="cmuted small">Tap a building to go inside, or the globe for Around the Globe.</p><div class="townquick">'
-   +[['stadium','Stadium'],['training','Training ground'],['backstage','The Back Stage'],['sponsor','Sponsor office'],['trophy','Trophy room'],['globe','Around the Globe']].map(function(b){return '<button type="button" class="btn" data-go="'+b[0]+'">'+b[1]+'</button>';}).join('')+'</div></section>';
+   +[['stadium','Stadium'],['training','Training ground'],['backstage','The Back Stage'],['sponsor','Sponsor office'],['trophy','Trophy room'],['globe','Around the Globe '+globeLeft()+'/'+GLOBE_MAX]].map(function(b){return '<button type="button" class="btn" data-go="'+b[0]+'"'+(b[0]==='globe'?' aria-label="Around the Globe, '+globeLeft()+' of '+GLOBE_MAX+' attempts left"':'')+'>'+b[1]+'</button>';}).join('')+'</div></section>';
 }
 function bldHead(name,sub){return '<section class="ccard bldhead"><div><span class="label">Club complex</span><h2>'+name+'</h2>'+(sub?'<p class="cmuted">'+sub+'</p>':'')+'</div><button type="button" class="btn ghost" data-leave="1">Leave</button></section>';}
 function renderBuilding(){

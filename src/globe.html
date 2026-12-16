@@ -63,10 +63,20 @@ button:focus-visible{outline:3px solid var(--bluel);outline-offset:2px}
 .selc p.pst{color:var(--bluel);font-weight:700}.selc p.pst b{display:block;color:var(--text);font-size:14px}
 .note{font-size:12px;color:var(--muted);text-align:center;margin:4px 8px 0}
 #menu{position:relative}
-.leave{position:absolute;left:12px;top:12px;min-height:36px;padding:0 12px;font-size:13px;border-radius:999px}
+.mtop{display:flex;justify-content:space-between;align-items:center;gap:8px}.mtop:has(> [hidden]:first-child + [hidden]){display:none}
+.leave{min-height:36px;padding:0 12px;font-size:13px;border-radius:999px;margin-left:auto}
+.globes{display:flex;align-items:center;gap:4px}
+.globes svg{width:24px;height:24px;display:block}
+.globes b{font:400 9px var(--px);color:var(--bluel);margin-left:5px}
+.globes.none b{color:var(--muted)}
+.rew{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:2px 0 4px}
+.rew span{font:400 10px var(--px);background:#1C1829;border:2px solid #3A3350;border-radius:8px;padding:7px 9px;color:var(--bluel)}
+.rew span.xp{color:var(--pink)}
+.att{font-size:12px;font-weight:700;color:var(--bluel);margin:0}
 </style>
 <section id="menu">
-  <button type="button" class="btn leave" id="leave" hidden>&larr; Complex</button>
+  <div class="mtop"><div class="globes" id="globes" hidden aria-live="polite"></div>
+  <button type="button" class="btn leave" id="leave" hidden>Complex &rarr;</button></div>
   <div class="logo"><b>MASTER</b><b>BALLER</b><span>AROUND THE GLOBE</span></div>
   <div class="lap" id="lap"></div>
   <div id="board"></div>
@@ -160,6 +170,11 @@ canvas{display:block;width:100%;background:#103d22}
 </div>
 
 <script>
+/* ---------- inside the club complex (Master Baller career): the career keeps the attempts, stars and rewards ---------- */
+var EMBED=window.parent!==window,HOST=null;
+function tellHost(m){if(!EMBED)return;try{parent.postMessage(Object.assign({mb:'globe'},m),'*');}catch(e){}}
+function globeIcon(on){return '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="'+(on?'#13ADEC':'#2A2440')+'" stroke="#1D1B1A" stroke-width="1.8"/>'+(on?'<path d="M5 5.5h4v2h2v3H8v3H5zM12 11h3.5v3H13v2h-2.5z" fill="#EC3C85"/>':'')+'<ellipse cx="10" cy="10" rx="3.8" ry="8.4" fill="none" stroke="'+(on?'rgba(244,239,247,.75)':'#4A4262')+'" stroke-width="1.1"/><path d="M1.6 10h16.8" stroke="'+(on?'rgba(244,239,247,.75)':'#4A4262')+'" stroke-width="1.1"/><circle cx="7" cy="6.5" r="2.2" fill="rgba(255,255,255,.25)"/></svg>';}
+const canPlay=()=>!EMBED||(HOST&&HOST.left>0);
 {
 const $=id=>document.getElementById(id);
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5],RAD=Math.PI/180;
@@ -746,8 +761,8 @@ const ARCHIVE=[
 
 /* ---------- stars and saved results ---------- */
 let BEST={};
-try{BEST=JSON.parse(localStorage.getItem('mbGlobeBest')||'{}')||{};}catch(e){BEST={};}
-function saveBest(id,stars){if((BEST[id]||0)>=stars)return;BEST[id]=stars;try{localStorage.setItem('mbGlobeBest',JSON.stringify(BEST));}catch(e){}}
+if(!EMBED)try{BEST=JSON.parse(localStorage.getItem('mbGlobeBest')||'{}')||{};}catch(e){BEST={};}
+function saveBest(id,stars){if((BEST[id]||0)>=stars)return;BEST[id]=stars;if(!EMBED)try{localStorage.setItem('mbGlobeBest',JSON.stringify(BEST));}catch(e){}}
 const LIVES=3;
 const allowedD=sh=>sh.bull?[25]:sh.score.map(i=>sh.nums[i]);
 const dlab=n=>n===25?'Bull':'D'+n;
@@ -827,12 +842,15 @@ function renderMenu(){
   svg+='</svg>';
   $('board').innerHTML=svg;
   $('lap').innerHTML='<b>World Cup mix</b><span>'+total+' of '+NG*3+' stars</span>';
+  if(EMBED&&HOST){const gb=$('globes');gb.hidden=false;gb.className='globes'+(HOST.left?'':' none');gb.setAttribute('aria-label',HOST.left+' of '+HOST.max+' attempts left before your next match');
+    gb.innerHTML=Array.from({length:HOST.max},(_,i)=>globeIcon(i<HOST.left)).join('')+'<b>'+HOST.left+'/'+HOST.max+'</b>';}
   renderSel();
 }
 function renderSel(){
   const g=GOALS[SEL],b=BEST[g.id]||0;
   $('sel').innerHTML='<div class="selc"><h2>'+g.title+'</h2><p class="pst"><b>'+poster(g)+', '+g.year+'</b>'+g.where.charAt(0).toUpperCase()+g.where.slice(1)+' ('+g.host+'), '+g.clock+'</p><p>'+stepsLabel(g)+'. Finish: check out '+g.shot.co+' on '+allowedD(g.shot).map(dlab).join(' or ')+'.</p>'+
-    '<div class="lrow"><b>Your best<small>'+['Not played yet','Singles lit','Double ring lit','Treble ring and gold wire'][b]+'</small></b><span class="stars">'+starHtml(b)+'</span><button type="button" class="btn pink" data-play="'+SEL+'">Play</button></div></div>';
+    '<div class="lrow"><b>Your best<small>'+['Not played yet','Singles lit','Double ring lit','Treble ring and gold wire'][b]+'</small></b><span class="stars">'+starHtml(b)+'</span><button type="button" class="btn pink" data-play="'+SEL+'"'+(canPlay()?'':' disabled')+'>Play</button></div>'+
+    (EMBED&&HOST?'<p class="att">'+(HOST.left?'Each goal you start uses one globe: '+HOST.left+' of '+HOST.max+' left before your next match. Stars pay XP and money.':'No globes left. Play your next league or cup match for five new attempts.')+'</p>':'')+'</div>';
 }
 function stepsLabel(g){const p=g.steps.filter(s=>s.kind!=='dribble').length,d=g.steps.length-p;return [p?p+' pass'+(p>1?'es':''):'',d?d+' dribble'+(d>1?'s':''):''].filter(Boolean).join(', ')+' and a finish';}
 
@@ -1268,7 +1286,8 @@ function render(){
   if(S.phase==='intro'){
     p='<div class="card"><h1>'+g.title+'</h1><div class="sub">'+g.match+', '+g.year+', '+g.where+' ('+g.host+'), '+g.clock+'</div><p>'+stepsLabel(g).charAt(0).toUpperCase()+stepsLabel(g).slice(1)+'. Score before the goal: '+g.sides[0]+' '+g.before[0]+' : '+g.before[1]+' '+g.sides[1]+'.</p>';
     p+='<p class="m">A pass is a number on the board around the player on the ball: a single is one mark, a double two, a treble three. A dribble is a visit total. How much it takes stays hidden.</p>';
-    p+='<p style="font-size:13px">Three chances. Stars come from how well you throw: more marks than a pass needs, a big visit past a defender, and a checkout in as few darts as possible. A lost chance costs points and rules out three stars. <b style="color:var(--pink)">Finish: check out '+g.shot.co+'</b> on '+allowedD(g.shot).map(dlab).join(' or ')+'.</p><button type="button" class="btn pink" data-a="go">Kick off</button></div>';
+    if(EMBED&&HOST)p+='<p class="att">Kick off uses one globe ('+HOST.left+' of '+HOST.max+' left).</p>';
+    p+='<p style="font-size:13px">Three chances. Stars come from how well you throw: more marks than a pass needs, a big visit past a defender, and a checkout in as few darts as possible. A lost chance costs points and rules out three stars. <b style="color:var(--pink)">Finish: check out '+g.shot.co+'</b> on '+allowedD(g.shot).map(dlab).join(' or ')+'.</p><button type="button" class="btn pink" data-a="go"'+(canPlay()?'':' disabled')+'>Kick off</button></div>';
   }else if(st&&st.kind==='dribble'&&(S.phase==='pass'||(S.phase==='anim'&&S.view==='pitch'&&!S.replay))){
     const v=S.typed,ok=v!==''&&+v<=180,dis=lock?' disabled':'';
     p='<div class="sit"><div class="t">'+st.title+' '+(S.step+1)+' of '+g.steps.length+'<span>'+hintOf(st)+'Score high to beat him.</span></div></div>';
@@ -1291,9 +1310,9 @@ function render(){
     p='<div class="result '+r.tone+'" data-a="cont"><h2>'+r.title+'</h2><p>'+r.text+'</p>'+(r.note?'<small>'+r.note+'</small>':'')+'<div class="bar"><i style="animation-duration:'+r.delay+'ms"></i></div><div class="skip">Tap to skip</div></div>';
   }else if(S.phase==='end'){
     const lost=S.lost,stars=starsOf(S.pts,S.maxPts,S.lost);
-    p='<div class="card"><h1>Goal replayed!</h1><div class="big">'+starHtml(stars)+'</div><p class="m" style="text-align:center">'+['','Singles lit on the board.','Double ring lit on the board.','Treble ring lit, with the gold wire.'][stars]+(stars<3?' '+(lost?'Replay it without losing a chance':'Throw cleaner')+' for more.':'')+'</p><div class="facts"><div><small>Points</small><b>'+Math.max(0,S.pts)+'/'+S.maxPts+'</b></div><div><small>Darts</small><b>'+S.thrown+'</b></div><div><small>Chances lost</small><b>'+lost+'</b></div></div><button type="button" class="btn pink" data-a="replay">Watch your goal</button><div class="two"><button type="button" class="btn" data-a="again">Try again</button><button type="button" class="btn blue" data-a="next">To the board</button></div></div>';
+    p='<div class="card"><h1>Goal replayed!</h1><div class="big">'+starHtml(stars)+'</div><p class="m" style="text-align:center">'+['','Singles lit on the board.','Double ring lit on the board.','Treble ring lit, with the gold wire.'][stars]+(stars<3?' '+(lost?'Replay it without losing a chance':'Throw cleaner')+' for more.':'')+'</p>'+(EMBED?'<div class="rew">'+(S.reward?'<span class="xp">+'+S.reward.xp+' XP</span><span>+'+S.reward.money+'</span>'+(S.reward.newBest?'<span>New best</span>':'')+(S.reward.lvUp?'<span class="xp">Legend level '+S.reward.lvUp+'</span>':''):'<span>Reward on its way</span>')+'</div>':'')+'<div class="facts"><div><small>Points</small><b>'+Math.max(0,S.pts)+'/'+S.maxPts+'</b></div><div><small>Darts</small><b>'+S.thrown+'</b></div><div><small>Chances lost</small><b>'+lost+'</b></div></div><button type="button" class="btn pink" data-a="replay">Watch your goal</button><div class="two"><button type="button" class="btn" data-a="again"'+(canPlay()?'':' disabled')+'>'+(canPlay()?'Try again':'No globes left')+'</button><button type="button" class="btn blue" data-a="next">To the board</button></div></div>';
   }else if(S.phase==='over'){
-    p='<div class="card"><h1>Chance gone</h1><p>No chances left. The real goal is still waiting for you.</p><div class="two"><button type="button" class="btn pink" data-a="again">Try again</button><button type="button" class="btn" data-a="menu">To the board</button></div></div>';
+    p='<div class="card"><h1>Chance gone</h1><p>No chances left. The real goal is still waiting for you.'+(EMBED&&HOST?' '+(HOST.left?HOST.left+' globe'+(HOST.left>1?'s':'')+' left before your next match.':'No globes left before your next match.'):'')+'</p><div class="two"><button type="button" class="btn pink" data-a="again"'+(canPlay()?'':' disabled')+'>'+(canPlay()?'Try again':'No globes left')+'</button><button type="button" class="btn" data-a="menu">To the board</button></div></div>';
   }else if(S.replay){
     p='<div class="result good"><h2>Replay</h2><p>'+(S.replayText||'')+'</p></div><div class="acts one"><button type="button" class="btn ghost" data-a="stopreplay">Skip replay</button></div>';
   }
@@ -1399,7 +1418,7 @@ $('panel').addEventListener('click',e=>{
   if(ds.n)return dart({n:+ds.n,m:+ds.m});
   if(ds.z)return dart({kind:'D',z:+ds.z,n:S.g.shot.nums[+ds.z],m:2});
   const a=ds.a;
-  if(a==='go'){S.phase='pass';render();}
+  if(a==='go'){if(EMBED){if(!canPlay())return;HOST.left--;tellHost({type:'start',id:S.g.id});}S.phase='pass';render();}
   else if(a==='miss')dart({n:0,m:0});
   else if(a==='treble')dart({kind:'T',n:0,m:0});
   else if(a==='undo'){if(S.darts.length&&!S.busy){S.darts.pop();S.thrown--;S.mult=1;render();}}
@@ -1415,13 +1434,18 @@ $('board').addEventListener('keydown',e=>{const g=e.target.closest('.seg');if(g&
 $('sel').addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(!b||b.disabled)return;start(+b.dataset.play);});
 $('quit').addEventListener('click',quit);
 document.addEventListener('keydown',e=>{if(S&&S.phase==='result'&&(e.key===' '||e.key==='Enter')){e.preventDefault();cont();}});
+if(EMBED){
+  const lv=document.getElementById('leave');lv.hidden=false;lv.addEventListener('click',()=>tellHost({type:'leave'}));
+  window.addEventListener('message',e=>{
+    const d=e.data;if(e.source!==parent||!d||d.mb!=='globeHost')return;
+    if(d.type==='state'){HOST={left:d.left,max:d.max};if(d.best)BEST=Object.assign({},d.best);if(S)render();else renderMenu();}
+    if(d.type==='reward'){HOST={left:d.left,max:d.max};if(d.best)BEST=Object.assign({},d.best);if(S&&S.g.id===d.id){S.reward=d;render();}}
+  });
+  tellHost({type:'ready'});
+}
 renderMenu();
 }
 
-/* ---------- inside the club complex (Master Baller career) ---------- */
-const EMBED=window.parent!==window;
-function tellHost(m){if(!EMBED)return;try{parent.postMessage(Object.assign({mb:'globe'},m),'*');}catch(e){}}
-if(EMBED){const lv=document.getElementById('leave');lv.hidden=false;lv.addEventListener('click',()=>tellHost({type:'leave'}));}
 </script>
 </body>
 </html>
