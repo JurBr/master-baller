@@ -179,8 +179,8 @@ function playStep(st){
   return true;
 }
 function paintPlay(){
-  var el=document.getElementById('mbautoplay');if(!el)return;
-  var mini=el.classList.contains('mini');
+  var el=document.getElementById('mbautoplay'),mirror=window.__play&&window.__play.mirror;if(!el&&!mirror)return;
+  var mini=el?el.classList.contains('mini'):true;
   var pi=playInfo()||{},st=A.state,ds=st&&!pl.startAt?st.darts:[],ok=linked();
   var late=pl.stuckSince&&Date.now()-pl.stuckSince>5000,txt;
   if(!ok)txt='Looking for Autodarts on this computer';
@@ -191,6 +191,9 @@ function paintPlay(){
   else if(ds.length&&(pl.skip||pl.idx>=3))txt=late?(mini?'Takeout not seen':'Autodarts did not see the takeout'):'Pull your darts out';
   else txt=pi.target?'Throw at '+pi.target:'Throw your darts';
   var showNext=ok&&ds.length&&(pl.skip||pl.idx>=3)&&!run.resetAt&&(late||run.resetFail);
+  /* a game in a frame (Around the Globe) draws its own strip from this */
+  if(mirror)try{mirror({txt:txt,ok:ok,darts:ds.map(label),next:!!showNext});}catch(e){}
+  if(!el)return;
   var key=txt+'|'+ds.map(label).join(',')+'|'+ok+'|'+(late?1:0)+(run.resetFail?1:0)+(showNext?1:0);
   if(el.dataset.k===key)return;el.dataset.k=key;
   if(mini){
@@ -337,6 +340,6 @@ function showLog(b,txt){var t=document.createElement('textarea');t.className='fi
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='mbautohost'){setHost(e.target.value);closeAll();A.wsTried=0;}},true);
 
 var css=document.createElement('style');css.textContent='#mbautolive button.slot{cursor:pointer;font:inherit;font-family:var(--display);color:var(--chalk);background:#2A2440;border:2px solid var(--edge)}#mbautolive button.slot.on{background:var(--pink);color:var(--soot)}#mbautolive button.slot.sel{outline:3px solid var(--bluel);outline-offset:2px}#mbautolive .adnums{grid-template-columns:repeat(7,1fr);margin-top:8px}#mbautolive .seg{margin-top:8px}#mbautolive .seg.four{grid-template-columns:1fr 1fr}#mbautolive .seg button{min-height:44px}.adstrip{background:var(--slate);border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}.adstrip .slots{display:flex;gap:6px;justify-content:center}.adstrip .slot{flex:0 0 76px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:2px dashed var(--edge);font-family:var(--display);font-size:13px}.adstrip .slot.on{background:var(--pink);color:var(--soot);border-style:solid}.adstrip .slot.miss{border-style:solid;color:var(--bluel)}.adstrip .camhead{display:flex;align-items:center;gap:8px}.adstrip .camhead .tag{margin-left:auto}.adstrip .camnote{margin:0;font-size:12px;color:var(--muted)}.adstrip.mini{flex:0 0 auto;flex-direction:row;align-items:center;gap:6px;padding:4px 8px;margin:0;border-radius:10px;min-height:34px}.adstrip.mini b{font-size:12px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.adstrip.mini .mslots{display:flex;gap:3px}.adstrip.mini .slot{flex:0 0 38px;width:38px;height:24px;font-size:9px;border-radius:6px}.adstrip.mini .btn{min-height:28px;padding:0 8px;font-size:12px;box-shadow:none}.adedit>.actions{display:none}';document.head.appendChild(css);
-window.MBAuto={paint:paint,settingsHtml:settingsHtml,linked:linked,
+window.MBAuto={paint:paint,settingsHtml:settingsHtml,linked:linked,reset:resetBoard,
   _test:{LOG:LOG,A:A,run:run,onRaw:onRaw,toDart:toDart,step:step,setHost:setHost}};
 })();

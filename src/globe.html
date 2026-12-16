@@ -73,12 +73,22 @@ button:focus-visible{outline:3px solid var(--bluel);outline-offset:2px}
 .rew span{font:400 10px var(--px);background:#1C1829;border:2px solid #3A3350;border-radius:8px;padding:7px 9px;color:var(--bluel)}
 .rew span.xp{color:var(--pink)}
 .att{font-size:12px;font-weight:700;color:var(--bluel);margin:0}
+.inp{display:flex;align-items:center;justify-content:center;gap:6px;margin:2px 0 0;font-size:12px;color:var(--muted)}
+.inp button{min-height:34px;padding:0 12px;font-size:12px;border-radius:999px}
+.inp button[aria-pressed="true"]{background:var(--pink);color:#16131F;border-color:#16131F}
+.adstrip{display:flex;align-items:center;gap:6px;background:#1C1829;border:2px solid #3A3350;border-radius:10px;padding:5px 8px;margin-bottom:8px;min-height:36px}
+.adstrip .dot{width:9px;height:9px;border-radius:50%;background:#3DDC84;flex:0 0 auto}.adstrip .dot.off{background:#8D8A96}
+.adstrip b{flex:1;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adstrip .ms{display:flex;gap:3px}.adstrip .ms span{width:36px;height:24px;border-radius:6px;border:2px dashed #3A3350;display:flex;align-items:center;justify-content:center;font:400 8px var(--px)}
+.adstrip .ms span.on{background:var(--pink);color:#16131F;border-style:solid}.adstrip .ms span.miss{border-style:solid;color:var(--bluel)}
+.adstrip button{min-height:28px;padding:0 8px;font-size:12px}
 </style>
 <section id="menu">
   <div class="mtop"><div class="globes" id="globes" hidden aria-live="polite"></div>
   <button type="button" class="btn leave" id="leave" hidden>Complex &rarr;</button></div>
   <div class="logo"><b>MASTER</b><b>BALLER</b><span>AROUND THE GLOBE</span></div>
   <div class="lap" id="lap"></div>
+  <div class="inp" id="inp" hidden></div>
   <div id="board"></div>
   <div class="key"><span><i style="background:#EC3C85"></i>1 star: singles</span><span><i style="background:#13ADEC"></i>2 stars: double ring</span><span><i style="background:#13ADEC;box-shadow:0 0 0 2px #FFD23F"></i>3 stars: treble ring and gold wire</span></div>
   <div id="sel"></div>
@@ -171,7 +181,7 @@ canvas{display:block;width:100%;background:#103d22}
 
 <script>
 /* ---------- inside the club complex (Master Baller career): the career keeps the attempts, stars and rewards ---------- */
-var EMBED=window.parent!==window,HOST=null;
+var EMBED=window.parent!==window,HOST=null,AD={on:false,info:null};
 function tellHost(m){if(!EMBED)return;try{parent.postMessage(Object.assign({mb:'globe'},m),'*');}catch(e){}}
 function globeIcon(on){return '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="'+(on?'#13ADEC':'#2A2440')+'" stroke="#1D1B1A" stroke-width="1.8"/>'+(on?'<path d="M5 5.5h4v2h2v3H8v3H5zM12 11h3.5v3H13v2h-2.5z" fill="#EC3C85"/>':'')+'<ellipse cx="10" cy="10" rx="3.8" ry="8.4" fill="none" stroke="'+(on?'rgba(244,239,247,.75)':'#4A4262')+'" stroke-width="1.1"/><path d="M1.6 10h16.8" stroke="'+(on?'rgba(244,239,247,.75)':'#4A4262')+'" stroke-width="1.1"/><circle cx="7" cy="6.5" r="2.2" fill="rgba(255,255,255,.25)"/></svg>';}
 const canPlay=()=>!EMBED||(HOST&&HOST.left>0);
@@ -1316,7 +1326,10 @@ function render(){
   }else if(S.replay){
     p='<div class="result good"><h2>Replay</h2><p>'+(S.replayText||'')+'</p></div><div class="acts one"><button type="button" class="btn ghost" data-a="stopreplay">Skip replay</button></div>';
   }
-  $('panel').innerHTML=p;draw();
+  const adPhase=AD.on&&S&&!S.replay&&['intro','pass','shot','anim','result'].indexOf(S.phase)>=0;
+  $('panel').innerHTML=(adPhase?'<div class="adstrip" id="adstrip"></div>':'')+p;draw();
+  if(adPhase)paintAd();
+  postStatus();
 }
 function setResult(tone,title,text,delay,next,note){
   S.phase='result';S.result={tone:tone,title:title,text:text,delay:delay,next:next,note:note};render();
@@ -1324,9 +1337,51 @@ function setResult(tone,title,text,delay,next,note){
 }
 function cont(){clearTimeout(autoT);if(!S||S.phase!=='result')return;const n=S.result.next;S.result=null;n();}
 function nextStep(){
-  S.darts=[];S.typed='';
+  S.darts=[];S.typed='';S.adv=null;
   if(S.step===S.g.steps.length-1){S.view='goal';S.shot=null;S.shotT=0;S.phase='shot';render();}
   else{S.step++;S.snap=snapNow();S.phase='pass';render();}
+}
+
+/* ---------- Autodarts, through the career (the frame cannot reach Autodarts itself) ---------- */
+function paintAd(){
+  const el=$('adstrip');if(!el)return;const i=AD.info||{txt:'Looking for Autodarts',ok:false,darts:[],next:false};
+  el.innerHTML='<span class="dot'+(i.ok?'':' off')+'" aria-hidden="true"></span><b>'+i.txt+'</b><span class="ms">'+[0,1,2].map(k=>{const d=i.darts[k];return '<span class="'+(d?(d==='miss'?'miss':'on'):'')+'">'+(d||'')+'</span>';}).join('')+'</span>'+(i.next?'<button type="button" class="btn" data-a="adreset">Next visit</button>':'');
+}
+function adTargetTxt(){
+  if(!S)return '';const st=S.g.steps[S.step];
+  if(S.phase==='pass'&&st&&st.kind==='dribble')return 'a high score';
+  if(S.phase==='pass'&&st)return String(ORDER[segOf(st.dest.x-S.pos[st.from].x,st.dest.y-S.pos[st.from].y)]);
+  if(S.phase==='shot'){const sh=S.g.shot,rem=sh.co-S.darts.reduce((a,d)=>a+d.n*d.m,0),left=sh.darts-S.darts.length;return (left>0&&rem>1&&bestRoute(rem,left,allowedD(sh)))||String(rem);}
+  return '';
+}
+let lastStatus='';
+function postStatus(){
+  if(!EMBED)return;
+  const ready=!!(S&&!S.busy&&!S.replay&&(S.phase==='pass'||S.phase==='shot')),k=ready+'|'+adTargetTxt();
+  if(k===lastStatus)return;lastStatus=k;tellHost({type:'status',ready:ready,target:adTargetTxt()});
+}
+/* a dart from Autodarts: a pass or the finish takes it as a dart; a dribble adds it to the visit total */
+function adDart(d){
+  if(!S||S.busy||S.replay)return;
+  const st=S.g.steps[S.step];
+  if(S.phase==='pass'&&st&&st.kind==='dribble'){
+    S.adv=S.adv||[];S.adv.push(d);S.typed=String(S.adv.reduce((a,x)=>a+x.n*x.m,0));
+    if(S.adv.length>=3){S.adv=null;S.busy=true;render();setTimeout(()=>{S.busy=false;resolveDribble();},400);}else render();
+    return;
+  }
+  if(S.phase==='pass'||S.phase==='shot')dart(d);
+}
+/* the darts came out before three were thrown: the rest are misses */
+function adVisitEnd(){
+  if(!S||S.busy||S.replay)return;
+  const st=S.g.steps[S.step];
+  if(S.phase==='pass'&&st&&st.kind==='dribble'){if(S.adv&&S.adv.length){S.adv=null;S.busy=true;render();setTimeout(()=>{S.busy=false;resolveDribble();},300);}return;}
+  if(S.phase==='pass'&&S.darts.length)while(S.phase==='pass'&&!S.busy&&S.darts.length<passDarts(st))dart({n:0,m:0});
+  else if(S.phase==='shot'&&S.darts.length)while(S.phase==='shot'&&!S.busy&&S.darts.length<S.g.shot.darts)dart({n:0,m:0});
+}
+function renderInp(){
+  const el=$('inp');if(!EMBED||!HOST){el.hidden=true;return;}el.hidden=false;
+  el.innerHTML='Score input <button type="button" class="btn" data-inp="manual" aria-pressed="'+(!AD.on)+'">Tap</button><button type="button" class="btn" data-inp="autodarts" aria-pressed="'+AD.on+'">Autodarts</button>';
 }
 
 /* ---------- throwing ---------- */
@@ -1378,6 +1433,7 @@ function resolveShot(){
 }
 function loseLife(){
   S.lives--;S.lost++;S.pts-=3;S.darts=[];S.typed='';S.ball=null;S.mult=1;
+  S.adv=null;
   if(S.lives<=0){S.phase='over';header();render();return;}
   if(S.view==='goal'){S.shot=null;S.shotT=0;S.phase='shot';render();return;}
   restore(S.snap);S.phase='pass';render();
@@ -1418,6 +1474,7 @@ $('panel').addEventListener('click',e=>{
   if(ds.n)return dart({n:+ds.n,m:+ds.m});
   if(ds.z)return dart({kind:'D',z:+ds.z,n:S.g.shot.nums[+ds.z],m:2});
   const a=ds.a;
+  if(a==='adreset'){tellHost({type:'adreset'});return;}
   if(a==='go'){if(EMBED){if(!canPlay())return;HOST.left--;tellHost({type:'start',id:S.g.id});}S.phase='pass';render();}
   else if(a==='miss')dart({n:0,m:0});
   else if(a==='treble')dart({kind:'T',n:0,m:0});
@@ -1436,9 +1493,13 @@ $('quit').addEventListener('click',quit);
 document.addEventListener('keydown',e=>{if(S&&S.phase==='result'&&(e.key===' '||e.key==='Enter')){e.preventDefault();cont();}});
 if(EMBED){
   const lv=document.getElementById('leave');lv.hidden=false;lv.addEventListener('click',()=>tellHost({type:'leave'}));
+  $('inp').addEventListener('click',e=>{const b=e.target.closest('[data-inp]');if(b)tellHost({type:'input',val:b.dataset.inp});});
   window.addEventListener('message',e=>{
     const d=e.data;if(e.source!==parent||!d||d.mb!=='globeHost')return;
-    if(d.type==='state'){HOST={left:d.left,max:d.max};if(d.best)BEST=Object.assign({},d.best);if(S)render();else renderMenu();}
+    if(d.type==='state'){HOST={left:d.left,max:d.max};AD.on=!!d.ad;if(d.best)BEST=Object.assign({},d.best);renderInp();if(S)render();else renderMenu();}
+    if(d.type==='dart')adDart(d.d);
+    if(d.type==='visitEnd')adVisitEnd();
+    if(d.type==='adstrip'){AD.info=d.info;paintAd();}
     if(d.type==='reward'){HOST={left:d.left,max:d.max};if(d.best)BEST=Object.assign({},d.best);if(S&&S.g.id===d.id){S.reward=d;render();}}
   });
   tellHost({type:'ready'});

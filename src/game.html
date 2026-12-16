@@ -499,6 +499,7 @@ header{background:#0F0D16;border-bottom:2px solid var(--line)}
 #globeov{position:fixed;inset:0;z-index:9999;background:#16131F}#globeov[hidden]{display:none}
 #globeov iframe{width:100%;height:100%;border:0;display:block}
 html.globeon,html.globeon body{overflow:hidden}
+.inputcard{padding:10px 14px}.inputcard .seg{margin-top:6px}
 .dartlives{display:flex;align-items:center;gap:4px}.dartlives svg{width:38px;height:38px}.dartlives b{font-family:var(--display);font-weight:400;font-size:11px;color:var(--pinkl);margin-left:6px}
 .town{width:100%;display:block;border-radius:12px;border:3px solid var(--edge);image-rendering:pixelated;touch-action:manipulation}
 .townquick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -3516,7 +3517,10 @@ function bjResolve(p){
    src/autodarts.js hands every dart it reads to window.__play.dart({n,m,ring}).
    Answer 'ok' (used), 'end' (used, and the rest of this visit on the board no longer counts),
    'wait' (try again in a moment) or 'skip' (not wanted here). */
-function adOn(){var s=window.__settings&&window.__settings.get();return !!(s&&s.input==='autodarts'&&C&&ui.tab==='town'&&ui.play&&!root.hidden);}
+function globeOpen(){var o=document.getElementById('globeov');return !!(o&&!o.hidden&&o.querySelector('iframe'));}
+function adOn(){var s=window.__settings&&window.__settings.get();if(!(s&&s.input==='autodarts'&&C))return false;if(globeOpen())return true;return ui.tab==='town'&&!!ui.play&&!root.hidden;}
+/* Score input for the drills, The Back Stage and Around the Globe: the same setting as in Settings */
+function inputSeg(){var s=window.__settings?window.__settings.get():{};return '<section class="ccard inputcard"><span class="label">Score input</span><div class="seg two">'+[['manual','Tap to enter'],['autodarts','Autodarts']].map(function(o){return '<button type="button" data-set="input" data-val="'+o[0]+'" aria-pressed="'+(s.input===o[0])+'">'+o[1]+'</button>';}).join('')+'</div>'+(s.input==='camera'?'<p class="cmuted small">Camera scoring works in matches only; here you tap or use Autodarts.</p>':'')+'</section>';}
 function adStrip(mini){return adOn()&&!ui.play.done?'<div id="mbautoplay" class="adstrip'+(mini?' mini':'')+'"></div>':'';}
 function adTarget(p){
   if(p.kind==='atc')return tname(DT[p.i]);
@@ -3539,6 +3543,7 @@ function adFireVisit(p){
   else if(p.kind==='expo'){p.typed=String(ds.reduce(function(a,d){return a+(d.m?(d.n===25?(d.m===2?50:25):d.n*d.m):0);},0));p.err='';playAction('npok',{});}
 }
 function adDart(d){
+  if(globeOpen())return adOn()?globeDart(d):'skip';
   var p=ui.play;if(!adOn()||!p)return 'skip';
   if(p.done)return 'end';
   var r='ok';
@@ -3564,8 +3569,9 @@ function adDart(d){
   render();return r;
 }
 /* the takeout came before three darts: a visit drill takes what it has */
-function adVisitEnd(){var p=ui.play;if(adBuf.length&&p&&!p.done&&adOn()){adFireVisit(p);render();}adBuf=[];}
-window.__play={info:function(){var p=ui.play;return {active:adOn(),kind:p&&p.kind,done:!!(p&&p.done),buf:adBuf.slice(),target:p&&!p.done?adTarget(p):''};},dart:adDart,visitEnd:adVisitEnd,reset:function(){adBuf=[];}};
+function adVisitEnd(){if(globeOpen()){globeVisitEnd();return;}var p=ui.play;if(adBuf.length&&p&&!p.done&&adOn()){adFireVisit(p);render();}adBuf=[];}
+window.__play={info:function(){var p=ui.play;if(globeOpen())return {active:adOn(),kind:'globe',done:false,buf:[],target:GAD.target};return {active:adOn(),kind:p&&p.kind,done:!!(p&&p.done),buf:adBuf.slice(),target:p&&!p.done?adTarget(p):''};},dart:adDart,visitEnd:adVisitEnd,reset:function(){adBuf=[];},
+  mirror:function(info){if(!globeOpen())return;var k=JSON.stringify(info);if(k===GAD.mk)return;GAD.mk=k;var f=document.querySelector('#globeov iframe');if(f)globeTell(f,{type:'adstrip',info:info});}};
 /* leaving a game never loses what is owed */
 function endPlay(){
   var p=ui.play;
@@ -4690,13 +4696,25 @@ function globeReward(id,stars){
   if(nb)g.best[id]=stars;C.xp+=xp;C.money+=m;g.earned=(g.earned||0)+m;titleBonus(before,levelFromXp(C.xp),null);save();
   var after=levelFromXp(C.xp);return {xp:xp,money:money(m),newBest:nb,lvUp:after>before?after:0};
 }
-function globeTell(f,m){try{f.contentWindow.postMessage(Object.assign({mb:'globeHost',left:globeLeft(),max:GLOBE_MAX,best:C?globeData().best:{}},m),'*');}catch(e){}}
+function globeTell(f,m){var s=window.__settings?window.__settings.get():{};try{f.contentWindow.postMessage(Object.assign({mb:'globeHost',left:globeLeft(),max:GLOBE_MAX,best:C?globeData().best:{},ad:s.input==='autodarts',input:s.input},m),'*');}catch(e){}}
+/* Autodarts in Around the Globe: the frame says when it takes darts (status); every dart on the board goes in, a visit is three darts */
+var GAD={ready:false,target:'',sent:0,mk:''};
+function globeDart(d){
+  var f=document.querySelector('#globeov iframe');if(!f)return 'skip';
+  if(!GAD.ready)return GAD.sent>0?'end':'wait';
+  globeTell(f,{type:'dart',d:{n:d.m?d.n:0,m:d.m||0}});GAD.sent++;
+  return GAD.sent>=3?'end':'ok';
+}
+function globeVisitEnd(){var f=document.querySelector('#globeov iframe');if(f&&GAD.sent>0&&GAD.sent<3)globeTell(f,{type:'visitEnd'});GAD.sent=0;}
 window.addEventListener('message',function(e){
   var d=e.data,o=document.getElementById('globeov'),f=o&&o.querySelector('iframe');
   if(!d||d.mb!=='globe'||!f||e.source!==f.contentWindow)return;
   if(d.type==='leave')return closeGlobe();
   if(!C)return;
-  if(d.type==='ready')globeTell(f,{type:'state'});
+  if(d.type==='ready'){GAD.sent=0;GAD.ready=false;GAD.mk='';globeTell(f,{type:'state'});}
+  else if(d.type==='status'){var was=GAD.ready;GAD.ready=!!d.ready;GAD.target=String(d.target||'');if(!GAD.ready&&was&&GAD.sent>0&&GAD.sent<3)GAD.sent=3;}
+  else if(d.type==='input'){if(window.__settings&&(d.val==='manual'||d.val==='autodarts'))window.__settings.set('input',d.val);GAD.mk='';globeTell(f,{type:'state'});}
+  else if(d.type==='adreset'){if(window.MBAuto&&MBAuto.reset)MBAuto.reset();}
   else if(d.type==='start'){var g=globeData();if(g.used<GLOBE_MAX){g.used++;save();}globeTell(f,{type:'state'});}
   else if(d.type==='result'){var st=Math.max(1,Math.min(3,Math.round(+d.stars||1))),r=globeReward(String(d.id),st);globeTell(f,Object.assign({type:'reward',id:d.id},r));}
 });
@@ -4716,11 +4734,11 @@ function bldHead(name,sub){return '<section class="ccard bldhead"><div><span cla
 function renderBuilding(){
   var b=ui.bld;
   if(b==='stadium')return bldHead(esc(C.stadium.name),'')+stadiumInfo()+'<section class="ccard roomcard"><canvas id="stadroom" class="stadroom" aria-label="Your stadium. Tap a stand, a floodlight corner or a building to upgrade it."></canvas><p class="cmuted small center">Tap a stand, a floodlight corner or a building.</p></section>'+stadiumPanel();
-  if(b==='training')return bldHead('Training ground','')+(ui.play?adStrip()+renderPlay():'<section class="ccard roomcard"><canvas id="gym" class="gym" aria-label="The gym. Tap a drill."></canvas></section>'+gymPanel());
+  if(b==='training')return bldHead('Training ground','')+(ui.play?adStrip()+renderPlay():inputSeg()+'<section class="ccard roomcard"><canvas id="gym" class="gym" aria-label="The gym. Tap a drill."></canvas></section>'+gymPanel());
   if(b==='backstage'){
     if(ui.play)return bldHead('The Back Stage','')+adStrip()+renderPlay();
     var left=betsLeft();
-    return bldHead('The Back Stage','')+'<section class="ccard roomcard"><div class="dartlives" aria-label="'+left+' of 3 bets left this matchday">'+[0,1,2].map(function(k){return dartSvg(k<left);}).join('')+'<b>'+left+'/3</b></div><p class="cmuted">'+(left>0?'Pick a machine. '+left+' bet'+(left===1?'':'s')+' left this matchday.':'No bets left this matchday. Come back after your next match.')+'</p><canvas id="casino" class="casino" aria-label="The casino. Tap a machine to play."></canvas></section>';
+    return bldHead('The Back Stage','')+inputSeg()+'<section class="ccard roomcard"><div class="dartlives" aria-label="'+left+' of 3 bets left this matchday">'+[0,1,2].map(function(k){return dartSvg(k<left);}).join('')+'<b>'+left+'/3</b></div><p class="cmuted">'+(left>0?'Pick a machine. '+left+' bet'+(left===1?'':'s')+' left this matchday.':'No bets left this matchday. Come back after your next match.')+'</p><canvas id="casino" class="casino" aria-label="The casino. Tap a machine to play."></canvas></section>';
   }
   if(b==='sponsor')return bldHead('Sponsor office','')+sponsorRoom();
   if(b==='trophy')return bldHead('Trophy room','')+'<section class="ccard roomcard"><canvas id="troom" class="troom" aria-label="Your trophies. Tap one to see when you won it."></canvas></section>'+trophyPanel()+dartsBoard();
