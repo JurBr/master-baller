@@ -4340,8 +4340,12 @@ function townLoop(ts){
   if(!cv||!cv.isConnected){TOWN.raf=0;return;}
   drawTown(cv,ts);TOWN.raf=requestAnimationFrame(townLoop);
 }
+/* where each logo sits, in tiles: circles [x,y,r] or boxes [x0,y0,x1,y1] */
+var LOGO_HIT={training:[[3.5,9.75,1.15]],backstage:[[11.5,9.95,1.42],[9.0,9.9,10.4,11.25]],trophy:[[1.85,12.72,5.15,14.92]],sponsor:[[11,13.95,1.25]],globe:[[7.5,18.42,1.45],[8.75,18.15,10.7,18.95]]};
 function bldAt(gx,gy){
-  var c=tAt(gx,gy);if(BLD_OF[c])return DOORS[BLD_OF[c]];if(DOORS[c])return DOORS[c];
+  for(var k in LOGO_HIT){if(LOGO_HIT[k].some(function(h){return h.length===3?Math.pow(gx-h[0],2)+Math.pow(gy-h[1],2)<=h[2]*h[2]:gx>=h[0]&&gx<=h[2]&&gy>=h[1]&&gy<=h[3];}))return k;}
+  var c=tAt(Math.floor(gx),Math.floor(gy));if(c==='S'||c==='s')return 'stadium';
+  gx=Math.floor(gx);gy=Math.floor(gy);
   for(var b in BLD_PINS){var q=BLD_PINS[b];if(Math.abs(gx+.5-q[0])<=1&&gy>=q[1]-1.6&&gy<=q[1])return b;}
   return null;
 }
@@ -4351,11 +4355,11 @@ function initTown(){
   cv.style.height=(T*TROWS)+'px';cv.width=T*TCOLS*d;cv.height=T*TROWS*d;cv._T=T;
   var g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.imageSmoothingEnabled=false;
   cv.onclick=function(e){
-    var r=cv.getBoundingClientRect(),gx=Math.floor((e.clientX-r.left)/T),gy=Math.floor((e.clientY-r.top)/T),b=bldAt(gx,gy);
+    var r=cv.getBoundingClientRect(),b=bldAt((e.clientX-r.left)/T,(e.clientY-r.top)/T);
     if(b==='globe'){openGlobe();return;}
     if(b){ui.bld=b;ui.play=null;ui.sel=b==='stadium'?'st0':null;render();}
   };
-  cv.onpointermove=function(e){var r=cv.getBoundingClientRect();TOWN.hover=bldAt(Math.floor((e.clientX-r.left)/T),Math.floor((e.clientY-r.top)/T));cv.style.cursor=TOWN.hover?'pointer':'default';};
+  cv.onpointermove=function(e){var r=cv.getBoundingClientRect();TOWN.hover=bldAt((e.clientX-r.left)/T,(e.clientY-r.top)/T);cv.style.cursor=TOWN.hover?'pointer':'default';};
   if(!TOWN.raf)TOWN.raf=requestAnimationFrame(townLoop);
 }
 function townLeave(){endPlay();ui.bld=null;}
@@ -4475,24 +4479,33 @@ function drawMiniBoard(g,cx,cy,r,rot){
   g.fillStyle='#EC3C85';g.beginPath();g.arc(cx,cy,r*.07,0,7);g.fill();
   g.strokeStyle='#1D1B1A';g.lineWidth=Math.max(1,r*.04);g.beginPath();g.arc(cx,cy,rr[0],0,7);g.stroke();
 }
-/* training ground: a dumbbell with a dartboard at each end; the boards swell like a flexed biceps */
+/* training ground: a kettlebell whose bell is a dartboard with a dart in it, swinging like a kettlebell swing */
 function drawGymSpot(g,T,ts,hot){
-  var cx=3.5*T,cy=9.8*T;
-  drawPlaza(g,cx,cy+T*.2,T*2.35,T*1.15);
-  var t=(ts%1400)/1400,pulse=t<.35?t/.35:t<.55?1:Math.max(0,1-(t-.55)/.45);pulse=pulse*pulse*(3-2*pulse);
-  var r=T*(.62+.24*pulse)*(hot?1.06:1),half=T*1.55;
-  shadowAt(g,cx,cy+T*.95,half+r*.6,T*.14);
-  /* bar and grip */
-  tRect(g,cx-half-2,cy-T*.13-2,2*half+4,T*.26+4,'#1D1B1A');tRect(g,cx-half,cy-T*.13,2*half,T*.26,'#D7DCE2');
-  tRect(g,cx-half,cy-T*.13,2*half,T*.07,'#F4EFF7');
-  tRect(g,cx-T*.62-2,cy-T*.2-2,T*1.24+4,T*.4+4,'#1D1B1A');tRect(g,cx-T*.62,cy-T*.2,T*1.24,T*.4,'#EC3C85');
-  for(var k=0;k<6;k++)tRect(g,cx-T*.55+k*T*.21,cy-T*.2,T*.07,T*.4,'#B6205F');
-  /* collars */
-  [-1,1].forEach(function(sd){tRect(g,cx+sd*(half-T*.35)-T*.09-2,cy-T*.3-2,T*.18+4,T*.6+4,'#1D1B1A');tRect(g,cx+sd*(half-T*.35)-T*.09,cy-T*.3,T*.18,T*.6,'#13ADEC');});
-  drawMiniBoard(g,cx-half,cy,r,ts/2600);drawMiniBoard(g,cx+half,cy,r,-ts/2600);
-  /* flex lines when the boards are at their biggest */
-  if(pulse>.75){g.strokeStyle='#F4EFF7';g.lineWidth=Math.max(1.5,T*.06);[-1,1].forEach(function(sd){for(var j=-1;j<=1;j++){var a=sd>0?j*.5:Math.PI+j*.5,x0=cx+sd*half+Math.cos(a)*r*1.1,y0=cy+Math.sin(a)*r*1.1;g.beginPath();g.moveTo(x0,y0);g.lineTo(x0+Math.cos(a)*T*.2,y0+Math.sin(a)*T*.2);g.stroke();}});}
-  drawSign(g,cx,8.08*T,'TRAINING','#F4EFF7','#16131F',T);
+  var px=3.5*T,py=9.0*T,sw=Math.sin(ts/430)*.22,k=hot?1.07:1,r=T*.74*k,hr=T*.48*k,by=hr*1.05+r*.78;
+  shadowAt(g,px+Math.sin(sw)*by,py+by+r*.98,r*.85,T*.13);
+  /* swoosh lines at the ends of the swing */
+  if(Math.abs(sw)>.16){g.strokeStyle='rgba(244,239,247,.8)';g.lineWidth=Math.max(1.5,T*.06);var sd=sw>0?-1:1;
+    for(var j=0;j<3;j++){var rr=by+r*(.35+j*.3);g.beginPath();g.arc(px,py,rr,Math.PI/2+sw+sd*.12,Math.PI/2+sw+sd*.42,sd<0);g.stroke();}}
+  g.save();g.translate(px,py);g.rotate(sw);
+  /* handle: thick round bar */
+  g.lineCap='round';g.strokeStyle='#1D1B1A';g.lineWidth=T*.26*k;g.beginPath();g.arc(0,hr*.95,hr,Math.PI*1.02,Math.PI*1.98);g.stroke();
+  g.beginPath();g.moveTo(-hr,hr*.95);g.lineTo(-hr*.92,by-r*.55);g.moveTo(hr,hr*.95);g.lineTo(hr*.92,by-r*.55);g.stroke();
+  g.strokeStyle='#5D5A66';g.lineWidth=T*.15*k;g.beginPath();g.arc(0,hr*.95,hr,Math.PI*1.02,Math.PI*1.98);g.stroke();
+  g.beginPath();g.moveTo(-hr,hr*.95);g.lineTo(-hr*.92,by-r*.55);g.moveTo(hr,hr*.95);g.lineTo(hr*.92,by-r*.55);g.stroke();
+  g.strokeStyle='#8D8A96';g.lineWidth=T*.07*k;g.beginPath();g.arc(0,hr*.95,hr,Math.PI*1.15,Math.PI*1.5);g.stroke();
+  g.lineCap='butt';
+  /* the bell: iron rim with a dartboard face, flat foot */
+  tRect(g,-r*.55,by+r*.86,r*1.1,r*.2,'#1D1B1A');
+  g.fillStyle='#1D1B1A';g.beginPath();g.arc(0,by,r+2,0,7);g.fill();
+  g.fillStyle='#3A3350';g.beginPath();g.arc(0,by,r,0,7);g.fill();
+  drawMiniBoard(g,0,by,r*.9,0);
+  /* a dart in the treble */
+  var ax=r*.32,ay=by-r*.16;g.strokeStyle='#1D1B1A';g.lineWidth=Math.max(2,T*.1);g.beginPath();g.moveTo(ax,ay);g.lineTo(ax+r*.45,ay-r*.32);g.stroke();
+  g.strokeStyle='#D7DCE2';g.lineWidth=Math.max(1,T*.05);g.beginPath();g.moveTo(ax+r*.06,ay-r*.04);g.lineTo(ax+r*.3,ay-r*.21);g.stroke();
+  g.fillStyle='#EC3C85';g.beginPath();g.moveTo(ax+r*.42,ay-r*.3);g.lineTo(ax+r*.55,ay-r*.6);g.lineTo(ax+r*.7,ay-r*.36);g.closePath();g.fill();
+  g.fillStyle='#13ADEC';g.beginPath();g.moveTo(ax+r*.42,ay-r*.3);g.lineTo(ax+r*.75,ay-r*.22);g.lineTo(ax+r*.62,ay-r*.44);g.closePath();g.fill();
+  g.restore();
+  drawSign(g,3.5*T,8.08*T,'TRAINING','#F4EFF7','#16131F',T);
 }
 /* The Back Stage: a roulette wheel crossed with a dartboard, under a blinking name with chasing lights */
 function dartIcon(g,x,y,s,on){
@@ -4505,8 +4518,7 @@ function dartIcon(g,x,y,s,on){
   g.restore();
 }
 function drawBackstageSpot(g,T,ts,hot){
-  var cx=12*T,cy=10.0*T,R=T*(hot?1.12:1.05),neon=Math.floor(ts/600)%2;
-  drawPlaza(g,11.5*T,cy+T*.15,T*2.35,T*1.15);
+  var cx=11.6*T,cy=9.98*T,R=T*(hot?1.45:1.38),neon=Math.floor(ts/600)%2;
   shadowAt(g,cx,cy+R*.95,R*.9,T*.15);
   var spin=ts/2200,i,a0,a1;
   /* wooden bowl, then the pockets ring (roulette), then a dartboard inside */
@@ -4530,19 +4542,31 @@ function drawBackstageSpot(g,T,ts,hot){
   for(var x=sx-w/2-4;x<=sx+w/2+4;x+=step)bulb(x,sy-5);
   for(x=sx+w/2+4;x>=sx-w/2-4;x-=step)bulb(x,sy+h+5);
   /* bets left this matchday as darts */
-  var left=C?betsLeft():0;
-  drawBadge(g,9.95*T,10.45*T,T,left+'/3',left>0,function(x,y,s){for(var k=0;k<3;k++)dartIcon(g,x-s*.9+k*s*.75,y+s*.45,s*.62,k<left);});
+  var left=C?betsLeft():0,bx=9.7*T,byy=10.58*T,bw=T*1.3,bh=T*1.25,fs2=Math.max(7,T*.32);
+  tRect(g,bx-bw/2-2,byy-bh/2-2,bw+4,bh+4,'#1D1B1A');tRect(g,bx-bw/2,byy-bh/2,bw,bh,left?'#F4EFF7':'#8D8A96');
+  for(var dk=0;dk<3;dk++)dartIcon(g,bx-T*.36+dk*T*.36,byy-bh*.02,T*.3,dk<left);
+  g.fillStyle='#16131F';g.font=fs2+'px "Press Start 2P",monospace';g.textAlign='center';g.textBaseline='middle';g.fillText(left+'/3',bx,byy+bh*.3);
 }
 /* trophy room: a cabinet with a glass door, cups and plates on shelves at different heights, now and then a glint */
 function drawTrophySpot(g,T,ts,hot){
   var cx=3.5*T,top=12.8*T,w=T*(hot?3.5:3.3),h=T*2.05,x=cx-w/2;
-  drawPlaza(g,cx,13.95*T,T*2.35,T*1.0);
   shadowAt(g,cx,top+h+T*.04,w*.55,T*.12);
   tRect(g,x-3,top-3,w+6,h+6,'#1D1B1A');tRect(g,x,top,w,h,'#8A6238');tRect(g,x,top,w,T*.16,'#6E4C2C');
   var ix=x+T*.18,iy=top+T*.24,iw=w-T*.36,ih=h-T*.42;
   tRect(g,ix,iy,iw,ih,'#2A2440');
   var sh=[iy+ih*.34,iy+ih*.67,iy+ih-1];
   sh.forEach(function(y){tRect(g,ix,y-T*.07,iw,T*.1,'#C9A577');tRect(g,ix,y+T*.03,iw,2,'#1D1B1A');});
+  var won=[];if(C){var tw=trophyWins();TROPHIES.forEach(function(t){tw[t[0]].forEach(function(){won.push(t);});});}
+  if(!won.length){
+    /* nothing won yet: cobwebs in the corners, a spider on a thread */
+    g.strokeStyle='rgba(244,239,247,.55)';g.lineWidth=1;
+    function web(x0,y0,dx,dy,sz){for(var a=0;a<=4;a++){var an=a/4*Math.PI/2;g.beginPath();g.moveTo(x0,y0);g.lineTo(x0+dx*Math.cos(an)*sz,y0+dy*Math.sin(an)*sz);g.stroke();}
+      for(var q=1;q<=3;q++){g.beginPath();for(a=0;a<=4;a++){an=a/4*Math.PI/2;var px2=x0+dx*Math.cos(an)*sz*q/3.4,py2=y0+dy*Math.sin(an)*sz*q/3.4;if(a)g.lineTo(px2,py2);else g.moveTo(px2,py2);}g.stroke();}}
+    web(ix,iy,1,1,T*.85);web(ix+iw,iy,-1,1,T*.7);web(ix,sh[1]-T*.08,1,-1,T*.5);web(ix+iw,sh[2]-T*.08,-1,-1,T*.6);
+    var spy=iy+ih*.2+Math.sin(ts/700)*T*.12;g.beginPath();g.moveTo(ix+iw*.62,iy);g.lineTo(ix+iw*.62,spy);g.stroke();
+    g.fillStyle='#1D1B1A';g.beginPath();g.arc(ix+iw*.62,spy+T*.06,T*.08,0,7);g.fill();
+    g.strokeStyle='#1D1B1A';for(var lg=-1;lg<=1;lg+=2)for(var lk=0;lk<3;lk++){g.beginPath();g.moveTo(ix+iw*.62,spy+T*.06);g.lineTo(ix+iw*.62+lg*T*.15,spy+T*(lk*.06));g.stroke();}
+  }
   var GOLD='#F2C623',SIL='#D7DCE2';
   function cup(cx2,by,s,c){g.fillStyle='#1D1B1A';g.fillRect(cx2-s*.42,by-s*.16,s*.84,s*.16);g.fillStyle=c;g.fillRect(cx2-s*.34,by-s*.13,s*.68,s*.1);g.fillRect(cx2-s*.07,by-s*.42,s*.14,s*.3);
     g.beginPath();g.moveTo(cx2-s*.42,by-s*1.02);g.lineTo(cx2+s*.42,by-s*1.02);g.quadraticCurveTo(cx2+s*.4,by-s*.42,cx2,by-s*.4);g.quadraticCurveTo(cx2-s*.4,by-s*.42,cx2-s*.42,by-s*1.02);g.fill();
@@ -4550,10 +4574,12 @@ function drawTrophySpot(g,T,ts,hot){
     g.fillStyle='rgba(255,255,255,.45)';g.fillRect(cx2-s*.26,by-s*.95,s*.1,s*.36);}
   function plate(cx2,by,s,c){g.fillStyle='#1D1B1A';g.beginPath();g.ellipse(cx2,by-s*.5,s*.5,s*.5,0,0,7);g.fill();g.fillStyle=c;g.beginPath();g.ellipse(cx2,by-s*.5,s*.42,s*.42,0,0,7);g.fill();
     g.fillStyle='rgba(0,0,0,.18)';g.beginPath();g.ellipse(cx2,by-s*.5,s*.26,s*.26,0,0,7);g.fill();g.fillStyle='#1D1B1A';g.fillRect(cx2-s*.18,by-s*.06,s*.36,s*.08);}
-  var items=[[cup,.2,0,T*.62,GOLD],[plate,.52,0,T*.56,SIL],[cup,.82,0,T*.48,SIL],
-             [plate,.22,1,T*.5,GOLD],[cup,.5,1,T*.62,GOLD],[cup,.79,1,T*.42,SIL],
-             [cup,.18,2,T*.44,SIL],[plate,.46,2,T*.5,SIL],[cup,.76,2,T*.56,GOLD]];
-  items.forEach(function(it){it[0](ix+iw*it[1],sh[it[2]]-T*.07,it[3],it[4]);});
+  /* your trophies, most important first, three per shelf (up to nine), drawn like in the trophy room */
+  var items=won.slice(0,9).map(function(t,k){return [t,[.18,.5,.82][k%3],Math.floor(k/3),T*.5];});
+  g.save();g.beginPath();g.rect(ix,iy,iw,ih);g.clip();
+  items.forEach(function(it){var t=it[0],flat=/plate|shield|bowl|ringcup/.test(t[2]);(flat?plate:cup)(ix+iw*it[1],sh[it[2]]-T*.07,flat?T*.38:T*.42,t[3]==='g'?GOLD:SIL);});
+  g.restore();
+  if(won.length>9){var fs3=Math.max(6,T*.24);g.fillStyle='#F2C623';g.font=fs3+'px "Press Start 2P",monospace';g.textAlign='right';g.textBaseline='bottom';g.fillText('+'+(won.length-9),ix+iw-3,sh[2]-T*.1);}
   /* glints: a little star flashes on one item after another */
   items.forEach(function(it,k){var tw=Math.sin(ts/380+k*2.1);if(tw<.8)return;var a=(tw-.8)/.2,gx=ix+iw*it[1]+it[3]*.22,gy=sh[it[2]]-T*.07-it[3]*.82,r=T*.2*a;
     g.fillStyle='#FFFFFF';g.beginPath();g.moveTo(gx,gy-r);g.lineTo(gx+r*.25,gy-r*.25);g.lineTo(gx+r,gy);g.lineTo(gx+r*.25,gy+r*.25);g.lineTo(gx,gy+r);g.lineTo(gx-r*.25,gy+r*.25);g.lineTo(gx-r,gy);g.lineTo(gx-r*.25,gy-r*.25);g.closePath();g.fill();});
@@ -4568,13 +4594,12 @@ function drawTrophySpot(g,T,ts,hot){
 /* sponsor office: a money bag with a dollar sign that keeps bulging, now and then a coin pops out onto the grass */
 function drawSponsorSpot(g,T,ts,hot){
   var cx=11*T,by=14.85*T,per=3400,cyc=Math.floor(ts/per),ph=(ts%per)/per;
-  drawPlaza(g,cx,13.95*T,T*1.95,T*1.0);
   var bulge=(Math.sin(ts/260)+1)/2,sx=1+.07*bulge+(hot?.05:0),sy=1+.04*bulge+(hot?.04:0);
   /* coins already on the grass from the last pops */
   for(var k=1;k<=3;k++){var c=cyc-k;if(c<0)continue;var side=c%2?1:-1,lx=cx+side*T*(1.25+((c*37)%5)*.08),fade=1-(k-1+ph)/3;
     g.globalAlpha=Math.max(0,fade);coin(lx,by-T*.1,T*.2);g.globalAlpha=1;}
   shadowAt(g,cx,by,T*1.0*sx,T*.15);
-  g.save();g.translate(cx,by);g.scale(sx*.84,sy*.84);
+  g.save();g.translate(cx,by);g.scale(sx*.94,sy*.94);
   /* the sack */
   function sack(){g.beginPath();g.moveTo(-T*.42,-T*1.62);g.bezierCurveTo(-T*1.35,-T*1.2,-T*1.25,0,-T*.6,0);g.lineTo(T*.6,0);g.bezierCurveTo(T*1.25,0,T*1.35,-T*1.2,T*.42,-T*1.62);g.closePath();}
   g.fillStyle='#1D1B1A';g.save();g.scale(1.06,1.04);sack();g.fill();g.restore();
@@ -4590,7 +4615,7 @@ function drawSponsorSpot(g,T,ts,hot){
   g.fillStyle='#1D1B1A';g.fillText('$',T*.06,-T*.68);g.fillStyle='#13ADEC';g.fillText('$',0,-T*.74);
   g.restore();
   /* a coin pops out of the top and lands beside the bag */
-  if(ph<.4){var u=ph/.4,side2=cyc%2?1:-1,tx=cx+side2*T*(1.25+((cyc*37)%5)*.08),x0=cx,y0=by-T*1.7*sy;
+  if(ph<.4){var u=ph/.4,side2=cyc%2?1:-1,tx=cx+side2*T*(1.25+((cyc*37)%5)*.08),x0=cx,y0=by-T*1.9*sy;
     var x=x0+(tx-x0)*u,y=y0+(by-T*.1-y0)*u-Math.sin(u*Math.PI)*T*1.1;coin(x,y,T*.2);}
   function coin(x,y,r){g.fillStyle='#1D1B1A';g.beginPath();g.arc(x,y,r+1.5,0,7);g.fill();g.fillStyle='#F2C623';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.fillStyle='#FFF3B0';g.fillRect(Math.round(x-r*.45),Math.round(y-r*.45),Math.max(1,r*.35),Math.max(1,r*.35));}
   drawSign(g,cx,12.08*T,'SPONSORS','#F4EFF7','#16131F',T);
@@ -4634,10 +4659,6 @@ function drawGlobeLogo(g,cx,cy,R,ts){
 }
 function drawGlobeSpot(g,T,ts,hot){
   var cx=7.5*T,cy=18.5*T;
-  /* the plaza */
-  g.fillStyle='#1D1B1A';g.beginPath();g.ellipse(cx,cy+T*.15,T*1.75+2,T*1.6+2,0,0,7);g.fill();
-  g.fillStyle='#E8D58E';g.beginPath();g.ellipse(cx,cy+T*.15,T*1.75,T*1.6,0,0,7);g.fill();
-  g.fillStyle='#CDB66C';for(var i=0;i<16;i++){var a=i*Math.PI/8;g.fillRect(Math.round(cx+Math.cos(a)*T*1.5),Math.round(cy+T*.15+Math.sin(a)*T*1.35),Math.max(2,T*.1),Math.max(2,T*.1));}
   var bob=Math.sin(ts/420)*T*.06-(hot?T*.1:0),R=T*(hot?1.4:1.32);
   g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(cx,cy+T*1.32,R*.8,T*.16,0,0,7);g.fill();
   drawGlobeLogo(g,cx,cy-T*.08+bob,R,ts);
