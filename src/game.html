@@ -499,6 +499,7 @@ header{background:#0F0D16;border-bottom:2px solid var(--line)}
 #globeov{position:fixed;inset:0;z-index:9999;background:#16131F}#globeov[hidden]{display:none}
 #globeov iframe{width:100%;height:100%;border:0;display:block}
 html.globeon,html.globeon body{overflow:hidden}
+.dartlives{display:flex;align-items:center;gap:4px}.dartlives svg{width:38px;height:38px}.dartlives b{font-family:var(--display);font-weight:400;font-size:11px;color:var(--pinkl);margin-left:6px}
 .town{width:100%;display:block;border-radius:12px;border:3px solid var(--edge);image-rendering:pixelated;touch-action:manipulation}
 .townquick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .townquick .btn{min-height:46px;font-size:14px}
@@ -4333,7 +4334,7 @@ TMAP.forEach(function(row,y){for(var x=0;x<row.length;x++)if(DOORS[row[x]])DOORP
 var BLD_NAMES={stadium:'Stadium',training:'Training ground',backstage:'The Back Stage',sponsor:'Sponsor office',trophy:'Trophy room',globe:'Around the Globe'};
 var TOWN={raf:0,hover:null};
 function tAt(x,y){var r=TMAP[y];return r?(r[x]||'#'):'#';}
-var BLD_PINS={stadium:[7.5,1.05,'#EC3C85'],training:[3,7.6,'#13ADEC'],backstage:[11.5,7.6,'#EC3C85'],sponsor:[11,11.6,'#13ADEC'],trophy:[3,11.6,'#EC3C85']};
+var BLD_PINS={stadium:[7.5,1.05,'#EC3C85']};
 function townLoop(ts){
   var cv=document.getElementById('town');
   if(!cv||!cv.isConnected){TOWN.raf=0;return;}
@@ -4442,24 +4443,157 @@ function drawTown(cv,ts){
     if(c==='l'){tRect(g,X+T*.45,Y+T*.25,T*.1,T*.65,'#1D1B1A');tRect(g,X+T*.32,Y+T*.12,T*.36,T*.2,'#1D1B1A');tRect(g,X+T*.36,Y+T*.15,T*.28,T*.12,'#FFF3B0');}
   }
   drawTownStadium(g,T,ts);
-  drawHouse(g,T,8*T,5*T,3*T,T,{roof:'#EC3C85',roof2:'#D62F77',wall:'#F1E6D0',win:'#62CDF5',door:'#13ADEC',dx:3.5*T});
-  drawSign(g,3.5*T,8*T+T*.2,'TRAINING','#F4EFF7','#16131F',T);
-  /* little board on the training roof */
-  g.fillStyle='#1D1B1A';g.beginPath();g.arc(1.65*T,8.55*T,T*.33,0,7);g.fill();g.fillStyle='#3DDC84';g.beginPath();g.arc(1.65*T,8.55*T,T*.24,0,7);g.fill();g.fillStyle='#EC3C85';g.beginPath();g.arc(1.65*T,8.55*T,T*.09,0,7);g.fill();
-  var neon=Math.floor(ts/600)%2;
-  drawHouse(g,9*T,8*T,5*T,3*T,T,{roof:'#3A3350',roof2:'#2E2842',wall:'#2A2440',win:neon?'#EC3C85':'#13ADEC',door:'#B6205F',dx:11.5*T});
-  drawSign(g,11.5*T,8*T+T*.2,'BACK STAGE',neon?'#EC3C85':'#13ADEC','#16131F',T);
-  for(var b=0;b<9;b++)tRect(g,9.3*T+b*T*.52,8*T+T*1.02,T*.14,T*.14,(b+neon)%2?'#FFF3B0':'#B6205F');
-  tRect(g,11.5*T-T*.3,11*T-T*.1,T*.6,T*.12,'#D62F2F');
-  drawHouse(g,9*T,12*T,4*T,3*T,T,{roof:'#13ADEC',roof2:'#0F95CC',wall:'#DCE6EE',win:'#62CDF5',door:'#EC3C85',dx:11.5*T,wins:[9.55*T]});
-  drawSign(g,11*T,12*T+T*.2,'SPONSORS','#F4EFF7','#16131F',T);
-  tRect(g,9.35*T,12*T-T*.9,2,T*.95,'#1D1B1A');tRect(g,9.35*T+2,12*T-T*.9+Math.sin(ts/300)*1.5,T*.45,T*.28,'#EC3C85');
-  /* the trophy room */
-  drawHouse(g,T,12*T,5*T,3*T,T,{roof:'#127AA5',roof2:'#0F6A90',wall:'#F1E6D0',win:'#F2C623',door:'#EC3C85',dx:3.5*T});
-  drawSign(g,3.5*T,12*T+T*.2,'TROPHIES','#F2C623','#16131F',T);
-  for(var tr=0;tr<3;tr++){var tx=1.6*T+tr*T*.9,ty=12*T+T*1.05;tRect(g,tx,ty,T*.5,T*.12,'#1D1B1A');g.fillStyle=tr===1?'#F2C623':'#D7DCE2';g.beginPath();g.moveTo(tx+T*.05,ty-T*.32);g.lineTo(tx+T*.45,ty-T*.32);g.lineTo(tx+T*.32,ty-T*.04);g.lineTo(tx+T*.18,ty-T*.04);g.closePath();g.fill();}
+  drawGymSpot(g,T,ts,TOWN.hover==='training');
+  drawBackstageSpot(g,T,ts,TOWN.hover==='backstage');
+  drawTrophySpot(g,T,ts,TOWN.hover==='trophy');
+  drawSponsorSpot(g,T,ts,TOWN.hover==='sponsor');
   drawGlobeSpot(g,T,ts,TOWN.hover==='globe');
   for(var k in BLD_PINS){var q=BLD_PINS[k];drawPin(g,q[0]*T,q[1]*T,T,q[2],k,ts,TOWN.hover===k);}
+}
+/* ---------- the places on the complex are logos on little plazas, not houses (Jur, 16 Dec) ---------- */
+function drawPlaza(g,cx,cy,rx,ry){
+  g.fillStyle='#1D1B1A';g.beginPath();g.ellipse(cx,cy,rx+2,ry+2,0,0,7);g.fill();
+  g.fillStyle='#E8D58E';g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,7);g.fill();
+  g.fillStyle='#CDB66C';for(var i=0;i<14;i++){var a=i*Math.PI/7;g.fillRect(Math.round(cx+Math.cos(a)*rx*.84),Math.round(cy+Math.sin(a)*ry*.8),Math.max(2,rx*.05),Math.max(2,rx*.05));}
+}
+function drawBadge(g,x,y,T,txt,on,icon){
+  var bw=T*1.95,bh=T*.78,fs=Math.max(7,T*.34);
+  tRect(g,x-bw/2-2,y-bh/2-2,bw+4,bh+4,'#1D1B1A');tRect(g,x-bw/2,y-bh/2,bw,bh,on?'#F4EFF7':'#8D8A96');
+  icon(x-bw/2+bh*.5,y,bh*.36);
+  g.fillStyle='#16131F';g.font=fs+'px "Press Start 2P",monospace';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,x+bh*.32,y+1);
+}
+function shadowAt(g,cx,cy,w,h){g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(cx,cy,w,h,0,0,7);g.fill();}
+/* a dartboard face in the game's colours */
+function drawMiniBoard(g,cx,cy,r,rot){
+  var i,a0,a1;rot=rot||0;
+  g.fillStyle='#1D1B1A';g.beginPath();g.arc(cx,cy,r,0,7);g.fill();
+  var rr=[r*.86,r*.78,r*.55,r*.47,r*.16];
+  for(i=0;i<20;i++){a0=rot-Math.PI/2+(i-.5)*Math.PI/10;a1=a0+Math.PI/10;
+    [[rr[0],rr[1],i%2?'#13ADEC':'#EC3C85'],[rr[1],rr[2],i%2?'#F4EFF7':'#2A2440'],[rr[2],rr[3],i%2?'#13ADEC':'#EC3C85'],[rr[3],rr[4],i%2?'#F4EFF7':'#2A2440']].forEach(function(q){
+      g.fillStyle=q[2];g.beginPath();g.arc(cx,cy,q[0],a0,a1);g.arc(cx,cy,q[1],a1,a0,true);g.closePath();g.fill();});}
+  g.fillStyle='#13ADEC';g.beginPath();g.arc(cx,cy,rr[4],0,7);g.fill();
+  g.fillStyle='#EC3C85';g.beginPath();g.arc(cx,cy,r*.07,0,7);g.fill();
+  g.strokeStyle='#1D1B1A';g.lineWidth=Math.max(1,r*.04);g.beginPath();g.arc(cx,cy,rr[0],0,7);g.stroke();
+}
+/* training ground: a dumbbell with a dartboard at each end; the boards swell like a flexed biceps */
+function drawGymSpot(g,T,ts,hot){
+  var cx=3.5*T,cy=9.8*T;
+  drawPlaza(g,cx,cy+T*.2,T*2.35,T*1.15);
+  var t=(ts%1400)/1400,pulse=t<.35?t/.35:t<.55?1:Math.max(0,1-(t-.55)/.45);pulse=pulse*pulse*(3-2*pulse);
+  var r=T*(.62+.24*pulse)*(hot?1.06:1),half=T*1.55;
+  shadowAt(g,cx,cy+T*.95,half+r*.6,T*.14);
+  /* bar and grip */
+  tRect(g,cx-half-2,cy-T*.13-2,2*half+4,T*.26+4,'#1D1B1A');tRect(g,cx-half,cy-T*.13,2*half,T*.26,'#D7DCE2');
+  tRect(g,cx-half,cy-T*.13,2*half,T*.07,'#F4EFF7');
+  tRect(g,cx-T*.62-2,cy-T*.2-2,T*1.24+4,T*.4+4,'#1D1B1A');tRect(g,cx-T*.62,cy-T*.2,T*1.24,T*.4,'#EC3C85');
+  for(var k=0;k<6;k++)tRect(g,cx-T*.55+k*T*.21,cy-T*.2,T*.07,T*.4,'#B6205F');
+  /* collars */
+  [-1,1].forEach(function(sd){tRect(g,cx+sd*(half-T*.35)-T*.09-2,cy-T*.3-2,T*.18+4,T*.6+4,'#1D1B1A');tRect(g,cx+sd*(half-T*.35)-T*.09,cy-T*.3,T*.18,T*.6,'#13ADEC');});
+  drawMiniBoard(g,cx-half,cy,r,ts/2600);drawMiniBoard(g,cx+half,cy,r,-ts/2600);
+  /* flex lines when the boards are at their biggest */
+  if(pulse>.75){g.strokeStyle='#F4EFF7';g.lineWidth=Math.max(1.5,T*.06);[-1,1].forEach(function(sd){for(var j=-1;j<=1;j++){var a=sd>0?j*.5:Math.PI+j*.5,x0=cx+sd*half+Math.cos(a)*r*1.1,y0=cy+Math.sin(a)*r*1.1;g.beginPath();g.moveTo(x0,y0);g.lineTo(x0+Math.cos(a)*T*.2,y0+Math.sin(a)*T*.2);g.stroke();}});}
+  drawSign(g,cx,8.08*T,'TRAINING','#F4EFF7','#16131F',T);
+}
+/* The Back Stage: a roulette wheel crossed with a dartboard, under a blinking name with chasing lights */
+function dartIcon(g,x,y,s,on){
+  g.save();g.translate(x,y);g.rotate(-Math.PI/4);
+  g.fillStyle='#1D1B1A';g.fillRect(-s*.16,-s*1.05,s*.32,s*1.5);
+  g.fillStyle=on?'#D7DCE2':'#5D5A66';g.fillRect(-s*.09,-s*.55,s*.18,s*.75);
+  g.fillStyle=on?'#8D8A96':'#4A4262';g.fillRect(-s*.04,s*.2,s*.08,s*.35);
+  g.fillStyle=on?'#EC3C85':'#5D5A66';g.beginPath();g.moveTo(0,-s*.55);g.lineTo(-s*.42,-s*1.1);g.lineTo(0,-s*.95);g.closePath();g.fill();
+  g.fillStyle=on?'#13ADEC':'#4A4262';g.beginPath();g.moveTo(0,-s*.55);g.lineTo(s*.42,-s*1.1);g.lineTo(0,-s*.95);g.closePath();g.fill();
+  g.restore();
+}
+function drawBackstageSpot(g,T,ts,hot){
+  var cx=12*T,cy=10.0*T,R=T*(hot?1.12:1.05),neon=Math.floor(ts/600)%2;
+  drawPlaza(g,11.5*T,cy+T*.15,T*2.35,T*1.15);
+  shadowAt(g,cx,cy+R*.95,R*.9,T*.15);
+  var spin=ts/2200,i,a0,a1;
+  /* wooden bowl, then the pockets ring (roulette), then a dartboard inside */
+  g.fillStyle='#1D1B1A';g.beginPath();g.arc(cx,cy,R+2.5,0,7);g.fill();
+  g.fillStyle='#8A6238';g.beginPath();g.arc(cx,cy,R,0,7);g.fill();
+  g.fillStyle='#6E4C2C';g.beginPath();g.arc(cx,cy,R*.9,0,7);g.fill();
+  for(i=0;i<20;i++){a0=spin+(i-.5)*Math.PI/10;a1=a0+Math.PI/10;
+    g.fillStyle=i===0?'#3DDC84':i%2?'#13ADEC':'#EC3C85';g.beginPath();g.arc(cx,cy,R*.84,a0,a1);g.arc(cx,cy,R*.66,a1,a0,true);g.closePath();g.fill();}
+  g.strokeStyle='#1D1B1A';g.lineWidth=Math.max(1,R*.025);
+  for(i=0;i<20;i++){a0=spin+(i-.5)*Math.PI/10;g.beginPath();g.moveTo(cx+Math.cos(a0)*R*.66,cy+Math.sin(a0)*R*.66);g.lineTo(cx+Math.cos(a0)*R*.84,cy+Math.sin(a0)*R*.84);g.stroke();}
+  drawMiniBoard(g,cx,cy,R*.64,spin);
+  /* the turret in the middle */
+  g.fillStyle='#1D1B1A';g.beginPath();g.arc(cx,cy,R*.15,0,7);g.fill();g.fillStyle='#F2C623';g.beginPath();g.arc(cx,cy,R*.11,0,7);g.fill();
+  g.strokeStyle='#F2C623';g.lineWidth=Math.max(2,R*.06);for(i=0;i<4;i++){var aa=spin*1.0+i*Math.PI/2;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(aa)*R*.3,cy+Math.sin(aa)*R*.3);g.stroke();}
+  /* the ball runs the other way */
+  var ba=-ts/700;g.fillStyle='#1D1B1A';g.beginPath();g.arc(cx+Math.cos(ba)*R*.75,cy+Math.sin(ba)*R*.75,R*.085,0,7);g.fill();g.fillStyle='#F4EFF7';g.beginPath();g.arc(cx+Math.cos(ba)*R*.75,cy+Math.sin(ba)*R*.75,R*.06,0,7);g.fill();
+  /* blinking name with chasing lights around it */
+  var sx=11.5*T,sy=8.08*T;drawSign(g,sx,sy,'BACK STAGE',neon?'#EC3C85':'#13ADEC','#16131F',T);
+  var fs=Math.max(6,Math.min(T*.36,(T*4.6)/10)),w=10*fs+T*.4,h=fs+T*.24,n=0,step=T*.32,chase=Math.floor(ts/160);
+  function bulb(x,y){g.fillStyle=(n+chase)%3===0?'#FFF3B0':'#B6205F';g.fillRect(Math.round(x-1.5),Math.round(y-1.5),3,3);n++;}
+  for(var x=sx-w/2-4;x<=sx+w/2+4;x+=step)bulb(x,sy-5);
+  for(x=sx+w/2+4;x>=sx-w/2-4;x-=step)bulb(x,sy+h+5);
+  /* bets left this matchday as darts */
+  var left=C?betsLeft():0;
+  drawBadge(g,9.95*T,10.45*T,T,left+'/3',left>0,function(x,y,s){for(var k=0;k<3;k++)dartIcon(g,x-s*.9+k*s*.75,y+s*.45,s*.62,k<left);});
+}
+/* trophy room: a cabinet with a glass door, cups and plates on shelves at different heights, now and then a glint */
+function drawTrophySpot(g,T,ts,hot){
+  var cx=3.5*T,top=12.8*T,w=T*(hot?3.5:3.3),h=T*2.05,x=cx-w/2;
+  drawPlaza(g,cx,13.95*T,T*2.35,T*1.0);
+  shadowAt(g,cx,top+h+T*.04,w*.55,T*.12);
+  tRect(g,x-3,top-3,w+6,h+6,'#1D1B1A');tRect(g,x,top,w,h,'#8A6238');tRect(g,x,top,w,T*.16,'#6E4C2C');
+  var ix=x+T*.18,iy=top+T*.24,iw=w-T*.36,ih=h-T*.42;
+  tRect(g,ix,iy,iw,ih,'#2A2440');
+  var sh=[iy+ih*.34,iy+ih*.67,iy+ih-1];
+  sh.forEach(function(y){tRect(g,ix,y-T*.07,iw,T*.1,'#C9A577');tRect(g,ix,y+T*.03,iw,2,'#1D1B1A');});
+  var GOLD='#F2C623',SIL='#D7DCE2';
+  function cup(cx2,by,s,c){g.fillStyle='#1D1B1A';g.fillRect(cx2-s*.42,by-s*.16,s*.84,s*.16);g.fillStyle=c;g.fillRect(cx2-s*.34,by-s*.13,s*.68,s*.1);g.fillRect(cx2-s*.07,by-s*.42,s*.14,s*.3);
+    g.beginPath();g.moveTo(cx2-s*.42,by-s*1.02);g.lineTo(cx2+s*.42,by-s*1.02);g.quadraticCurveTo(cx2+s*.4,by-s*.42,cx2,by-s*.4);g.quadraticCurveTo(cx2-s*.4,by-s*.42,cx2-s*.42,by-s*1.02);g.fill();
+    g.strokeStyle=c;g.lineWidth=Math.max(1.5,s*.08);g.beginPath();g.arc(cx2-s*.44,by-s*.8,s*.16,Math.PI*.5,Math.PI*1.5);g.stroke();g.beginPath();g.arc(cx2+s*.44,by-s*.8,s*.16,-Math.PI*.5,Math.PI*.5);g.stroke();
+    g.fillStyle='rgba(255,255,255,.45)';g.fillRect(cx2-s*.26,by-s*.95,s*.1,s*.36);}
+  function plate(cx2,by,s,c){g.fillStyle='#1D1B1A';g.beginPath();g.ellipse(cx2,by-s*.5,s*.5,s*.5,0,0,7);g.fill();g.fillStyle=c;g.beginPath();g.ellipse(cx2,by-s*.5,s*.42,s*.42,0,0,7);g.fill();
+    g.fillStyle='rgba(0,0,0,.18)';g.beginPath();g.ellipse(cx2,by-s*.5,s*.26,s*.26,0,0,7);g.fill();g.fillStyle='#1D1B1A';g.fillRect(cx2-s*.18,by-s*.06,s*.36,s*.08);}
+  var items=[[cup,.2,0,T*.62,GOLD],[plate,.52,0,T*.56,SIL],[cup,.82,0,T*.48,SIL],
+             [plate,.22,1,T*.5,GOLD],[cup,.5,1,T*.62,GOLD],[cup,.79,1,T*.42,SIL],
+             [cup,.18,2,T*.44,SIL],[plate,.46,2,T*.5,SIL],[cup,.76,2,T*.56,GOLD]];
+  items.forEach(function(it){it[0](ix+iw*it[1],sh[it[2]]-T*.07,it[3],it[4]);});
+  /* glints: a little star flashes on one item after another */
+  items.forEach(function(it,k){var tw=Math.sin(ts/380+k*2.1);if(tw<.8)return;var a=(tw-.8)/.2,gx=ix+iw*it[1]+it[3]*.22,gy=sh[it[2]]-T*.07-it[3]*.82,r=T*.2*a;
+    g.fillStyle='#FFFFFF';g.beginPath();g.moveTo(gx,gy-r);g.lineTo(gx+r*.25,gy-r*.25);g.lineTo(gx+r,gy);g.lineTo(gx+r*.25,gy+r*.25);g.lineTo(gx,gy+r);g.lineTo(gx-r*.25,gy+r*.25);g.lineTo(gx-r,gy);g.lineTo(gx-r*.25,gy-r*.25);g.closePath();g.fill();});
+  /* the glass doors */
+  g.fillStyle='rgba(160,225,255,.16)';g.fillRect(ix,iy,iw,ih);
+  g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=Math.max(2,T*.09);
+  [[.12,.06],[.3,.02],[.62,.08]].forEach(function(q){g.beginPath();g.moveTo(ix+iw*q[0],iy+ih);g.lineTo(ix+iw*(q[0]+.22),iy);g.stroke();});
+  g.strokeStyle='#6E4C2C';g.lineWidth=Math.max(2,T*.08);g.strokeRect(ix,iy,iw/2,ih);g.strokeRect(ix+iw/2,iy,iw/2,ih);
+  tRect(g,ix+iw/2-T*.16,iy+ih*.45,T*.07,T*.26,'#F2C623');tRect(g,ix+iw/2+T*.09,iy+ih*.45,T*.07,T*.26,'#F2C623');
+  drawSign(g,cx,12.08*T,'TROPHIES','#F2C623','#16131F',T);
+}
+/* sponsor office: a money bag with a dollar sign that keeps bulging, now and then a coin pops out onto the grass */
+function drawSponsorSpot(g,T,ts,hot){
+  var cx=11*T,by=14.85*T,per=3400,cyc=Math.floor(ts/per),ph=(ts%per)/per;
+  drawPlaza(g,cx,13.95*T,T*1.95,T*1.0);
+  var bulge=(Math.sin(ts/260)+1)/2,sx=1+.07*bulge+(hot?.05:0),sy=1+.04*bulge+(hot?.04:0);
+  /* coins already on the grass from the last pops */
+  for(var k=1;k<=3;k++){var c=cyc-k;if(c<0)continue;var side=c%2?1:-1,lx=cx+side*T*(1.25+((c*37)%5)*.08),fade=1-(k-1+ph)/3;
+    g.globalAlpha=Math.max(0,fade);coin(lx,by-T*.1,T*.2);g.globalAlpha=1;}
+  shadowAt(g,cx,by,T*1.0*sx,T*.15);
+  g.save();g.translate(cx,by);g.scale(sx*.84,sy*.84);
+  /* the sack */
+  function sack(){g.beginPath();g.moveTo(-T*.42,-T*1.62);g.bezierCurveTo(-T*1.35,-T*1.2,-T*1.25,0,-T*.6,0);g.lineTo(T*.6,0);g.bezierCurveTo(T*1.25,0,T*1.35,-T*1.2,T*.42,-T*1.62);g.closePath();}
+  g.fillStyle='#1D1B1A';g.save();g.scale(1.06,1.04);sack();g.fill();g.restore();
+  g.fillStyle='#D9B77A';sack();g.fill();
+  g.fillStyle='rgba(255,255,255,.22)';g.beginPath();g.ellipse(-T*.5,-T*.95,T*.16,T*.36,.3,0,7);g.fill();
+  g.fillStyle='rgba(0,0,0,.12)';g.beginPath();g.ellipse(T*.45,-T*.45,T*.35,T*.28,0,0,7);g.fill();
+  /* the top flaps and the rope */
+  g.fillStyle='#1D1B1A';g.beginPath();g.moveTo(-T*.5,-T*1.62);g.lineTo(-T*.75,-T*2.0);g.lineTo(-T*.2,-T*1.86);g.lineTo(0,-T*2.06);g.lineTo(T*.2,-T*1.86);g.lineTo(T*.75,-T*2.0);g.lineTo(T*.5,-T*1.62);g.closePath();g.fill();
+  g.fillStyle='#C9A26A';g.beginPath();g.moveTo(-T*.44,-T*1.64);g.lineTo(-T*.62,-T*1.93);g.lineTo(-T*.2,-T*1.8);g.lineTo(0,-T*1.98);g.lineTo(T*.2,-T*1.8);g.lineTo(T*.62,-T*1.93);g.lineTo(T*.44,-T*1.64);g.closePath();g.fill();
+  tRect(g,-T*.5,-T*1.68,T*1.0,T*.16,'#1D1B1A');tRect(g,-T*.46,-T*1.66,T*.92,T*.1,'#EC3C85');
+  /* dollar sign */
+  var fs=Math.round(T*.95);g.font=fs+'px "Press Start 2P",monospace';g.textAlign='center';g.textBaseline='middle';
+  g.fillStyle='#1D1B1A';g.fillText('$',T*.06,-T*.68);g.fillStyle='#13ADEC';g.fillText('$',0,-T*.74);
+  g.restore();
+  /* a coin pops out of the top and lands beside the bag */
+  if(ph<.4){var u=ph/.4,side2=cyc%2?1:-1,tx=cx+side2*T*(1.25+((cyc*37)%5)*.08),x0=cx,y0=by-T*1.7*sy;
+    var x=x0+(tx-x0)*u,y=y0+(by-T*.1-y0)*u-Math.sin(u*Math.PI)*T*1.1;coin(x,y,T*.2);}
+  function coin(x,y,r){g.fillStyle='#1D1B1A';g.beginPath();g.arc(x,y,r+1.5,0,7);g.fill();g.fillStyle='#F2C623';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.fillStyle='#FFF3B0';g.fillRect(Math.round(x-r*.45),Math.round(y-r*.45),Math.max(1,r*.35),Math.max(1,r*.35));}
+  drawSign(g,cx,12.08*T,'SPONSORS','#F4EFF7','#16131F',T);
 }
 /* Around the Globe: no building, a round logo on a little plaza (dartboard plus globe, pink and blue) */
 function drawGlobeLogo(g,cx,cy,R,ts){
@@ -4554,8 +4688,9 @@ function renderTown(){
   if(ui.bld)return renderBuilding();
   return '<section class="ccard towncard"><span class="label">Club complex</span><canvas id="town" class="town" aria-label="Your club complex. Tap a building to go inside, or the globe to play Around the Globe."></canvas>'
    +'<p class="cmuted small">Tap a building to go inside, or the globe for Around the Globe.</p><div class="townquick">'
-   +[['stadium','Stadium'],['training','Training ground'],['backstage','The Back Stage'],['sponsor','Sponsor office'],['trophy','Trophy room'],['globe','Around the Globe '+globeLeft()+'/'+GLOBE_MAX]].map(function(b){return '<button type="button" class="btn" data-go="'+b[0]+'"'+(b[0]==='globe'?' aria-label="Around the Globe, '+globeLeft()+' of '+GLOBE_MAX+' attempts left"':'')+'>'+b[1]+'</button>';}).join('')+'</div></section>';
+   +[['stadium','Stadium'],['training','Training ground'],['backstage','The Back Stage '+betsLeft()+'/3'],['sponsor','Sponsor office'],['trophy','Trophy room'],['globe','Around the Globe '+globeLeft()+'/'+GLOBE_MAX]].map(function(b){return '<button type="button" class="btn" data-go="'+b[0]+'"'+(b[0]==='globe'?' aria-label="Around the Globe, '+globeLeft()+' of '+GLOBE_MAX+' attempts left"':'')+'>'+b[1]+'</button>';}).join('')+'</div></section>';
 }
+function dartSvg(on){return '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-45 12 12)"><rect x="10.4" y="1.5" width="3.2" height="19" fill="#1D1B1A"/><rect x="11.1" y="7" width="1.8" height="8" fill="'+(on?'#D7DCE2':'#5D5A66')+'"/><rect x="11.6" y="15" width=".8" height="5" fill="'+(on?'#8D8A96':'#4A4262')+'"/><path d="M12 7 7.5 1.5 12 3z" fill="'+(on?'#EC3C85':'#5D5A66')+'" stroke="#1D1B1A" stroke-width=".8"/><path d="M12 7 16.5 1.5 12 3z" fill="'+(on?'#13ADEC':'#4A4262')+'" stroke="#1D1B1A" stroke-width=".8"/></g></svg>';}
 function bldHead(name,sub){return '<section class="ccard bldhead"><div><span class="label">Club complex</span><h2>'+name+'</h2>'+(sub?'<p class="cmuted">'+sub+'</p>':'')+'</div><button type="button" class="btn ghost" data-leave="1">Leave</button></section>';}
 function renderBuilding(){
   var b=ui.bld;
@@ -4564,7 +4699,7 @@ function renderBuilding(){
   if(b==='backstage'){
     if(ui.play)return bldHead('The Back Stage','')+adStrip()+renderPlay();
     var left=betsLeft();
-    return bldHead('The Back Stage','')+'<section class="ccard roomcard"><p class="cmuted">'+(left>0?'Pick a machine. '+left+' bet'+(left===1?'':'s')+' left this matchday.':'No bets left this matchday. Come back after your next match.')+'</p><canvas id="casino" class="casino" aria-label="The casino. Tap a machine to play."></canvas></section>';
+    return bldHead('The Back Stage','')+'<section class="ccard roomcard"><div class="dartlives" aria-label="'+left+' of 3 bets left this matchday">'+[0,1,2].map(function(k){return dartSvg(k<left);}).join('')+'<b>'+left+'/3</b></div><p class="cmuted">'+(left>0?'Pick a machine. '+left+' bet'+(left===1?'':'s')+' left this matchday.':'No bets left this matchday. Come back after your next match.')+'</p><canvas id="casino" class="casino" aria-label="The casino. Tap a machine to play."></canvas></section>';
   }
   if(b==='sponsor')return bldHead('Sponsor office','')+sponsorRoom();
   if(b==='trophy')return bldHead('Trophy room','')+'<section class="ccard roomcard"><canvas id="troom" class="troom" aria-label="Your trophies. Tap one to see when you won it."></canvas></section>'+trophyPanel()+dartsBoard();
