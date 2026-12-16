@@ -4132,7 +4132,7 @@ function renderPusher(p){
 window.__pusher={cv:function(){return coinValue();},visit:function(p){pusherVisit(p);},tick:function(p){return pusherTick(p);},board:function(){return pusherBoard();}};
 
 /* ---------- 101, 301 and 501 in the gym: checkout routes and the bots ---------- */
-var X01_LV=[0,1,2,3,4,5,6,7,8,9],BOT_AVG=[99,92,86,80,74,68,62,56,50,44];
+var X01_LV=[0,1,2,3,4,5,6,7,8,9,10,11,12],BOT_AVG=[99,92,86,80,74,68,62,56,50,44,38,32,26];
 var BOGEY=[159,162,163,165,166,168,169];
 function dv(d){return d.n===50?50:d.n===25?25:d.n*d.m;}
 function isDbl(d){return d.m===2||d.n===50;}
@@ -4151,9 +4151,11 @@ function checkoutRoute(r){
 }
 function canFinish(r){return !!checkoutRoute(r);}
 /* a bot throws dart by dart, aiming at the right thing for what it has left */
-function botSkill(avg){var pT=clamp((avg*1.16/3-11.5)/48.5,.02,.7);return {pT:pT,pD:.07+pT*.78,pS:.55+pT*.9};}
+/* below an average of 44 the bot also loses singles and throws the odd dart off the board (simulated: 38 plays about 41, 32 about 31, 26 about 28) */
+function botSkill(avg){var pT=clamp((avg*1.16/3-11.5)/48.5,.02,.7),low=Math.max(0,44-avg);return {pT:pT,pD:Math.max(.04,.07+pT*.78-low*.0015),pS:.55+pT*.9-low*.007,pM:low*low*.0003};}
 function neighbours(n){var O=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5],i=O.indexOf(n);return [O[(i+19)%20],O[(i+1)%20]];}
 function botDart(aim,sk){
+  if(sk.pM&&Math.random()<sk.pM)return {n:0,m:0};
   var r=Math.random();
   if(aim.n===50){if(r<sk.pD*.8)return {n:50,m:1};if(r<sk.pD*.8+.35)return {n:25,m:1};return {n:1+Math.floor(Math.random()*20),m:1};}
   if(aim.m===3){if(r<sk.pT)return {n:aim.n,m:3};if(r<sk.pT+.12)return {n:neighbours(aim.n)[Math.random()<.5?0:1],m:Math.random()<.15?3:1};if(r<.86)return {n:aim.n,m:1};return {n:neighbours(aim.n)[Math.random()<.5?0:1],m:1};}
@@ -4222,7 +4224,7 @@ function x01Finish(p){
   if(s.best!=null)r.best=r.best==null?s.best:Math.min(r.best,s.best);
   if(won)X.beat[p.bot]=(X.beat[p.bot]||0)+1;
   var xk='x'+k,xp=0,before=levelFromXp(C.xp);
-  if(C.training.xpKey[xk]!==mdKey()){C.training.xpKey[xk]=mdKey();xp=50+(won?30+(9-p.bot)*6:0);C.xp+=xp;titleBonus(before,levelFromXp(C.xp),null);}
+  if(C.training.xpKey[xk]!==mdKey()){C.training.xpKey[xk]=mdKey();xp=50+(won?30+Math.max(0,9-p.bot)*6:0);C.xp+=xp;titleBonus(before,levelFromXp(C.xp),null);}
   p.stage='done';p.won=won;p.xp=xp;p.lvUp=levelFromXp(C.xp)>before;save();
 }
 function x01SubmitTotal(p){
@@ -4270,9 +4272,9 @@ function x01Avg(pts,darts){return darts?(pts/darts*3).toFixed(1):'0.0';}
 function renderX01(p){
   var back='<button type="button" class="btn ghost wide" data-pa="quit">Back to the training ground</button>';
   if(p.stage==='setup'){
-    var X=x01Store(),h='<section class="ccard play"><span class="label">'+p.start+' · double out</span><h2>Pick your opponent</h2><p class="cmuted">Play solo, or take on a player from one of the ten leagues. The number is roughly the three dart average he throws.</p><div class="botlist">';
+    var X=x01Store(),h='<section class="ccard play"><span class="label">'+p.start+' · double out</span><h2>Pick your opponent</h2><p class="cmuted">Play solo, or take on a player from one of the twelve leagues or the Q-School. The number is roughly the three dart average he throws.</p><div class="botlist">';
     h+='<button type="button" class="choice" data-pa="xbot" data-v="-1" aria-pressed="'+(p.bot===-1)+'"><b>Solo</b><span>Just you and the board</span></button>';
-    for(var l=0;l<10;l++){var bt=X.beat[l]||0;h+='<button type="button" class="choice bot" data-pa="xbot" data-v="'+l+'" aria-pressed="'+(p.bot===l)+'"><b>'+esc(botName(l))+'</b><span>'+LEVELS[l]+(bt?' · beaten '+bt+'×':'')+'</span><em>'+BOT_AVG[l]+'</em></button>';}
+    for(var l=0;l<LEVELS.length;l++){var bt=X.beat[l]||0;h+='<button type="button" class="choice bot" data-pa="xbot" data-v="'+l+'" aria-pressed="'+(p.bot===l)+'"><b>'+esc(botName(l))+'</b><span>'+LEVELS[l]+(bt?' · beaten '+bt+'×':'')+'</span><em>'+BOT_AVG[l]+'</em></button>';}
     h+='</div><span class="flabel">'+(p.bot===-1?'Legs':'Best of')+'</span><div class="seg five">'+[1,3,5,7,9].map(function(n){return '<button type="button" data-pa="xbo" data-v="'+n+'" aria-pressed="'+(p.bo===n)+'">'+n+'</button>';}).join('')+'</div>'
      +'<button type="button" class="btn primary wide" data-pa="xgo"'+(p.bot==null?' disabled':'')+'>Game on</button>'+back+'</section>';
     return h;
@@ -4447,7 +4449,7 @@ function dartsBoard(){
   else h+='<table class="dtable"><thead><tr><th></th><th>Games</th><th>Avg</th><th>Doubles</th><th>Best leg</th><th>High out</th></tr></thead><tbody>'
      +games.map(function(k){var r=X.st[k];return '<tr><td><b>'+k+'</b></td><td>'+r.games+'</td><td>'+(r.darts?(r.pts/r.darts*3).toFixed(1):'–')+'</td><td>'+(r.dblT?Math.round(r.dblH/r.dblT*100)+'%':'–')+'</td><td>'+(r.best||'–')+'</td><td>'+(r.hiCo||'–')+'</td></tr>';}).join('')+'</tbody></table>';
   var beaten=Object.keys(X.beat).length;
-  h+='<p class="cmuted small">Opponents beaten: '+beaten+' of 10'+(beaten?' · toughest: '+esc(botName(Math.min.apply(null,Object.keys(X.beat).map(Number))))+'':'')+'</p></section>';
+  h+='<p class="cmuted small">Opponents beaten: '+beaten+' of '+LEVELS.length+(beaten?' · toughest: '+esc(botName(Math.min.apply(null,Object.keys(X.beat).map(Number))))+'':'')+'</p></section>';
   return h;
 }
 function drawDartsChart(cv){
@@ -5141,7 +5143,7 @@ function drawGym(g,W,H,ts){
 function gymPanel(){
   var id=ui.sel,d=itemDef(DRILLS,id);
   if(id&&/^x\d+$/.test(id)){var k=id.slice(1),r=x01Store().st[k];
-    return '<section class="ccard"><span class="label">Match play</span><h2>'+k+'</h2><p class="cmuted">Classic '+k+', double out. Play solo or against a player from one of the ten leagues, best of 1 to 9 legs. Enter a visit total or every dart, whatever you like.</p>'
+    return '<section class="ccard"><span class="label">Match play</span><h2>'+k+'</h2><p class="cmuted">Classic '+k+', double out. Play solo or against a player from one of the twelve leagues or the Q-School, best of 1 to 9 legs. Enter a visit total or every dart, whatever you like.</p>'
      +(r?'<p class="nexts">'+r.games+' played · avg '+(r.darts?(r.pts/r.darts*3).toFixed(1):'–')+(r.best?' · best leg '+r.best+' darts':'')+'</p>':'')
      +'<button type="button" class="btn primary wide" data-x01="'+k+'">Play '+k+'</button></section>';}
   if(!d)return '<section class="ccard"><p class="cmuted">Tap a game or a drill to see what it is. Everything here is free to play; XP once per matchday per game, plus a bonus for a personal best.</p></section>';
