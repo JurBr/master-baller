@@ -216,7 +216,7 @@ canvas{display:block;width:100%;aspect-ratio:100/86;-webkit-touch-callout:none;-
 select.finput{appearance:auto}
 .flag{width:21px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:5px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 .crest.big{width:44px;height:44px}
-.seg.ten{grid-template-columns:repeat(10,1fr)}
+.seg.ten{grid-template-columns:repeat(13,1fr)}
 .seg.ten button{min-height:34px;font-size:13px;padding:0}
 .ctabs{grid-template-columns:repeat(5,1fr)}
 .ctabs button{font-size:13px}
@@ -550,7 +550,7 @@ html.globeon,html.globeon body{overflow:hidden}
 
 /* ---------- building interiors ---------- */
 .roomcard canvas{width:100%;display:block;border-radius:12px;border:3px solid var(--edge);touch-action:manipulation}
-.gym{height:560px}.troom{height:500px}.casino{height:460px}.stadroom{height:350px}
+.gym{height:560px}.troom{height:620px}.casino{height:460px}.stadroom{height:350px}
 .sproom{padding:0!important;overflow:hidden;gap:0!important;border:3px solid var(--edge)!important}
 .spwall{height:70px;background:linear-gradient(#3A3350 0 70%,#EC3C85 70% 80%,#2E2842 80%);display:flex;align-items:flex-start;justify-content:center;padding-top:10px}
 .spsign{font-family:var(--display);font-size:10px;color:#16131F;background:#13ADEC;border:2px solid #1D1B1A;padding:6px 10px}
@@ -1161,6 +1161,7 @@ function genSceneUp(c,L,kind){
     var plans=kind==='corner'?['box','box','short','edge']:(Math.random()<.55?['fwd','fwd','side','back']:['fwd','side','back']);
     var chain=state.vs?0:(state.passes||0),runOn=kind==='open'&&chain>=2&&Math.random()<clamp((chain-1)*(.4-.05*L),0,1);
     if(runOn)plans=['run'].concat(plans.slice(0,plans.length-1));
+    if(state.qs&&kind!=='corner'&&Math.random()<.65)plans=['box'].concat(plans.slice(0,plans.length-1));
     var mates=[],used={},runIdx=-1;
     for(var i=0;i<plans.length;i++){
       var plan=plans[i];
@@ -1203,6 +1204,7 @@ function genSceneUp(c,L,kind){
       if(m===runner)return;
       var adv=c.y-m.y;
       var pr=adv>0?.15+.011*adv+(isBoxUp(m)?.25:0)+L*.05:.08+L*.02;
+      if(state.qs)pr*=.35;
       if(Math.random()>=clamp(pr,0,.9))return;
       var tight=Math.random()<.45+L*.05;
       var vx=m.x-c.x,vy=m.y-c.y,len=Math.hypot(vx,vy),nx=-vy/len,ny=vx/len;
@@ -1214,6 +1216,7 @@ function genSceneUp(c,L,kind){
       }
     });
     var lineN=kind==='corner'?3:c.y<50?4:c.y<85?3:2;
+    if(state.qs)lineN=Math.max(1,lineN-2);
     var lo=Math.max(5,yMin),hi=kind==='corner'?22:Math.min(c.y-5,c.y<50?c.y-5:Math.max(30,c.y-30));
     if(kind==='corner')lo=5;
     for(var d=0,t3=0;d<lineN&&hi-lo>2&&t3<250;t3++){
@@ -1221,7 +1224,7 @@ function genSceneUp(c,L,kind){
       if(!free(ol,6,t3<150?4.5:2.5))continue;
       opps.push(ol);d++;
     }
-    var fill=2+(L>=2?1:0);
+    var fill=state.qs?1:2+(L>=2?1:0);
     for(var f=0,t2=0;f<fill&&t2<150;t2++){
       var o2={x:rnd(8,92),y:rnd(yMin,yMax)};
       if(hyp(o2,c)<(kind==='freekick'?14:10))continue;
@@ -1395,8 +1398,11 @@ function dartRows(st){var v=(state.log&&state.log.visits)||[],h='';
   if(st.dblT)h+='<dt>Doubles</dt><dd>'+st.dblH+'/'+st.dblT+'</dd>';
   if(st.passD)h+='<dt>Passing accuracy</dt><dd>'+(st.passM/st.passD*3).toFixed(1)+'</dd>';
   return h;}
+/* Q-School: a missed finish nearly always comes back to you, up to six times in a row */
+function qMore(){if(!state.qs||state.vs)return false;var n=state.qChain||0;return n<6&&Math.random()<(n<3?.92:.55);}
 function startShot(type,fixed){
   var L=state.league,c=state.scene.cUp,b=blocksFor(type);
+  if(type!=='rebound'&&type!=='tap')state.qChain=0;
   state.stats.shots++;vsStat('shots');state.vsLoose=null;state.view='goal';state.phase='shot';state.darts=[];state.visit=null;state.shotAnim=0;
   if(type==='range'||type==='boxfinish'||type==='rebound'){
     var target=fixed||(type==='range'?Math.round(rnd(state.scene.range[0],state.scene.range[1])):Math.round(rnd(Math.max(6,18+L*7),Math.max(14,30+L*7))));
@@ -1454,6 +1460,7 @@ function finishShot(zi,extras,lead,bonus){
 function resolveDoublesShot(){
   var s=state.shot,dbl=state.darts.filter(function(d){return d.m===2;}),n=dbl.length;
   state.stats.darts+=state.darts.length;state.stats.dblT+=state.darts.length;state.stats.dblH+=n;vsDart('dblT',state.darts.length);vsDart('dblH',n);
+  if(!n&&qMore()){state.qChain=(state.qChain||0)+1;return runShot({zone:Math.floor(Math.random()*3)-1,type:'saved',high:false},'Rebound!','No double, but the ball falls back to you. Same doubles, three more darts.','good','qdbl');}
   if(!n)return runShot({zone:Math.floor(Math.random()*3)-1,type:'wide',high:false},'No double',s.type==='box'?'You snatch at it and it flies wide.':'The shot flies well wide.','bad');
   var extras=n-1,bonus=extras===1?' The extra double puts real power on it.':extras>1?' Two extra doubles: unstoppable.':'';
   if(state.vs&&s.type==='fk'){
@@ -1480,8 +1487,10 @@ function resolveCheckout(){
     var left=3-v.darts.length,bonus=left===1?' A dart to spare, so the keeper had less time.':left===2?' Two darts to spare: he never saw it.':'';
     return finishShot(zoneOf(last.n),left,'Checked out on '+dLabel(last),bonus);
   }
+  if(st==='bust'&&qMore()){state.qChain=(state.qChain||0)+1;state.reboundRem=v.target;return runShot({zone:0,type:'saved',high:true},'Rebound!','Bust, but the keeper only pushes it out. Still '+v.target+' left.','good','rebound');}
   if(st==='bust')return runShot({zone:0,type:'over',high:true},'Bust',s.type==='range'?'Too much on it: the shot balloons over the bar.':'You scuff it in the scramble and the chance is gone.','bad');
-  if(!s.isRebound&&!state.vs&&Math.random()<clamp(LV([.45,.35,.27,.2,.14]),.08,.6)){
+  var qr=qMore();if(qr)state.qChain=(state.qChain||0)+1;
+  if(qr||(!state.qs&&!s.isRebound&&!state.vs&&Math.random()<clamp(LV([.45,.35,.27,.2,.14]),.08,.6))){
     state.reboundRem=rem;
     return runShot({zone:Math.floor(Math.random()*3)-1,type:'saved',high:false},'Rebound!',rem+' left. The keeper parries it, and the ball drops in front of you.','good','rebound');
   }
@@ -1608,6 +1617,10 @@ function onContinue(){
       return startShot(Math.random()<.12+state.league*.07?'boxfinish':'box');
     }
     state.phase='pass';return render();
+  }
+  if(r.next==='qdbl'){
+    var qs2=state.shot;qs2.out=null;qs2.isRebound=true;state.view='goal';state.phase='shot';state.darts=[];state.visit=null;state.shotAnim=0;state.stats.shots++;
+    return render();
   }
   if(r.next==='rebound'){
     var rem=state.reboundRem,n=rem/2,k=ORDER.indexOf(n);
@@ -2381,7 +2394,7 @@ function vsHideAll(){['menu','vs','career','app','overlay'].forEach(function(id)
 function showMenu(){
   if(typeof clearAll==='function')clearAll();introStop();vsHideAll();
   $('menu').innerHTML='<div class="cpad"><h1 style="margin:0"><img class="menulogo" src="'+MENU_LOGO+'" alt="MasterBaller" width="220" height="220"></h1><p class="insert">Insert darts to play</p>'
-   +'<button type="button" class="choice pink" data-m="career"><b>Career mode</b><span>Found your club and climb ten leagues, cups included.</span></button>'
+   +'<button type="button" class="choice pink" data-m="career"><b>Career mode</b><span>Found your club and climb twelve leagues, cups included.</span></button>'
    +'<button type="button" class="choice blue" data-m="vs"><b>1 vs 1</b><span>Play a friend on the same board with one device. Pick a country each and go.</span></button>'
    +'<button type="button" class="choice" data-m="online"><b>Play online</b><span>1 vs 1 against a friend somewhere else. Each of you throws at your own board.</span></button>'
    +'<button type="button" class="btn ghost wide" data-mbcam="setup">Camera setup</button></div>';
@@ -2870,7 +2883,7 @@ if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
 function startCareerMatch(cfg){
   clearAll();resetCam();hist=[];helpOpen=false;
   KIT.us=cfg.usKit;KIT.them=cfg.themKit;KIT.keeper=KIT_KEEPER;KIT.ourKeeper=KIT_OURKEEPER;
-  STAND=cfg.stadium||null;state=freshState(cfg.league,cfg.oppStr);state.opp=cfg.oppName;
+  STAND=cfg.stadium||null;state=freshState(cfg.league,cfg.oppStr);state.opp=cfg.oppName;state.qs=!!cfg.qschool;
   state.career={title:cfg.title,ko:cfg.ko||null,usShort:cfg.usShort,oppShort:cfg.oppShort,usName:cfg.usName,leagueName:cfg.leagueName,preHtml:cfg.preHtml};
   buildScene(startPos('midfield'),'midfield');state.phase='start';$('banner').hidden=true;resize();render();
 }
@@ -2885,7 +2898,7 @@ function kitPreview(canvas,kit){
   ctx=c2;try{player(w/2,h*.92,h*.105,kit,2);}finally{ctx=old;}
 }
 window.__match={vs:vsOpenSetup,start:startCareerMatch,quick:startQuick,proposeVisit:proposeVisit,confirmVisit:confirmVisit,refresh:function(){if(state&&state.scene)render();},manual:function(){cam.manual=true;cam.proposal=null;if(state&&state.scene)render();},camInfo:function(){return {mode:inputMode(),kind:cameraKind(),proposal:cam.proposal?cam.proposal.darts:null,inMatch:camInMatch(),manual:cam.manual};},preview:kitPreview,standPreview:standPreview,resize:function(){resize();render();}};
-window.__game={get state(){return state;},startPenalty:startPenalty,zoneRoutes:zoneRoutes,genSceneUp:genSceneUp,buildScene:buildScene,startShot:startShot,buildDefScene:buildDefScene,render:render};
+window.__game={get state(){return state;},padDart:padDart,shotDart:shotDart,startPenalty:startPenalty,zoneRoutes:zoneRoutes,genSceneUp:genSceneUp,buildScene:buildScene,startShot:startShot,buildDefScene:buildDefScene,render:render};
 })();
 </script>
 <script>
@@ -2893,8 +2906,9 @@ window.__game={get state(){return state;},startPenalty:startPenalty,zoneRoutes:z
 'use strict';
 /* ---------- the pyramid: 119 teams by ranking; REAL holds the player names for the test panel ---------- */
 var RAW=[[1,"Little Launchers","England","Black & neon green"],[2,"Poederoijen Pitchers","Netherlands","Black & orange"],[3,"Lucky Hummers","England","Light blue & navy"],[4,"Hailing Hookers","Wales","Ice blue & white"],[5,"The 121ers","Wales","Green & black"],[6,"Chatham Catapults","England","Red & black"],[7,"Alder Shooters","England","Black & red"],[8,"Rocking Rovers","Northern Ireland","Red & black"],[9,"Stockport Asps County","England","Black & white"],[10,"Vlijmen Flingers","Netherlands","Lime green & black"],[11,"Ben Side Boys","Netherlands","Orange & black"],[11,"Helens Hurler","England","Blue & yellow"],[13,"The Tower of Joure","Netherlands","Light blue & white"],[14,"Flying Swirls","England","Black & grey"],[15,"Geordie Scores","England","Purple & black"],[16,"Anderson .Raak","Scotland","Navy & white"],[17,"Woodhampton Wanderers","England","Green & white"],[18,"Warsaw Warriors","Poland","Red & white"],[19,"Wamena Team FC","Netherlands","Orange & black"],[20,"Hurtle BSC","Germany","Black, red & gold"],[21,"The Perth Pelters","Australia","Red & black"],[22,"Hurling Hawks","Netherlands","Orange & navy"],[23,"The Greenhouse Genies","Netherlands","Purple & green"],[24,"Voltage Electric Hastings","England","Black & yellow"],[25,"Flying Boys","England","Black & white"],[26,"Mensiester United","Scotland","Blue & white"],[27,"Gillingham Goldies","England","Gold & black"],[28,"Sunfield Slinges","Netherlands","Yellow & orange"],[29,"Limerland","Republic of Ireland","Black & white"],[30,"Chinchester City","Northern Ireland","Red & white"],[31,"Lancashire Chissy","England","Green & black"],[32,"Bradford Rockstars City","England","Purple & black"],[33,"Meenzerster Bubbles","Germany","Black & red"],[34,"Monster Pokers","Germany","Yellow & black"],[35,"Deckering Dreamers","Belgium","Red & black"],[36,"Slinging Serpents","Scotland","Multicolour patterns"],[37,"Bully City","England","Black & orange"],[38,"Bouncy Bohemians","Czech Republic","Red, white & blue"],[38,"Specind Shooters","England","Green & brown"],[40,"Worsthairster United","England","Red & black"],[41,"De Graafschap","Netherlands","Blue & yellow"],[42,"Hurling Hurricane","England","Blue & white"],[43,"Antthrow FC","Belgium","Black & yellow"],[44,"The Lodz Launchers","Poland","Red & white"],[45,"Rapid Wieners","England","Red & black"],[46,"Dolancastershire Launchers","Northern Ireland","Green & white"],[47,"Sturm Raz","Latvia","Maroon & white"],[48,"Slinging Storkies","Netherlands","Orange & black"],[49,"1. FC Saarbreakers","Germany","Black & red"],[50,"Lincolnshire Shaggers","England","Navy & white"],[51,"Gentlemenchester United","Austria","Red & white"],[52,"Mansfield Mickeys","Northern Ireland","Green & white"],[53,"Keen Barrels","Republic of Ireland","Green & orange"],[54,"SC Connorian","England","Blue & orange"],[55,"Brook Breakers","England","Teal & white"],[56,"Veenkolonien Vikings","Netherlands","Orange & white"],[56,"White Dabbers","England","White & silver"],[58,"Madhouse Maffia","England","Black & red"],[59,"Alansouthster","Scotland","Navy & red"],[60,"Throwing Robbers","Wales","Red & white"],[61,"The Antthrowing Dreamer","Belgium","Black & gold"],[62,"SV Marburg","Germany","Red & black"],[63,"Tenerife Raiders","Spain","Red & yellow"],[64,"Eintracht Hoppenheim","Germany","Blue & white"],[65,"The Newport Nukes","Wales","Blue & white"],[66,"Crabby Crawlers","England","Red & white"],[67,"Lucky Smashers","England","Orange & black"],[68,"Flying Eagles","England","Pink & black"],[69,"Bogaerde Arrows","Belgium","Blue & black"],[70,"Naaldwijk Nets","Netherlands","Orange & black"],[71,"West Sea Pleasurers","Netherlands","Navy & red"],[72,"Olympique Tricolores","France","Blue, white & red"],[73,"Greafs United","England","Pink & purple"],[74,"Busy Busters","England","Blue & white"],[75,"Lobbing Lips","England","Gold & black"],[76,"Huddersfield Hurlers","England","Sky blue & white"],[77,"Croydon Catapults","England","Green & white"],[78,"Upcar Gamers","Norway","Red & navy"],[79,"Castleford Sheikhs","England","Blue & black"],[80,"Plaffenhoffenheim","Germany","Black & yellow"],[81,"Chrischester Chuckers","Netherlands","Red & white"],[82,"Poole Pitchers","England","Black & grey"],[83,"Bowl Ton Wanderers","England","White & navy"],[84,"Canuck Canons","Canada","Red & white"],[85,"Show Hunters","England","Green & black"],[86,"Uppsa Launchers","Sweden","Red & white"],[87,"Vilnius Villains","Lithuania","Yellow, green & red"],[87,"Kielegat Kickers","Netherlands","Black & orange"],[89,"Lincoln Lovers","England","Purple & gold"],[90,"Hairy Cayotes","England","Red & white"],[91,"Grilling Gunners","Germany","Black & red"],[92,"The Stockholm Strummers","Sweden","Blue & yellow"],[93,"Castleblayney Casters","Republic of Ireland","Green & white"],[94,"Velvet Delvers","Netherlands","White & red"],[95,"Dommelen Dashers","Netherlands","Yellow & black"],[96,"Throwing Baters","England","Navy & white"],[97,"Brighton Bowlers","England","Orange & black"],[98,"Sparta Trinec","Czech Republic","Red & white"],[99,"Sevenhouse Fielders","Netherlands","Blue & white"],[100,"Rich Rifles","Scotland","Navy & white"],
-[101,"Swansea FC","Netherlands","Black & white"],[102,"VFL Gottstart","Germany","Grey & red"],[103,"Coventry Peckers","England","Navy & yellow"],[104,"Sharpshooter FC","Scotland","Black & silver"],[105,"Stepenberton FC","England","Yellow & black"],[106,"Boilesen Bowlers","Netherlands","Green & white"],[107,"Royal Real","England","Purple & gold"],[108,"Maribor Machines","Slovenia","White, blue & red"],[109,"Dedem Sailors","Netherlands","Red & white"],[110,"Tukker Tossers","Netherlands","Red & white"],[111,"Dam Warners","England","Navy & red"],[112,"Norwich Nets","England","Yellow & green"],[113,"Sparta Tricolores","Netherlands","Orange & blue"],[114,"Lish Lips","England","Red & green"],[115,"Victory Laps","Netherlands","Blue & white"],[116,"Cool Sons","England","Sky blue & navy"],[117,"Ton Coolers","Republic of Ireland","Green & white"],[118,"Cham Mountaineers","Switzerland","Red & white"],[119,"Leek and Potato FC","England","Green & yellow"]];
-var REAL=["Luke Littler", "Gian van Veen", "Luke Humphries", "Gerwyn Price", "Jonny Clayton", "Ross Smith", "James Wade", "Josh Rock", "Nathan Aspinall", "Michael van Gerwen", "Wessel Nijman", "Stephen Bunting", "Danny Noppert", "Ryan Searle", "Chris Dobey", "Gary Anderson", "Luke Woodhouse", "Krzysztof Ratajski", "Jermaine Wattimena", "Martin Schindler", "Damon Heta", "Kevin Doets", "Dirk van Duijvenbode", "Rob Cross", "Ryan Joyce", "Cameron Menzies", "Andrew Gilding", "Niels Zonneveld", "William O'Connor", "Daryl Gurney", "Dave Chisnall", "Joe Cullen", "Niko Springer", "Ricardo Pietreczko", "Mike De Decker", "Peter Wright", "Michael Smith", "Karel Sedlacek", "Justin Hood", "Callan Rydz", "Jeffrey de Graaf", "James Hurrell", "Kim Huybrechts", "Sebastian Bialecki", "Ricky Evans", "Brendan Dolan", "Madars Razma", "Raymond van Barneveld", "Gabriel Clemens", "Scott Williams", "Mensur Suljovic", "Mickey Mansell", "Keane Barry", "Connor Scutt", "Bradley Brooks", "Richard Veenstra", "Ian White", "Ritchie Edhouse", "Alan Soutar", "Rob Owen", "Dimitri Van den Bergh", "Lukas Wenig", "Cristo Reyes", "Max Hopp", "Nick Kenny", "Cam Crabtree", "Martin Lukeman", "Ryan Meikle", "Mario Vandenbogaerde", "Maik Kuivenhoven", "Wesley Plaisier", "Thibault Tricole", "Beau Greaves", "Tom Bissell", "Adam Lipscombe", "Charlie Manby", "Darryl Pilgrim", "Cor Dekker", "Tom Sykes", "Dominik Gruellich", "Christian Kist", "Tommy Morris", "Andy Boulton", "Jim Long", "Joe Hunt", "Oskar Lukasiak", "Darius Labanauskas", "Jimmy van Schie", "Thomas Lovely", "Henry Coates", "Leon Weber", "Viktor Tingstrom", "Shane McGuirk", "Marvin van Velzen", "Alexander Merkx", "Owen Bates", "Tavis Dudeney", "Adam Gawlas", "Jurjen van der Velde", "Greg Ritchie", "Jeffrey de Zwaan", "Kai Gotthard", "Adam Paxton", "David Sharp", "Stephen Burton", "Chris Landman", "Mervyn King", "Benjamin Pratnemer", "Martijn Dragt", "Dennie Olde Kaller", "Adam Warner", "Tyler Thorpe", "Jeffrey Sparidaans", "Tommy Lishman", "Sietse Lap", "Derek Coulson", "Niall Culleton", "Stefan Bellmont", null];
+[101,"Swansea FC","Netherlands","Black & white"],[102,"VFL Gottstart","Germany","Grey & red"],[103,"Coventry Peckers","England","Navy & yellow"],[104,"Sharpshooter FC","Scotland","Black & silver"],[105,"Stepenberton FC","England","Yellow & black"],[106,"Boilesen Bowlers","Netherlands","Green & white"],[107,"Royal Real","England","Purple & gold"],[108,"Maribor Machines","Slovenia","White, blue & red"],[109,"Dedem Sailors","Netherlands","Red & white"],[110,"Tukker Tossers","Netherlands","Red & white"],[111,"Dam Warners","England","Navy & red"],[112,"Norwich Nets","England","Yellow & green"],[113,"Sparta Tricolores","Netherlands","Orange & blue"],[114,"Lish Lips","England","Red & green"],[115,"Victory Laps","Netherlands","Blue & white"],[116,"Cool Sons","England","Sky blue & navy"],[117,"Ton Coolers","Republic of Ireland","Green & white"],[118,"Cham Mountaineers","Switzerland","Red & white"],[119,"Leek and Potato FC","England","Green & yellow"],
+[120, "Bocholt Arrows", "Germany", "Orange & black"],[121, "Paderborn Flighters", "Germany", "Navy & red"],[122, "Malmo Oche Rats", "Sweden", "Black & yellow"],[123, "Aalst Tungsten Boys", "Belgium", "Red & white"],[124, "Zaandam Chalkers", "Netherlands", "Lime green & black"],[125, "Gyor Barrel Boys", "Hungary", "Green & white"],[126, "Lokeren Bust Kings", "Belgium", "Sky blue & navy"],[127, "Treviso Shed Throwers", "Italy", "Black & red"],[128, "Split Flight Club", "Croatia", "Teal & white"],[129, "Gouda Dart Dodgers", "Netherlands", "White & navy"],[130, "Faro Bullseyes", "Portugal", "Yellow & black"],[131, "Kassel Wire Walkers", "Germany", "Grey & red"],[132, "Moncton Bounce Outs", "Canada", "Purple & gold"],[133, "Wuppertal Checkout Kids", "Germany", "Maroon & white"],[134, "Harderwijk Double Troubles", "Netherlands", "Blue & white"],[135, "Emmen Treble Makers", "Netherlands", "Pink & black"],[136, "Brno Stub Boys", "Czech Republic", "Orange & black"],[137, "Osijek Sunday Shooters", "Croatia", "Navy & red"],[138, "Purmerend Bed and Breakfast", "Netherlands", "Black & yellow"],[139, "Hoorn Robin Hoods", "Netherlands", "Red & white"],[140, "Hamm Shanghai Lads", "Germany", "Lime green & black"],[141, "Genk Mad House", "Belgium", "Green & white"],[142, "Mol Ton Runners", "Belgium", "Sky blue & navy"],[143, "Weert Leg Losers", "Netherlands", "Black & red"],[144, "Siegen Spray Painters", "Germany", "Teal & white"],[145, "Plzen Back Board", "Czech Republic", "White & navy"],[146, "Assen Cork Crew", "Netherlands", "Yellow & black"],[147, "Tiel Scoreboard Rovers", "Netherlands", "Grey & red"],[148, "Meppel Bag of Nuts", "Netherlands", "Purple & gold"],[149, "Tienen Tops Toppers", "Belgium", "Maroon & white"],[150, "Sneek Three in a Bed", "Netherlands", "Blue & white"],[151, "Geelong Slow Hands", "Australia", "Pink & black"],[152, "Murcia Pint Pushers", "Spain", "Orange & black"],[153, "Hasselt Oche Wanderers", "Belgium", "Navy & red"],[154, "Heerhugowaard Dartford Drifters", "Netherlands", "Black & yellow"],[155, "Oss Throwline Athletic", "Netherlands", "Red & white"],[156, "Kampen Bristle Boys", "Netherlands", "Lime green & black"],[157, "Gera Grip United", "Germany", "Green & white"],[158, "Alicante Point Pushers", "Spain", "Sky blue & navy"],[159, "Tampere Shaft Swingers", "Finland", "Black & red"],[160, "Vlissingen Flightpath FC", "Netherlands", "Teal & white"],[161, "Gdynia Steel Tip City", "Poland", "White & navy"],[162, "Lier Soft Tip Rovers", "Belgium", "Yellow & black"],[163, "Den Helder Board Bashers", "Netherlands", "Grey & red"],[164, "Roosendaal Last Leg Albion", "Netherlands", "Purple & gold"],[165, "Ninove Cricket Club", "Belgium", "Maroon & white"],[166, "Drachten Round the Clock", "Netherlands", "Blue & white"],[167, "Lingen Nine Lives", "Germany", "Pink & black"],[168, "Helmond Low Ton Town", "Netherlands", "Orange & black"],[169, "Zutphen Chalk Dust", "Netherlands", "Navy & red"],[170, "Rijeka Bull Runners", "Croatia", "Black & yellow"],[171, "Celle Double In", "Germany", "Red & white"],[172, "Rotorua Barrel Rollers", "New Zealand", "Lime green & black"],[173, "Fulda Hockey Line", "Germany", "Green & white"],[174, "Rostock Tops Off", "Germany", "Sky blue & navy"],[175, "Erfurt Middle for Diddle", "Germany", "Black & red"],[176, "Passau Big Fish", "Germany", "Teal & white"],[177, "Osaka Tungsten Town", "Japan", "White & navy"],[178, "Halifax Splitter FC", "Canada", "Yellow & black"],[179, "Ulm Feather Flight", "Germany", "Grey & red"],[180, "Trier Wire Crew", "Germany", "Purple & gold"],[181, "Bocholt Pointy End", "Germany", "Maroon & white"],[182, "Paderborn Treble Twenty", "Germany", "Blue & white"],[183, "Split Grouping FC", "Croatia", "Pink & black"],[184, "Venray Outshot Rovers", "Netherlands", "Orange & black"],[185, "Kladno Leg Up", "Czech Republic", "Navy & red"],[186, "Kassel Set Shot", "Germany", "Black & yellow"],[187, "Opole Sudden Death", "Poland", "Red & white"],[188, "Torun Bust Busters", "Poland", "Lime green & black"],[189, "Pecs Clock Boys", "Hungary", "Green & white"],[190, "Ieper Bed Hunters", "Belgium", "Sky blue & navy"],[191, "Turnhout Mug Dart FC", "Belgium", "Black & red"],[192, "Bergamo Oche Athletic", "Italy", "Teal & white"],[193, "Thun Flight Risk", "Switzerland", "White & navy"]];
+var REAL=["Luke Littler", "Gian van Veen", "Luke Humphries", "Gerwyn Price", "Jonny Clayton", "Ross Smith", "James Wade", "Josh Rock", "Nathan Aspinall", "Michael van Gerwen", "Wessel Nijman", "Stephen Bunting", "Danny Noppert", "Ryan Searle", "Chris Dobey", "Gary Anderson", "Luke Woodhouse", "Krzysztof Ratajski", "Jermaine Wattimena", "Martin Schindler", "Damon Heta", "Kevin Doets", "Dirk van Duijvenbode", "Rob Cross", "Ryan Joyce", "Cameron Menzies", "Andrew Gilding", "Niels Zonneveld", "William O'Connor", "Daryl Gurney", "Dave Chisnall", "Joe Cullen", "Niko Springer", "Ricardo Pietreczko", "Mike De Decker", "Peter Wright", "Michael Smith", "Karel Sedlacek", "Justin Hood", "Callan Rydz", "Jeffrey de Graaf", "James Hurrell", "Kim Huybrechts", "Sebastian Bialecki", "Ricky Evans", "Brendan Dolan", "Madars Razma", "Raymond van Barneveld", "Gabriel Clemens", "Scott Williams", "Mensur Suljovic", "Mickey Mansell", "Keane Barry", "Connor Scutt", "Bradley Brooks", "Richard Veenstra", "Ian White", "Ritchie Edhouse", "Alan Soutar", "Rob Owen", "Dimitri Van den Bergh", "Lukas Wenig", "Cristo Reyes", "Max Hopp", "Nick Kenny", "Cam Crabtree", "Martin Lukeman", "Ryan Meikle", "Mario Vandenbogaerde", "Maik Kuivenhoven", "Wesley Plaisier", "Thibault Tricole", "Beau Greaves", "Tom Bissell", "Adam Lipscombe", "Charlie Manby", "Darryl Pilgrim", "Cor Dekker", "Tom Sykes", "Dominik Gruellich", "Christian Kist", "Tommy Morris", "Andy Boulton", "Jim Long", "Joe Hunt", "Oskar Lukasiak", "Darius Labanauskas", "Jimmy van Schie", "Thomas Lovely", "Henry Coates", "Leon Weber", "Viktor Tingstrom", "Shane McGuirk", "Marvin van Velzen", "Alexander Merkx", "Owen Bates", "Tavis Dudeney", "Adam Gawlas", "Jurjen van der Velde", "Greg Ritchie", "Jeffrey de Zwaan", "Kai Gotthard", "Adam Paxton", "David Sharp", "Stephen Burton", "Chris Landman", "Mervyn King", "Benjamin Pratnemer", "Martijn Dragt", "Dennie Olde Kaller", "Adam Warner", "Tyler Thorpe", "Jeffrey Sparidaans", "Tommy Lishman", "Sietse Lap", "Derek Coulson", "Niall Culleton", "Stefan Bellmont", null].concat(["Marvin Kraft", "Pascal Rupprecht", "Andreas Harrysson", "Lennert Faes", "Gilbert van der Meijden", "Pal Szekely", "Jeroen Caron", "Michele Turetta", "Boris Krcmar", "Patrick Bulen", "Jose De Sousa", "Marcel Otter", "David Cameron", "Michael Unterbuchner", "Ron Meulenkamp", "Damian Mol", "Adam Sevada", "Romeo Grbavac", "Mika Donnevert", "Lorenzo te Hennepe", "Daniel Klose", "Andy Baetens", "Patrick Geeraets", "Shane de Jong", "Ricardo Ulrich", "Jiri Brejcha", "Jeffrey Keen", "Luitsen Elzinga", "Patrick Maat", "Robbie Knops", "Roger Janssen", "Mason Whitlock", "Jose Justicia", "Bjorn Quoiffy", "Damian Vetjens", "Danny Jansen", "Marc Vleghert", "Jarod Becker", "Jesus Noguera", "Teemu Harju", "Maikel Verberk", "Radek Szaganski", "Mylo Michiels", "Jamai van den Herik", "Jimmy Hendriks", "Steve Scheers", "Danny van Trijp", "Rainer Sturm", "Jarno Bottenberg", "Levy Frauenfelder", "Zvonimir Lesic", "Benjamin Reus", "Ben Robb", "Danny Lauby", "Liam Maendl-Lawrance", "Sebastian Steyer", "Luca Wolff", "Tomoya Goto", "Matt Campbell", "Jannis Barkhausen", "Finn Behrens", "Joachim Duerbeck", "Jason Riedtke", "Tomislav Rosandic", "Michael Marijs", "Martin Homola", "Frank Bruns", "Maciej Luczak", "Miroslaw Grudziecki", "Nandor Major", "Simon Teysen", "Davy Proosten", "Massimo Dante", "Marcel Walpen"]);
 function nameMode(){var st=window.__settings?window.__settings.get():null;return st&&st.names==='club'?'club':'real';}
 function playerShort(n){var w=n.replace(/[^A-Za-z ]/g,'').split(/\s+/).filter(Boolean);return (w[w.length-1]||n).slice(0,3).toUpperCase();}
 function applyNames(){
@@ -2903,13 +2917,15 @@ function applyNames(){
     if(mode==='real'&&REAL[i]){t.name=REAL[i];t.short=playerShort(REAL[i]);}else{t.name=r[1].trim();t.short=shortName(r[1]);}});
 }
 
-var LEVELS=['Premier Oche','Nine Darter League','Treble Championship','Maximum League','Double Top League','Checkout League','Bullseye League','Double League','Single League','Pub League'];
-var NL=10,PER=12,ROUNDS=22;
+var LEVELS=['Premier Oche','Nine Darter League','Treble Championship','Maximum League','Double Top League','Checkout League','Bullseye League','Double League','Single League','Pub League','Sunday League','Shed League','Q-School'];
+/* twelve leagues of twelve, with the Q-School (QL) below them: 50 players, 15 matches against random opponents, the top 8 play off for one place in the Shed League */
+var NL=12,PER=12,ROUNDS=22,QL=12,QN=50,QROUNDS=15,QTOP=8,PUB=9;
 function engineL(l){return 4.5-l*.6;}
 function rating(rank){return 95-(rank-1)*.55;}
 var MID=[],LF=[],FANS0=[];
-for(var _l=0;_l<NL;_l++){MID.push(rating(6.5+_l*PER));LF.push(Math.round(Math.pow(1.6,NL-1-_l)));FANS0.push(Math.round(300*Math.pow(1.6,NL-1-_l)));}
-var COUNTRIES=['Netherlands','England','Scotland','Wales','Northern Ireland','Republic of Ireland','Belgium','Germany','Poland','Australia','Czech Republic','Latvia','Austria','Spain','France','Canada','Lithuania','Sweden','Norway','Slovenia','Switzerland'];
+for(var _l=0;_l<=QL;_l++){MID.push(_l<NL?rating(6.5+_l*PER):rating(NL*PER+QN/2+.5));LF.push(_l<=PUB?Math.round(Math.pow(1.6,PUB-_l)):[.8,.65,.5][_l-PUB-1]);FANS0.push(_l<=PUB?Math.round(300*Math.pow(1.6,PUB-_l)):[200,150,100][_l-PUB-1]);}
+function topDist(){return Math.max(0,PUB-myLevel());}
+var COUNTRIES=['Netherlands','England','Scotland','Wales','Northern Ireland','Republic of Ireland','Belgium','Germany','Poland','Australia','Czech Republic','Latvia','Austria','Spain','France','Canada','Lithuania','Sweden','Norway','Slovenia','Switzerland','Hungary','Italy','Croatia','Portugal','Finland','Japan','New Zealand'];
 var SWATCH=[['White','#f1ece1'],['Black','#1d1b1a'],['Red','#d8402f'],['Maroon','#7a1f2b'],['Orange','#f07f1d'],['Yellow','#f2c623'],['Lime','#9be03c'],['Green','#2e8b57'],['Teal','#1f9e9a'],['Sky','#8cc6ef'],['Blue','#2f6fd0'],['Navy','#1f2f5c'],['Purple','#6b3fa0'],['Pink','#f26aa8']];
 var CWORDS=[['neon green','#9be03c'],['lime green','#9be03c'],['light blue','#8cc6ef'],['ice blue','#a9d8f2'],['sky blue','#8cc6ef'],['black','#1d1b1a'],['white','#f1ece1'],['red','#d8402f'],['navy','#1f2f5c'],['blue','#2f6fd0'],['green','#2e8b57'],['orange','#f07f1d'],['yellow','#f2c623'],['gold','#c9a227'],['purple','#6b3fa0'],['pink','#f26aa8'],['grey','#8d9399'],['silver','#b7bcc2'],['maroon','#7a1f2b'],['teal','#1f9e9a'],['brown','#7a4a2a'],['multicolour','#c43ad6']];
 var ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -2992,6 +3008,13 @@ function flag(c){
     case 'Norway':b=nordic('#ba0c2f','#fff','#00205b');break;
     case 'Switzerland':b='<rect width="30" height="20" fill="#d52b1e"/><rect x="13" y="4" width="4" height="12" fill="#fff"/><rect x="9" y="8" width="12" height="4" fill="#fff"/>';break;
     case 'Canada':b='<rect width="30" height="20" fill="#fff"/><rect width="7.5" height="20" fill="#d80621"/><rect x="22.5" width="7.5" height="20" fill="#d80621"/><path d="M15 4l1.4 3 2.6-1-1 4 2-1-1 3h-3v3h-2v-3h-3l-1-3 2 1-1-4 2.6 1z" fill="#d80621"/>';break;
+    case 'Hungary':b=stripes(['#ce2939','#fff','#477050']);break;
+    case 'Italy':b=stripes(['#009246','#fff','#ce2b37'],true);break;
+    case 'Croatia':b=stripes(['#ff0000','#fff','#171796'])+'<rect x="12" y="5" width="6" height="8" fill="#fff" stroke="#ff0000" stroke-width=".8"/><rect x="12" y="5" width="2" height="2" fill="#ff0000"/><rect x="16" y="5" width="2" height="2" fill="#ff0000"/><rect x="14" y="7" width="2" height="2" fill="#ff0000"/><rect x="12" y="9" width="2" height="2" fill="#ff0000"/><rect x="16" y="9" width="2" height="2" fill="#ff0000"/><rect x="14" y="11" width="2" height="2" fill="#ff0000"/>';break;
+    case 'Portugal':b='<rect width="30" height="20" fill="#da291c"/><rect width="12" height="20" fill="#046a38"/><circle cx="12" cy="10" r="3.4" fill="#ffe900"/>';break;
+    case 'Finland':b=nordic('#fff','#002f6c');break;
+    case 'Japan':b='<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="5.5" fill="#bc002d"/>';break;
+    case 'New Zealand':b='<rect width="30" height="20" fill="#00247d"/><path d="M0 0L13 9M13 0L0 9" stroke="#fff" stroke-width="1.6"/><rect x="5.5" width="2" height="9" fill="#fff"/><rect y="3.5" width="13" height="2" fill="#fff"/><rect x="6" width="1" height="9" fill="#cc142b"/><rect y="4" width="13" height="1" fill="#cc142b"/><circle cx="23" cy="5" r="1.1" fill="#cc142b" stroke="#fff" stroke-width=".4"/><circle cx="20" cy="10" r="1.1" fill="#cc142b" stroke="#fff" stroke-width=".4"/><circle cx="25.5" cy="9.5" r="1.1" fill="#cc142b" stroke="#fff" stroke-width=".4"/><circle cx="23" cy="16" r="1.2" fill="#cc142b" stroke="#fff" stroke-width=".4"/>';break;
     case 'Australia':b='<rect width="30" height="20" fill="#00008b"/><rect width="13" height="9" fill="#00008b"/><path d="M0 0L13 9M13 0L0 9" stroke="#fff" stroke-width="1.6"/><rect x="5.5" width="2" height="9" fill="#fff"/><rect y="3.5" width="13" height="2" fill="#fff"/><rect x="6" width="1" height="9" fill="#e4002b"/><rect y="4" width="13" height="1" fill="#e4002b"/><circle cx="7" cy="15" r="1.6" fill="#fff"/><circle cx="23" cy="5" r="1" fill="#fff"/><circle cx="20" cy="10" r="1" fill="#fff"/><circle cx="25" cy="11" r="1" fill="#fff"/><circle cx="23" cy="16" r="1" fill="#fff"/>';break;
     default:b='<rect width="30" height="20" fill="#5a5046"/>';
   }
@@ -3004,8 +3027,9 @@ function load(){try{var t=localStorage.getItem(SAVE);if(t){var c=JSON.parse(t);i
 function save(){try{localStorage.setItem(SAVE,JSON.stringify(C));}catch(e){}}
 window.__hasCareer=function(){return !!C;};
 function team(id){return id==='you'?C.you:C.teams[id];}
-function myLevel(){for(var l=0;l<NL;l++)if(C.leagues[l].indexOf('you')>=0)return l;return NL-1;}
-function levelOf(id){for(var l=0;l<NL;l++)if(C.leagues[l].indexOf(id)>=0)return l;return NL-1;}
+function myLevel(){for(var l=0;l<NL;l++)if(C.leagues[l]&&C.leagues[l].indexOf('you')>=0)return l;return QL;}
+function levelOf(id){for(var l=0;l<NL;l++)if(C.leagues[l]&&C.leagues[l].indexOf(id)>=0)return l;return QL;}
+function inQ(){return !!(C&&C.q&&C.q.ids.indexOf('you')>=0);}
 function addNews(t){C.news.unshift({s:C.season,t:t});C.news=C.news.slice(0,40);}
 
 function genFixtures(ids){
@@ -3019,7 +3043,7 @@ function genFixtures(ids){
 }
 /* ---------- cups ---------- */
 var CUP_ROUNDS_BIG=[1,4,7,10,13,16,19],CUP_ROUNDS_LC=[2,5,8,11,14,17];
-var LC_GROUPS=[[0,1,2],[3,4,5],[6,7,8,9]];
+var LC_GROUPS=[[0,1,2],[3,4,5],[6,7,8,9,10,11]];
 function lcGroupOf(l){for(var g=0;g<3;g++)if(LC_GROUPS[g].indexOf(l)>=0)return g;return 2;}
 function cupName(c){return c.kind==='big'?'The Big Cup':'League Cup ('+(LC_GROUPS[c.group][0]+1)+' to '+(LC_GROUPS[c.group][LC_GROUPS[c.group].length-1]+1)+')';}
 function roundName(c,ri){var left=c.alive.length+(c.byes?c.byes.length:0);var n=c.totalRounds-ri;return n===1?'Final':n===2?'Semi-final':n===3?'Quarter-final':'Round '+(ri+1);}
@@ -3041,7 +3065,7 @@ function finishRound(c){
   c.alive=winners.concat(c.byes||[]);c.byes=[];c.ri++;c.ties=[];
   if(c.alive.length===1){c.winner=c.alive[0];}
 }
-function myCups(){return C.cups.filter(function(c){return c.kind==='big'||c.group===lcGroupOf(myLevel());});}
+function myCups(){if(inQ())return [];return C.cups.filter(function(c){return c.kind==='big'||c.group===lcGroupOf(myLevel());});}
 function newSeason(){
   C.fixtures=C.leagues.map(genFixtures);
   C.results=C.leagues.map(function(){var a=[];for(var r=0;r<ROUNDS;r++)a.push([]);return a;});
@@ -3053,23 +3077,99 @@ function newSeason(){
     if(CUP_ROUNDS_BIG.indexOf(r)>=0)cal.push({type:'cup',cup:0});
     if(CUP_ROUNDS_LC.indexOf(r)>=0)cal.push({type:'cup',cup:'lc'});
   }
-  C.calendar=cal;C.ev=0;C.round=0;C.seasonEnd=null;C.obj=null;
+  qNewSeason();
+  if(inQ()){C.pcal=cal;C.pev=0;C.calendar=qCalendar();}else{C.pcal=null;C.pev=0;C.calendar=cal;}
+  C.ev=0;C.round=0;C.seasonEnd=null;C.obj=null;
+}
+/* ---------- the Q-School ---------- */
+function qCalendar(){var a=[];for(var r=0;r<QROUNDS;r++)a.push({type:'q',r:r});for(var i=0;i<3;i++)a.push({type:'qpo',ri:i});return a;}
+/* 15 rounds, every round a random draw, never the same opponent twice */
+function qFixtures(ids){
+  var rounds=[],met={};ids.forEach(function(id){met[id]={};});
+  for(var r=0;r<QROUNDS;r++){
+    for(var tries=0;tries<400;tries++){
+      var pool=shuffle(ids.slice()),pairs=[],ok=true;
+      while(pool.length){var a=pool.shift(),j=-1;for(var k=0;k<pool.length;k++)if(!met[a][pool[k]]){j=k;break;}
+        if(j<0){ok=false;break;}var b=pool.splice(j,1)[0];pairs.push(Math.random()<.5?[a,b]:[b,a]);}
+      if(ok){pairs.forEach(function(p){met[p[0]][p[1]]=met[p[1]][p[0]]=1;});rounds.push(pairs);break;}
+    }
+  }
+  return rounds;
+}
+function qNewSeason(){if(!C.q)return;var q=C.q;q.fixtures=qFixtures(q.ids);q.results=q.fixtures.map(function(){return [];});q.done=0;q.po=null;}
+function qSimRound(r){var q=C.q;if(!q.fixtures[r])return;q.fixtures[r].forEach(function(p,i){if(q.results[r][i]||p[0]==='you'||p[1]==='you')return;q.results[r][i]=simScore(team(p[0]).rating,team(p[1]).rating);});q.done=Math.max(q.done,r+1);}
+function qSimUpTo(n){for(var r=0;r<Math.min(n,QROUNDS);r++)qSimRound(r);}
+function koWinner(a,b){var r=koSim(a,b);return {winner:r.draw?(Math.random()<1/(1+Math.exp(-(team(a).rating-team(b).rating)/15))?a:b):r.winner,score:r.score,pens:!!r.draw};}
+function qMakePo(){var tb=table(QL).slice(0,QTOP).map(function(r){return r.id;});
+  C.q.po={seeds:tb,rounds:[[[0,7],[3,4],[1,6],[2,5]].map(function(p){return {a:tb[p[0]],b:tb[p[1]],winner:null,res:null};})],ri:0,winner:null};}
+function qSimPoRound(){var po=C.q.po;po.rounds[po.ri].forEach(function(t){if(t.winner||t.a==='you'||t.b==='you')return;var r=koWinner(t.a,t.b);t.winner=r.winner;t.res=r.score;t.pens=r.pens;});}
+function qPoNext(){var po=C.q.po,cur=po.rounds[po.ri];if(!cur.every(function(t){return t.winner;}))return;
+  var w=cur.map(function(t){return t.winner;});if(w.length===1){po.winner=w[0];addNews(team(w[0]).name+' win the Q-School play-offs and go up to the '+LEVELS[NL-1]+'.');return;}
+  var nx=[];for(var i=0;i<w.length;i+=2)nx.push({a:w[i],b:w[i+1],winner:null,res:null});po.rounds.push(nx);po.ri++;}
+function myQTie(){var po=C.q&&C.q.po;if(!po||po.winner)return null;var cur=po.rounds[po.ri];for(var i=0;i<cur.length;i++){var t=cur[i];if((t.a==='you'||t.b==='you')&&!t.winner)return t;}return null;}
+function qFinishAll(){
+  if(!C.q)return;qSimUpTo(QROUNDS);if(!C.q.po)qMakePo();
+  var guard=0;while(!C.q.po.winner&&guard++<5){qSimPoRound();if(myQTie())return;qPoNext();}
+}
+function qPoRoundName(ri){return ['Quarter-final','Semi-final','Final'][ri]||'Play-off';}
+/* the rest of the pyramid keeps playing while you are in the Q-School */
+function simPyramidUntil(rr){
+  if(!C.pcal)return;
+  while(C.pev<C.pcal.length){var ev=C.pcal[C.pev];
+    if(ev.type==='league'){if(ev.r>rr)return;simLeagueRound(ev.r);}
+    else if(ev.type==='cup'){prepareCupEvent(ev);closeCupEvent(ev);}
+    C.pev++;}
+}
+function myQFixture(){var fx=C.q.fixtures[C.round];for(var i=0;i<fx.length;i++)if(fx[i][0]==='you'||fx[i][1]==='you')return {l:QL,i:i,home:fx[i][0]==='you',opp:fx[i][0]==='you'?fx[i][1]:fx[i][0]};return null;}
+function advanceQ(){
+  while(C.ev<C.calendar.length){
+    var ev=C.calendar[C.ev];
+    if(ev.type==='q'){C.round=ev.r;return;}
+    if(ev.type==='qpo'){
+      qSimUpTo(QROUNDS);if(!C.q.po)qMakePo();
+      if(C.q.po.winner){C.ev++;continue;}
+      qSimPoRound();if(myQTie())return;
+      qPoNext();C.ev++;continue;
+    }
+    C.ev++;
+  }
+  qFinishAll();simPyramidUntil(ROUNDS);if(!C.seasonEnd)seasonEnd();
+}
+/* old saves had ten leagues: add the Sunday League, the Shed League and the Q-School */
+function migrateLevels(){
+  var fresh=[];
+  RAW.forEach(function(r,i){var id='t'+i;if(C.teams[id])return;C.teams[id]={id:id,rank:r[0],name:r[1],country:r[2],colours:parseColours(r[3]),rating:rating(r[0]),short:shortName(r[1])};fresh.push(id);});
+  while(C.leagues.length<NL)C.leagues.push(fresh.splice(0,PER));
+  C.q={ids:fresh.slice(0,QN)};
+  if(C.fixtures){
+    var played=C.seasonEnd?ROUNDS:C.round;
+    for(var l=C.fixtures.length;l<NL;l++){C.fixtures.push(genFixtures(C.leagues[l]));var a=[];for(var r=0;r<ROUNDS;r++)a.push([]);C.results.push(a);
+      for(r=0;r<played;r++)C.fixtures[l][r].forEach(function(p,i){C.results[l][r][i]=simScore(team(p[0]).rating,team(p[1]).rating);});}
+  }
+  qNewSeason();qSimUpTo(Math.floor((C.seasonEnd?ROUNDS:C.round)*QROUNDS/ROUNDS));
+  if(C.seasonEnd)seExtend(C.seasonEnd);
+  applyNames();
 }
 function newCareer(club,level){
   var teams={},order=[];
   RAW.forEach(function(r,i){var id='t'+i;teams[id]={id:id,rank:r[0],name:r[1],country:r[2],colours:parseColours(r[3]),rating:rating(r[0]),short:shortName(r[1])};order.push(id);});
-  order.splice((level-1)*PER+PER-1,0,'you');
+  order.splice(level>NL?NL*PER+QN-1:(level-1)*PER+PER-1,0,'you');
   var leagues=[];for(var l=0;l<NL;l++)leagues.push(order.slice(l*PER,l*PER+PER));
+  var qids=order.slice(NL*PER,NL*PER+QN);
   C={v:2,season:1,you:{id:'you',name:club.name,short:club.short,country:club.country,colours:[club.primary,club.secondary]},teams:teams,leagues:leagues,
     money:3000*LF[level-1],fans:FANS0[level-1],xp:0,streak:0,unbeaten:0,ach:{},startLevel:level,history:[],news:[],trophies:[],
-    totals:{played:0,won:0,drawn:0,lost:0,gf:0,ga:0,max180:0,ton:0},lastReport:null};
+    totals:{played:0,won:0,drawn:0,lost:0,gf:0,ga:0,max180:0,ton:0},lastReport:null,q:{ids:qids}};
   applyNames();ensureExtras();newSeason();
   addNews('Welcome to the '+LEVELS[level-1]+'! '+C.you.name+' start their journey.');
   advanceSims();save();
 }
 function table(l){
-  var rows={};C.leagues[l].forEach(function(id){rows[id]={id:id,P:0,W:0,D:0,L:0,GF:0,GA:0,Pts:0,form:[]};});
-  for(var r=0;r<ROUNDS;r++){var fx=C.fixtures[l][r],rs=C.results[l][r];if(!rs)continue;
+  if(l===QL)return tableFrom(C.q.ids,C.q.fixtures||[],C.q.results||[]);
+  return tableFrom(C.leagues[l],C.fixtures[l],C.results[l]);
+}
+function tableFrom(ids,fixtures,results){
+  var rows={};ids.forEach(function(id){rows[id]={id:id,P:0,W:0,D:0,L:0,GF:0,GA:0,Pts:0,form:[]};});
+  for(var r=0;r<fixtures.length;r++){var fx=fixtures[r],rs=results[r];if(!rs||!fx)continue;
     fx.forEach(function(p,i){var s=rs[i];if(!s)return;var h=rows[p[0]],a=rows[p[1]];if(!h||!a)return;
       h.P++;a.P++;h.GF+=s[0];h.GA+=s[1];a.GF+=s[1];a.GA+=s[0];
       if(s[0]>s[1]){h.W++;a.L++;h.Pts+=3;h.form.push('w');a.form.push('l');}else if(s[0]<s[1]){a.W++;h.L++;a.Pts+=3;h.form.push('l');a.form.push('w');}else{h.D++;a.D++;h.Pts++;a.Pts++;h.form.push('d');a.form.push('d');}});}
@@ -3080,6 +3180,7 @@ function simLeagueRound(r){
     if(C.results[l][r][i])return;if(p[0]==='you'||p[1]==='you')return;
     C.results[l][r][i]=simScore(team(p[0]).rating,team(p[1]).rating);
   });
+  if(C.q&&!inQ())qSimUpTo(Math.floor((r+1)*QROUNDS/ROUNDS));
 }
 /* cup events: draw if needed, sim every tie except yours */
 function cupsForEvent(ev){return ev.cup===0?[C.cups[0]]:C.cups.slice(1);}
@@ -3113,6 +3214,7 @@ function closeCupEvent(ev){
 }
 /* run every calendar event that does not involve you */
 function advanceSims(){
+  if(C.pcal)return advanceQ();
   while(C.ev<C.calendar.length){
     var ev=C.calendar[C.ev];
     if(ev.type==='league'){C.round=ev.r;return;}
@@ -3130,6 +3232,8 @@ function myFixture(){var l=myLevel(),fx=C.fixtures[l][C.round];for(var i=0;i<fx.
 function nextMatch(){
   var ev=currentEvent();if(!ev)return null;
   if(ev.type==='league'){var f=myFixture();return {ev:ev,kind:'league',opp:f.opp,home:f.home,f:f,title:'Matchday '+(ev.r+1)+' of '+ROUNDS+' · '+LEVELS[f.l]};}
+  if(ev.type==='q'){var qf=myQFixture();return {ev:ev,kind:'q',opp:qf.opp,home:qf.home,f:qf,title:'Q-School · match '+(ev.r+1)+' of '+QROUNDS};}
+  if(ev.type==='qpo'){var qt=myQTie();if(!qt)return null;return {ev:ev,kind:'qpo',tie:qt,opp:qt.a==='you'?qt.b:qt.a,home:qt.a==='you',title:'Q-School play-off · '+qPoRoundName(C.q.po.ri)};}
   var ct=myCupTie(ev);if(!ct)return null;
   var home=ct.tie.replay?ct.tie.b==='you':ct.tie.a==='you';
   return {ev:ev,kind:'cup',cup:ct.cup,tie:ct.tie,opp:ct.tie.a==='you'?ct.tie.b:ct.tie.a,home:home,title:cupName(ct.cup)+' · '+roundName(ct.cup,ct.cup.ri)+(ct.tie.replay?' replay':'')};
@@ -3164,11 +3268,39 @@ function launch(m,ko,onDone){
   var l=myLevel(),opp=team(m.opp),k=matchKits(opp),home=m.home===undefined?true:m.home;
   if(!C.obj)pickObjectives();
   pending=onDone;hideCareer();
-  window.__match.start({league:engineL(l),leagueName:LEVELS[l],oppName:opp.name,oppShort:opp.short,oppStr:oppStrength(opp,l),usName:C.you.name,usShort:C.you.short,usKit:k.us,themKit:k.them,title:m.title,ko:ko,preHtml:preHtml(m),stadium:home?homeStand():awayStand(opp,l)});
+  var qs=l===QL,pre=preHtml(m)+(qs?'<div class="objs"><span class="label">Q-School rules</span><ul><li>A missed finish almost always rebounds to you: keep throwing from what you have left.</li><li>More free teammates, and more often one waiting in the box.</li></ul></div>':'');
+  window.__match.start({league:engineL(l),qschool:qs,leagueName:LEVELS[l],oppName:opp.name,oppShort:opp.short,oppStr:oppStrength(opp,l),usName:C.you.name,usShort:C.you.short,usKit:k.us,themKit:k.them,title:m.title,ko:ko,preHtml:pre,stadium:home?homeStand():awayStand(opp,l)});
 }
 window.__onCareerMatchDone=function(res){var f=pending;pending=null;showCareer();if(f)f(res);};
 function playNext(){
   var m=nextMatch();if(!m)return;
+  if(m.kind==='q'){
+    launch(m,null,function(res){
+      var f=m.f,r=m.ev.r;C.q.results[r][f.i]=f.home?[res.us,res.them]:[res.them,res.us];
+      qSimRound(r);simPyramidUntil(Math.floor((r+1)*ROUNDS/QROUNDS)-1);
+      var rep=rewards(res,f.home,team(f.opp).name,'league');
+      var pos=table(QL).findIndex(function(x){return x.id==='you';})+1;rep.pos=pos;
+      addNews((res.us>res.them?'Win':res.us<res.them?'Defeat':'Draw')+' against '+team(f.opp).name+' ('+res.us+'–'+res.them+'). You are '+ord(pos)+' of '+QN+' in the Q-School.');
+      if(r===QROUNDS-1)rep.note=pos<=QTOP?'You finish '+ord(pos)+': into the play-offs!':'You finish '+ord(pos)+'. Only the top '+QTOP+' reach the play-offs.';
+      C.ev++;finishMatch(rep);
+    });
+    return;
+  }
+  if(m.kind==='qpo'){
+    launch(m,'pen',function(res){
+      var won=res.us>res.them||res.shootout==='won',t=m.tie,ri=C.q.po.ri;
+      t.winner=won?'you':m.opp;t.res=t.a==='you'?[res.us,res.them]:[res.them,res.us];t.pens=!!res.shootout;
+      var rep=rewards(res,m.home,team(m.opp).name,'cup');rep.cup='Q-School play-offs';
+      var prize=1000*LF[QL]*(ri+1);
+      if(won){C.money+=prize;rep.prize+=prize;rep.note=ri===2?'You win the Q-School! Next season you play in the '+LEVELS[NL-1]+'.':'Through to the '+qPoRoundName(ri+1).toLowerCase()+'.';}
+      else rep.note='Out in the '+qPoRoundName(ri).toLowerCase()+'. Another go next season.';
+      addNews((won?'Through in ':'Out of ')+'the Q-School play-offs after playing '+team(m.opp).name+' ('+res.us+'–'+res.them+(res.shootout?', decided by a penalty':'')+').');
+      qSimPoRound();qPoNext();
+      if(C.q.po.winner==='you'){C.xp+=250;rep.items.push(['Q-School won',250]);rep.xp+=250;rep.levelAfter=levelFromXp(C.xp);C.trophies.push('Q-School winners '+C.season);}
+      C.ev++;finishMatch(rep);
+    });
+    return;
+  }
   if(m.kind==='league'){
     launch(m,null,function(res){
       var f=m.f,r=m.ev.r;C.results[f.l][r][f.i]=f.home?[res.us,res.them]:[res.them,res.us];
@@ -3290,6 +3422,7 @@ function ensureExtras(){
   if(!C.x01)C.x01={mode:'total',st:{},beat:{}};if(!C.dstats)C.dstats={seasons:{},log:[]};
   C.casino=C.casino||{key:'',count:0};
   C.globe=C.globe||{key:'',used:0,best:{},earned:0};
+  if(C.leagues&&C.leagues.length<NL)migrateLevels();
   if(C.sponsor===undefined)C.sponsor=null;
 }
 /* prices follow your league (your income does too) and rise a little with every purchase */
@@ -3297,7 +3430,7 @@ function lf(){return LF[myLevel()];}
 function r50(x){return Math.max(50,Math.round(x/50)*50);}
 function upgCount(){var n=0;C.stadium.stands.forEach(function(l){n+=l;});n+=Object.keys(C.fan).length;Object.keys(C.fac).forEach(function(k){n+=k==='boxes'?Math.floor(facLv(k)/5):facLv(k);});return n;}
 function inflation(){return Math.pow(1.065,upgCount());}
-function ticketFactor(){return 1+(NL-1-myLevel())*.1;}
+function ticketFactor(){return 1+(PUB-myLevel())*.1;}
 function capacity(){var t=0;C.stadium.stands.forEach(function(l){t+=STAND_LV[l][1];});return t;}
 function avgPrice(){var t=0,c=0;C.stadium.stands.forEach(function(l){t+=STAND_LV[l][1]*STAND_LV[l][2];c+=STAND_LV[l][1];});return (c?t/c:2)*ticketFactor();}
 function attendance(){return Math.min(C.fans,capacity());}
@@ -3401,11 +3534,11 @@ function placeBet(p){if(!p.stake||C.money<p.stake||betsLeft()<=0)return false;C.
 /* camels: five speeds; the steady camel throws about as well as a player in your league */
 var CAMEL_TIERS=[['Sleepy',.55,1.6],['Slow',.75,2.2],['Steady',1,3.5],['Quick',1.25,5.5],['Rocket',1.6,9]],CAMEL_END=12;
 var CAMEL_SILKS=['#EC3C85','#13ADEC','#F2C623','#3DDC84','#F07F1D'];
-function camelBase(){return .15+(NL-1-myLevel())*.04;}
+function camelBase(){return .15+topDist()*.04;}
 function camelDraw(tier){var E=camelBase()*CAMEL_TIERS[tier][1],r=Math.random(),p3=E*.13,p2=E*.12,p1=E*.75;return r<p3?3:r<p3+p2?2:r<p3+p2+p1?1:0;}
 /* blackjack darts: the bank stands higher and throws straighter in better leagues */
 function bankStand(){var l=myLevel();return l>=7?17:l>=3?18:19;}
-function bankHit(){return clamp(.35+(NL-1-myLevel())*.055,.35,.85);}
+function bankHit(){return clamp(.35+topDist()*.055,.35,.85);}
 function bankDart(total,cards){
   var need=21-total,left=Math.max(0,3-cards),aim;
   if(left>1)aim=Math.floor(need/(left+.6));else if(left===1)aim=need-3;else aim=need-1;
@@ -4195,17 +4328,19 @@ function dartTiles(o){
   return '<div class="dtiles"><div><b>'+fScore(o)+'</b><span>Scoring darts</span></div><div><b>'+fDbl(o)+'</b><span>Doubles</span></div><div><b>'+fPass(o)+'</b><span>Passing accuracy</span></div></div>';
 }
 /* ---------- the trophy room ---------- */
-var TROPHIES=[['BIG','The Big Cup','bigcup','g'],['LC0','League Cup (1 to 3)','starcup','g'],['LC1','League Cup (4 to 6)','goblet','s'],['LC2','League Cup (7 to 10)','smallcup','s'],
+var TROPHIES=[['BIG','The Big Cup','bigcup','g'],['LC0','League Cup (1 to 3)','starcup','g'],['LC1','League Cup (4 to 6)','goblet','s'],['LC2','League Cup (7 to 12)','smallcup','s'],
   ['L0','Premier Oche','plate','g'],['L1','Nine Darter League','flute','g'],['L2','Treble Championship','trident','g'],['L3','Maximum League','shield','g'],
   ['L4','Double Top League','ringcup','g'],['L5','Checkout League','jug','s'],['L6','Bullseye League','globe','s'],
-  ['L7','Double League','bowl','s'],['L8','Single League','cup','s'],['L9','Pub League','tankard','s']];
-var TROPHY_ROWS=[[0,1,2,3],[4,5,6,7],[8,9,10],[11,12,13]];
+  ['L7','Double League','bowl','s'],['L8','Single League','cup','s'],['L9','Pub League','tankard','s'],
+  ['L10','Sunday League','goblet','s'],['L11','Shed League','smallcup','s'],['Q','Q-School','plate','s']];
+var TROPHY_ROWS=[[0,1,2,3],[4,5,6,7],[8,9,10],[11,12,13],[14,15,16]];
 function trophyWins(){
   var out={};TROPHIES.forEach(function(t){out[t[0]]=[];});
   (C.trophies||[]).forEach(function(s){
     var m=String(s).match(/^(.*) (\d+)$/);if(!m)return;var name=m[1],season=+m[2],key=null;
     if(name==='The Big Cup')key='BIG';
     else if(/^League Cup \((\d+) to/.test(name)){var lo=+name.match(/\((\d+) to/)[1];key=lo<=3?'LC0':lo<=6?'LC1':'LC2';}
+    else if(name==='Q-School winners')key='Q';
     else if(/ champions$/.test(name)){var lv=LEVELS.indexOf(name.replace(/ champions$/,''));if(lv>=0)key='L'+lv;}
     if(key)out[key].push(season);
   });
@@ -5156,16 +5291,16 @@ function sponsorRoom(){
 }
 
 /* ---------- stepping down a league ---------- */
-function canStepDown(){return !!C&&!C.seasonEnd&&myLevel()<NL-1;}
+function canStepDown(){return !!C&&!C.seasonEnd&&myLevel()<QL;}
 function myLeagueRow(){var l=myLevel(),tb=table(l),i=tb.findIndex(function(x){return x.id==='you';});return {l:l,pos:i+1,P:tb[i].P};}
 function showStepHint(){if(!canStepDown()||C.sdSkip===C.season)return false;var r=myLeagueRow();return r.P>=5&&r.pos>=PER-2;}
 function stepDown(){
   if(!canStepDown())return;
-  var l=myLevel(),below=C.leagues[l+1],tb=table(l+1),up;
+  var l=myLevel(),below=l+1===QL?C.q.ids:C.leagues[l+1],tb=table(l+1),up;
   if(tb[0]&&tb[0].P>0)up=tb[0].id;
   else up=below.slice().sort(function(a,b){return team(b).rating-team(a).rating;})[0];
   C.leagues[l]=C.leagues[l].map(function(id){return id==='you'?up:id;});
-  C.leagues[l+1]=below.map(function(id){return id===up?'you':id;});
+  var nb=below.map(function(id){return id===up?'you':id;});if(l+1===QL)C.q.ids=nb;else C.leagues[l+1]=nb;
   C.sdSkip=null;C.stepDowns=(C.stepDowns||0)+1;C.lastReport=null;
   newSeason();
   addNews(C.you.name+' drop down to the '+LEVELS[l+1]+' and '+team(up).name+' take their place in the '+LEVELS[l]+'. Season '+C.season+' starts again from matchday 1.');
@@ -5174,20 +5309,27 @@ function stepDown(){
 
 /* ---------- end of season ---------- */
 function seasonEnd(){
-  var tabs=[];for(var l=0;l<NL;l++)tabs.push(table(l).map(function(r){return r.id;}));
-  var se={tabs:tabs,auto:[],ties:[]};
-  for(var b=0;b<NL-1;b++){
-    var up=tabs[b+1],dn=tabs[b];
-    se.auto.push({b:b,up:[up[0],up[1]],down:[dn[PER-2],dn[PER-1]]});
-    [[2,PER-3],[3,PER-4]].forEach(function(p){se.ties.push({b:b,lower:up[p[0]],upper:dn[p[1]],winner:null,score:null});});
-  }
-  se.ties.forEach(function(t){
-    if(t.lower==='you'||t.upper==='you')return;
-    var r=koSim(t.lower,t.upper);
-    t.winner=r.draw?(Math.random()<1/(1+Math.exp(-(team(t.lower).rating-team(t.upper).rating)/15))?t.lower:t.upper):r.winner;t.score=r.score;
-  });
-  C.seasonEnd=se;
+  var se={tabs:[],auto:[],ties:[]};seExtend(se);C.seasonEnd=se;
 }
+/* fills in what is missing, so an old season end with ten leagues can grow to twelve plus the Q-School */
+function seExtend(se){
+  var from=se.tabs.length,tabs=se.tabs;
+  for(var l=from;l<NL;l++)tabs.push(table(l).map(function(r){return r.id;}));
+  for(var b=Math.max(0,from-1);b<NL-1;b++){
+    if(se.auto.some(function(a){return a.b===b;}))continue;
+    var up=tabs[b+1],dn=tabs[b],nt=[];
+    se.auto.push({b:b,up:[up[0],up[1]],down:[dn[PER-2],dn[PER-1]]});
+    [[2,PER-3],[3,PER-4]].forEach(function(p){nt.push({b:b,lower:up[p[0]],upper:dn[p[1]],winner:null,score:null});});
+    nt.forEach(function(t){
+      se.ties.push(t);
+      if(t.lower==='you'||t.upper==='you')return;
+      var r=koSim(t.lower,t.upper);
+      t.winner=r.draw?(Math.random()<1/(1+Math.exp(-(team(t.lower).rating-team(t.upper).rating)/15))?t.lower:t.upper):r.winner;t.score=r.score;
+    });
+  }
+  if(!se.q&&C.q){qFinishAll();se.qtab=table(QL).map(function(r){return r.id;});se.q={up:C.q.po.winner,down:tabs[NL-1][PER-1]};}
+}
+function sePos(){var se=C.seasonEnd,lv=myLevel();return lv===QL?se.qtab.indexOf('you')+1:se.tabs[lv].indexOf('you')+1;}
 function myTie(){if(!C.seasonEnd)return null;return C.seasonEnd.ties.filter(function(t){return (t.lower==='you'||t.upper==='you')&&!t.winner;})[0]||null;}
 function playPlayoff(){
   var t=myTie();if(!t)return;var opp=t.lower==='you'?t.upper:t.lower;
@@ -5200,18 +5342,22 @@ function playPlayoff(){
   });
 }
 function finishSeason(){
-  var se=C.seasonEnd,lv=myLevel(),pos=se.tabs[lv].indexOf('you')+1,moves={},before=levelFromXp(C.xp);
+  var se=C.seasonEnd,lv=myLevel(),pos=sePos(),moves={},before=levelFromXp(C.xp);
   se.auto.forEach(function(a){a.up.forEach(function(id){moves[id]=a.b;});a.down.forEach(function(id){moves[id]=a.b+1;});});
   se.ties.forEach(function(t){if(t.winner===t.lower){moves[t.lower]=t.b;moves[t.upper]=t.b+1;}});
-  var nl=[];for(var l=0;l<NL;l++)nl.push([]);
-  se.tabs.forEach(function(ids,l){ids.forEach(function(id){nl[moves[id]!==undefined?moves[id]:l].push(id);});});
-  C.leagues=nl;
+  if(se.q&&se.q.up){moves[se.q.up]=NL-1;moves[se.q.down]=QL;}
+  var nl=[],nq=[];for(var l=0;l<NL;l++)nl.push([]);
+  function put(id,l){var to=moves[id]!==undefined?moves[id]:l;if(to===QL)nq.push(id);else nl[to].push(id);}
+  se.tabs.forEach(function(ids,l){ids.forEach(function(id){put(id,l);});});
+  (se.qtab||[]).forEach(function(id){put(id,QL);});
+  C.leagues=nl;if(C.q)C.q.ids=nq;
   Object.keys(C.teams).forEach(function(id){
-    var t=C.teams[id],l=levelOf(id);t.rating+=(MID[l]-t.rating)*.15+rnd(-2.5,2.5);t.rating=clamp(t.rating,25,98);
+    var t=C.teams[id],l=levelOf(id);t.rating+=(MID[l]-t.rating)*.15+rnd(-2.5,2.5);t.rating=clamp(t.rating,-20,98);
   });
-  var nlv=myLevel(),bonus=(PER+1-pos)*400*LF[lv];
+  var nlv=myLevel(),bonus=lv===QL?Math.max(0,QTOP+1-pos)*300*LF[lv]:(PER+1-pos)*400*LF[lv];
   C.money+=bonus;
-  if(pos===1){C.xp+=400;unlock('title');C.trophies.push(LEVELS[lv]+' champions '+C.season);addNews(C.you.name+' are champions of the '+LEVELS[lv]+'!');}
+  if(pos===1&&lv===QL)addNews(C.you.name+' top the Q-School table.');
+  else if(pos===1){C.xp+=400;unlock('title');C.trophies.push(LEVELS[lv]+' champions '+C.season);addNews(C.you.name+' are champions of the '+LEVELS[lv]+'!');}
   if(nlv<lv){C.xp+=250;unlock('promo');addNews('Promotion! Next season you play in the '+LEVELS[nlv]+'.');}
   else if(nlv>lv)addNews('Relegated to the '+LEVELS[nlv]+'. Time to bounce back.');
   else addNews('Next season you stay in the '+LEVELS[nlv]+'.');
@@ -5248,10 +5394,10 @@ function newTrial(){
   var nums=shuffle(ORDER.slice()).slice(0,3),fins=[24,32,40,50,56,60,64,72,81];
   ui.trial={step:0,targets:nums,marks:[[],[],[]],finTarget:fins[Math.floor(Math.random()*fins.length)],finish:null,typed:'',err:''};
 }
-var TRIAL_CUTS=[44,38,33,28,23,19,15,11,7];
+var TRIAL_CUTS=[44,38,33,28,23,19,15,11,7,4,2];
 function trialScore(t){
   var marks=t.marks.reduce(function(a,ds){return a+ds.reduce(function(b,m){return b+m;},0);},0);
-  var fin=t.finish===1?12:t.finish===2?10:t.finish===3?7:0,sc=(+t.typed||0)/8,total=marks+fin+sc,lvl=NL;
+  var fin=t.finish===1?12:t.finish===2?10:t.finish===3?7:0,sc=(+t.typed||0)/8,total=marks+fin+sc,lvl=NL;if(total<1)lvl=QL+1;
   for(var i=0;i<TRIAL_CUTS.length;i++)if(total>=TRIAL_CUTS[i]){lvl=i+1;break;}
   return {marks:marks,fin:fin,sc:Math.round(sc*10)/10,total:Math.round(total*10)/10,level:lvl};
 }
@@ -5301,7 +5447,7 @@ function renderSetup(){
   var s=ui.setup;
   var sw=function(which){return SWATCH.map(function(c){return '<button type="button" class="sw" data-sw="'+which+'" data-hex="'+c[1]+'" aria-label="'+c[0]+'" aria-pressed="'+(s[which]===c[1])+'" style="background:'+c[1]+'"></button>';}).join('');};
   return '<div class="cpad"><span class="label">New career</span><h1 class="ctitle">Found your <em>club</em></h1>'
-   +'<p class="cmuted">Your club joins a pyramid of ten leagues. A short trial decides where you start.</p>'
+   +'<p class="cmuted">Your club joins a pyramid of twelve leagues with the Q-School below. A short trial decides where you start.</p>'
    +'<label class="flabel" for="cname">Club name</label><input id="cname" class="finput" maxlength="28" placeholder="For example Haagse Hurlers" value="'+esc(s.name)+'">'
    +'<div class="row2"><div><label class="flabel" for="cshort">Short name</label><input id="cshort" class="finput short" maxlength="3" value="'+esc(s.short)+'"></div>'
    +'<div><label class="flabel" for="ccountry">Country</label><select id="ccountry" class="finput">'+COUNTRIES.map(function(c){return '<option'+(c===s.country?' selected':'')+'>'+c+'</option>';}).join('')+'</select></div></div>'
@@ -5309,7 +5455,7 @@ function renderSetup(){
    +'<button type="button" class="btn primary wide" data-c="totrial"'+(s.name.trim()?'':' disabled')+'>Continue</button>'
    +'<button type="button" class="btn ghost wide" data-c="quick">Just play a quick match</button><button type="button" class="btn ghost wide" data-c="menu">Main menu</button></div>'+'<div class="cpad">'+backupHtml()+renderSettings()+'</div>';
 }
-var AVG_LEVEL={30:10,35:9,40:8,45:7,50:6,55:5,60:5,65:4,70:4,75:3,80:3,85:2,90:2,95:1,100:1};
+var AVG_LEVEL={25:13,30:12,35:10,40:8,45:7,50:6,55:5,60:5,65:4,70:4,75:3,80:3,85:2,90:2,95:1,100:1};
 function renderChoose(){
   return '<div class="cpad"><span class="label">'+esc(ui.setup.name)+'</span><h1 class="ctitle">Where do you <em>start</em>?</h1>'
    +'<p class="cmuted">Pick how to decide your starting league. Both lead to the same career.</p>'
@@ -5317,11 +5463,12 @@ function renderChoose(){
    +'<button type="button" class="choice" data-c="doavg"><b>Use my 501 average</b><span>Tell us your three dart average in a normal game of 501 and start right away.</span></button>'
    +'<button type="button" class="btn ghost wide" data-c="backsetup">Back</button></div>';
 }
+function lvLabel(lv){return lv>NL?'Below the twelve leagues: 50 players, 15 matches, the top 8 play off for promotion':'Level '+lv+' of '+NL;}
 function renderAvg(){
   var a=ui.avg,h='<div class="cpad"><span class="label">Your 501 average</span><h1 class="ctitle">What do you <em>average</em>?</h1><p class="cmuted">Your three dart average in a normal game of 501. A rough guess is fine.</p><div class="avggrid">';
-  Object.keys(AVG_LEVEL).forEach(function(k){var n=+k;h+='<button type="button" class="btn" data-avg="'+n+'" aria-pressed="'+(a.sel===n)+'">'+(n===30?'30 or less':n===100?'100 or more':n)+'</button>';});
+  Object.keys(AVG_LEVEL).forEach(function(k){var n=+k;h+='<button type="button" class="btn" data-avg="'+n+'" aria-pressed="'+(a.sel===n)+'">'+(n===25?'25 or less':n===100?'100 or more':n)+'</button>';});
   h+='</div>';
-  if(a.sel){var lv=AVG_LEVEL[a.sel];h+='<div class="ccard"><span class="label">Level '+lv+' of 10</span><h2>You start in the '+LEVELS[lv-1]+'</h2><p class="cmuted">Every team from there down moves one place to make room for '+esc(ui.setup.name)+'.</p></div><button type="button" class="btn primary wide" data-c="startavg">Start the career</button>';}
+  if(a.sel){var lv=AVG_LEVEL[a.sel];h+='<div class="ccard"><span class="label">'+lvLabel(lv)+'</span><h2>You start in the '+LEVELS[lv-1]+'</h2><p class="cmuted">Every team from there down moves one place to make room for '+esc(ui.setup.name)+'.</p></div><button type="button" class="btn primary wide" data-c="startavg">Start the career</button>';}
   return h+'<button type="button" class="btn ghost wide" data-c="backchoose">Back</button></div>';
 }
 function renderTrial(){
@@ -5347,7 +5494,7 @@ function renderTrial(){
     var r=trialScore(t);
     h+='<h1 class="ctitle">You start in the <em>'+LEVELS[r.level-1]+'</em></h1>'
      +'<dl class="stats"><dt>Passing marks</dt><dd>'+r.marks+' of 27</dd><dt>Finishing</dt><dd>'+r.fin+' of 12</dd><dt>Scoring</dt><dd>'+r.sc+' of 22.5</dd><dt>Trial score</dt><dd>'+r.total+'</dd></dl>'
-     +'<p class="cmuted">Level '+r.level+' of 10. Every team from there down moves one place to make room for '+esc(ui.setup.name)+'.</p>'
+     +'<p class="cmuted">'+lvLabel(r.level)+'. Every team from there down moves one place to make room for '+esc(ui.setup.name)+'.</p>'
      +'<button type="button" class="btn primary wide" data-c="startcareer">Start the career</button><button type="button" class="btn ghost wide" data-c="retrial">Redo the trial</button>';
   }
   return h+'</div>';
@@ -5355,9 +5502,9 @@ function renderTrial(){
 function renderHome(){
   var h=legendBar()+sponsorHome();
   if(C.seasonEnd){
-    var se=C.seasonEnd,lv=myLevel(),pos=se.tabs[lv].indexOf('you')+1,t=myTie();
-    var fate=pos<=2&&lv>0?'promoted automatically':pos>=PER-1&&lv<NL-1?'relegated':'';
-    h+='<section class="ccard"><span class="label">Season '+C.season+' is over</span><h2>You finished '+ord(pos)+' in the '+LEVELS[lv]+'</h2>';
+    var se=C.seasonEnd,lv=myLevel(),pos=sePos(),t=myTie();
+    var fate=lv===QL?(se.q&&se.q.up==='you'?'promoted to the '+LEVELS[NL-1]:''):pos<=2&&lv>0?'promoted automatically':pos>=PER-1&&lv<NL-1?'relegated':lv===NL-1&&pos===PER?'relegated to the Q-School':'';
+    h+='<section class="ccard"><span class="label">Season '+C.season+' is over</span><h2>You finished '+ord(pos)+(lv===QL?' of '+QN:'')+' in the '+LEVELS[lv]+'</h2>';
     if(fate)h+='<p>You are '+fate+'.</p>';
     if(t){var opp=t.lower==='you'?t.upper:t.lower;h+='<p>Play-off: '+(t.lower==='you'?'win and you go up to the ':'win and you stay in the ')+LEVELS[t.b]+'.</p><div class="vs">'+crest(C.you)+'<b>'+esc(C.you.name)+'</b><span>vs</span><b>'+esc(team(opp).name)+'</b>'+crest(team(opp))+'</div><button type="button" class="btn primary wide" data-c="playoff">Play the play-off</button>';}
     else{
@@ -5367,7 +5514,9 @@ function renderHome(){
     }
     h+='</section>'+renderMoves();
   }else{
-    var m=nextMatch(),opp=team(m.opp),oi=teamInfo(m.opp);
+    var m=nextMatch();if(!m){advanceSims();save();m=nextMatch();}
+    if(!m)return h+'<section class="ccard"><p class="cmuted">Working out the rest of the season…</p></section>';
+    var opp=team(m.opp),oi=teamInfo(m.opp);
     if(showStepHint()){var sr=myLeagueRow();
       h+='<section class="ccard hint"><span class="label">A tough start</span><h2>You are '+ord(sr.pos)+' after '+sr.P+' games</h2>'
        +'<p class="cmuted">If this league is too strong for now, you can drop down to the '+LEVELS[sr.l+1]+'. The season then starts again from matchday 1, and the cups restart too. You keep your money, fans and XP. Going back up has to be earned on the pitch.</p>'
@@ -5377,7 +5526,8 @@ function renderHome(){
      +'<p class="cmuted">'+flag(opp.country)+' '+esc(opp.country)+' · '+ord(oi.pos)+' in the '+LEVELS[oi.l]+' · form '+formHtml(oi.form)+'</p>'
      +'<button type="button" class="btn primary wide" data-c="play">Go to the match</button></section>';
     var l=myLevel(),tb=table(l),pos=tb.findIndex(function(x){return x.id==='you';});
-    h+='<section class="ccard"><span class="label">'+LEVELS[l]+'</span>'+miniTable(tb,pos,l)+'<button type="button" class="btn ghost wide" data-tab="table">Full table</button></section>';
+    if(l===QL&&C.q.po)h+=qBracketCard();
+    h+='<section class="ccard"><span class="label">'+LEVELS[l]+(l===QL?' · top '+QTOP+' play off':'')+'</span>'+miniTable(tb,pos,l)+'<button type="button" class="btn ghost wide" data-tab="table">Full table</button></section>';
   }
   h+='<section class="ccard"><span class="label">News</span><ul class="news">'+C.news.slice(0,6).map(function(n){return '<li>'+esc(n.t)+'</li>';}).join('')+'</ul></section>';
   return h;
@@ -5391,23 +5541,42 @@ function renderMoves(){
     });
     h+='</li>';
   });
+  if(se.q&&lv>=NL-1){
+    h+='<li><b>'+LEVELS[NL-1]+' ↔ Q-School</b><br>Up: '+(se.q.up?esc(team(se.q.up).name)+' (play-off winner)':'–')+'<br>Down: '+esc(team(se.q.down).name)+'</li>';
+  }
   return h+'</ul></section>';
 }
-function rowClass(i,l){if(l>0&&i<2)return 'up';if(l>0&&i<4)return 'po';if(l<NL-1&&i>=PER-2)return 'down';if(l<NL-1&&i>=PER-4)return 'pod';return '';}
+function rowClass(i,l){if(l===QL)return i<QTOP?'po':'';if(l>0&&i<2)return 'up';if(l>0&&i<4)return 'po';if(l<NL-1&&i>=PER-2)return 'down';if(l===NL-1&&i===PER-1)return 'down';if(l<NL-1&&i>=PER-4)return 'pod';return '';}
+function qTieHtml(t){
+  function nm(id){return id==='you'?'<b>'+esc(C.you.name)+'</b>':esc(team(id).name);}
+  var sc=t.res?' <span class="cmuted">'+t.res[0]+'–'+t.res[1]+(t.pens?' (pens)':'')+'</span>':'';
+  return '<li>'+nm(t.a)+' vs '+nm(t.b)+sc+(t.winner?' → '+(t.winner==='you'?'<b>you</b>':esc(team(t.winner).name)):'')+'</li>';
+}
+function qBracketCard(){
+  var po=C.q.po,h='<section class="ccard"><span class="label">Q-School play-offs · winner goes up to the '+LEVELS[NL-1]+'</span>';
+  if(po.winner)h+='<h2>'+(po.winner==='you'?'You won the Q-School!':esc(team(po.winner).name)+' won it')+'</h2>';
+  po.rounds.forEach(function(r,ri){h+='<p class="cmuted">'+qPoRoundName(ri)+'</p><ul class="news">'+r.map(qTieHtml).join('')+'</ul>';});
+  return h+'</section>';
+}
 function miniTable(tb,pos,l){
-  var from=clamp(pos-3,0,PER-7),h='<table class="ctable"><tbody>';
+  var from=clamp(pos-3,0,tb.length-7),h='<table class="ctable"><tbody>';
   tb.slice(from,from+7).forEach(function(r,j){var i=from+j,t=team(r.id);h+='<tr class="'+rowClass(i,l)+(r.id==='you'?' me':'')+'"><td>'+(i+1)+'</td><td class="tn">'+crest(t)+esc(t.name)+'</td><td>'+r.P+'</td><td>'+(r.GF-r.GA>0?'+':'')+(r.GF-r.GA)+'</td><td><b>'+r.Pts+'</b></td></tr>';});
   return h+'</tbody></table>';
 }
 function renderTable(){
   var l=ui.tableLv===null?myLevel():ui.tableLv,tb=table(l);
-  var h='<div class="seg ten">'+LEVELS.map(function(n,i){return '<button type="button" data-lv="'+i+'" aria-pressed="'+(i===l)+'">'+(i+1)+'</button>';}).join('')+'</div><h2 class="ch2">'+LEVELS[l]+'</h2>';
+  var h='<div class="seg ten">'+LEVELS.map(function(n,i){return '<button type="button" data-lv="'+i+'" aria-pressed="'+(i===l)+'">'+(i===QL?'Q':i+1)+'</button>';}).join('')+'</div><h2 class="ch2">'+LEVELS[l]+'</h2>';
+  if(l===QL){
+    h+='<p class="cmuted">'+QN+' players, '+QROUNDS+' matches each against random opponents. The top '+QTOP+' play off; the winner goes up to the '+LEVELS[NL-1]+' and the bottom team of the '+LEVELS[NL-1]+' comes down.</p>';
+    if(C.q.po)h+=qBracketCard();
+  }
   h+='<table class="ctable full"><thead><tr><th>#</th><th class="tn">Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead><tbody>';
   tb.forEach(function(r,i){var t=team(r.id);h+='<tr class="'+rowClass(i,l)+(r.id==='you'?' me':'')+'"><td>'+(i+1)+'</td><td class="tn">'+crest(t)+esc(t.name)+'</td><td>'+r.P+'</td><td>'+r.W+'</td><td>'+r.D+'</td><td>'+r.L+'</td><td>'+(r.GF-r.GA>0?'+':'')+(r.GF-r.GA)+'</td><td><b>'+r.Pts+'</b></td></tr>';});
-  h+='</tbody></table><p class="key"><i class="k up"></i>Promoted <i class="k po"></i>Play-off for promotion <i class="k pod"></i>Play-off against relegation <i class="k down"></i>Relegated</p>';
+  h+='</tbody></table>'+(l===QL?'<p class="key"><i class="k po"></i>Q-School play-offs</p>':'<p class="key"><i class="k up"></i>Promoted <i class="k po"></i>Play-off for promotion <i class="k pod"></i>Play-off against relegation <i class="k down"></i>Relegated</p>');
   return h;
 }
 function renderFixtures(){
+  if(inQ())return renderQFixtures();
   var l=myLevel(),h='<h2 class="ch2">Season '+C.season+'</h2><ul class="fx">';
   C.calendar.forEach(function(ev,ei){
     if(ev.type==='league'){
@@ -5425,8 +5594,27 @@ function renderFixtures(){
   });
   return h+'</ul>';
 }
+function renderQFixtures(){
+  var q=C.q,h='<h2 class="ch2">Season '+C.season+' · Q-School</h2><ul class="fx">';
+  C.calendar.forEach(function(ev,ei){
+    var nx=ei===C.ev&&!C.seasonEnd?' class="next"':'';
+    if(ev.type==='q'){
+      var fx=q.fixtures[ev.r];for(var i=0;i<fx.length;i++){var p=fx[i];if(p[0]!=='you'&&p[1]!=='you')continue;
+        var home=p[0]==='you',opp=team(home?p[1]:p[0]),sr=q.results[ev.r][i],res='';
+        if(sr){var us=home?sr[0]:sr[1],th=home?sr[1]:sr[0];res='<span class="res '+(us>th?'w':us<th?'l':'d')+'">'+us+'–'+th+'</span>';}
+        h+='<li'+nx+'><span class="md">'+(ev.r+1)+'</span><span class="ha">'+(home?'H':'A')+'</span><span class="fo">'+crest(opp)+esc(opp.name)+'</span>'+res+'</li>';}
+    }else{
+      var t=q.po&&q.po.rounds[ev.ri]?q.po.rounds[ev.ri].filter(function(x){return x.a==='you'||x.b==='you';})[0]:null,txt='';
+      if(t)txt=t.winner?(t.winner==='you'?'Won':'Out'):'vs '+esc(team(t.a==='you'?t.b:t.a).name);
+      else if(q.po)txt=q.po.seeds.indexOf('you')<0?'Not qualified':'';
+      h+='<li class="cupli"'+(nx?' style="font-weight:bold"':'')+'><span class="md">★</span><span class="ha">P</span><span class="fo">Play-off '+qPoRoundName(ev.ri).toLowerCase()+'</span><span class="cmuted">'+txt+'</span></li>';
+    }
+  });
+  return h+'</ul>';
+}
 function renderCups(){
   var h='';
+  if(inQ())h+='<section class="ccard"><span class="label">Cups</span><h2>No cups in the Q-School</h2><p class="cmuted">Q-School players do not play in the Big Cup or the League Cups. Win the play-offs to reach the '+LEVELS[NL-1]+' and the cups are yours to win again.</p></section>'+(C.q.po?qBracketCard():'');
   myCups().forEach(function(c){
     h+='<section class="ccard"><span class="label">'+esc(cupName(c))+'</span>';
     if(c.winner)h+='<h2>'+(c.winner==='you'?'You won it!':esc(team(c.winner).name)+' won it')+'</h2>';
@@ -5592,7 +5780,7 @@ root.addEventListener('click',function(e){
 load();
 if(window.__showMenu)window.__showMenu();else showCareer();
 window.__careerAway=function(o){return awayStand(o,0);};window.__careerPlay=function(){return ui.play;};window.__careerUi=function(){return ui;};window.__careerX01=function(k){startX01(k);render();};window.__careerStart=function(k){startCasino(k);render();};window.__careerRender=function(){render();};
-window.__career={get C(){return C;},stepDown:stepDown,showStepHint:showStepHint,playNext:playNext,nextMatch:nextMatch,advanceSims:advanceSims,simLeagueRound:simLeagueRound,table:table,myFixture:myFixture,seasonEnd:seasonEnd,finishSeason:finishSeason,closeCupEvent:closeCupEvent,myCupTie:myCupTie,cupsForEvent:cupsForEvent};
+window.__career={get C(){return C;},newCareer:newCareer,inQ:inQ,levels:LEVELS,stepDown:stepDown,showStepHint:showStepHint,playNext:playNext,nextMatch:nextMatch,advanceSims:advanceSims,simLeagueRound:simLeagueRound,table:table,myFixture:myFixture,seasonEnd:seasonEnd,finishSeason:finishSeason,closeCupEvent:closeCupEvent,myCupTie:myCupTie,cupsForEvent:cupsForEvent};
 })();
 </script>
 <script>
