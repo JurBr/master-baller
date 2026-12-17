@@ -471,7 +471,7 @@ header{background:#0F0D16;border-bottom:2px solid var(--line)}
 .ctabs{grid-template-columns:repeat(4,1fr)!important;gap:6px}
 .stname{font-family:var(--display);font-size:13px;color:var(--pink)}
 .stprev{width:100%;height:200px;border-radius:12px;border:3px solid var(--edge);display:block}
-.homestad{width:100%;height:150px;border-radius:12px;border:3px solid var(--edge);display:block;margin:6px 0 4px}
+.homestad{width:100%;height:210px;border-radius:12px;border:3px solid var(--edge);display:block;margin:6px 0 4px}
 .bigpos{display:block;font-family:var(--display);font-size:30px;line-height:1.1;color:var(--bluel)}
 .matchup dd small{display:block;font-weight:600;color:var(--muted);font-size:11px}
 .ctabs.four{grid-template-columns:repeat(4,1fr)!important}.ctabs.four button{font-size:14px!important}
@@ -4664,6 +4664,11 @@ var TMAP=[
 '#SSSSSSSSSSSSS#',
 '#SSSSSSSSSSSSS#',
 '#SSSSSSSSSSSSS#',
+'#SSSSSSSSSSSSS#',
+'#SSSSSSSSSSSSS#',
+'#SSSSSSSSSSSSS#',
+'#SSSSSSSSSSSSS#',
+'#SSSSSSSSSSSSS#',
 '#SSSSSSsSSSSSS#',
 '#.l=========l.#',
 '#.,.=..=..=.,.#',
@@ -4680,7 +4685,7 @@ var TMAP=[
 '#.l...GgG...l.#',
 '#..,..GGG..,..#',
 '###############'];
-var TCOLS=15,TROWS=TMAP.length;
+var TCOLS=15,TROWS=TMAP.length,TSHIFT=5;/* the stadium area grew by five rows for the isometric ground (Jur, 17 Dec): the spots below are drawn and hit five rows lower */
 var DOORS={s:'stadium',t:'training',b:'backstage',o:'sponsor',r:'trophy',g:'globe'},DOORPOS={},BLD_OF={S:'s',T:'t',B:'b',O:'o',R:'r',G:'g'};
 TMAP.forEach(function(row,y){for(var x=0;x<row.length;x++)if(DOORS[row[x]])DOORPOS[row[x]]={x:x,y:y};});
 var BLD_NAMES={stadium:'Stadium',training:'Training ground',backstage:'The Back Stage',sponsor:'Sponsor office',trophy:'Club Museum',globe:'Around the Globe'};
@@ -4695,7 +4700,8 @@ function townLoop(ts){
 /* where each logo sits, in tiles: circles [x,y,r] or boxes [x0,y0,x1,y1] */
 var LOGO_HIT={training:[[3.5,9.75,1.15]],backstage:[[11.5,9.95,1.42],[9.0,9.9,10.4,11.25]],trophy:[[1.85,12.72,5.15,14.92]],sponsor:[[11,13.95,1.25]],globe:[[7.5,18.42,1.45],[8.75,18.15,10.7,18.95]]};
 function bldAt(gx,gy){
-  for(var k in LOGO_HIT){if(LOGO_HIT[k].some(function(h){return h.length===3?Math.pow(gx-h[0],2)+Math.pow(gy-h[1],2)<=h[2]*h[2]:gx>=h[0]&&gx<=h[2]&&gy>=h[1]&&gy<=h[3];}))return k;}
+  var sy=gy-TSHIFT;
+  for(var k in LOGO_HIT){if(LOGO_HIT[k].some(function(h){var gy=sy;return h.length===3?Math.pow(gx-h[0],2)+Math.pow(gy-h[1],2)<=h[2]*h[2]:gx>=h[0]&&gx<=h[2]&&gy>=h[1]&&gy<=h[3];}))return k;}
   var c=tAt(Math.floor(gx),Math.floor(gy));if(c==='S'||c==='s')return 'stadium';
   gx=Math.floor(gx);gy=Math.floor(gy);
   for(var b in BLD_PINS){var q=BLD_PINS[b];if(Math.abs(gx+.5-q[0])<=1&&gy>=q[1]-1.6&&gy<=q[1])return b;}
@@ -4742,37 +4748,113 @@ function drawHouse(g,x,y,w,h,T,o){
   tRect(g,o.dx-T*.34,y+h-T*.85,T*.68,T*.75,'#1D1B1A');tRect(g,o.dx-T*.26,y+h-T*.78,T*.52,T*.68,o.door);
   g.strokeStyle='#1D1B1A';g.lineWidth=2;g.strokeRect(x+T*.15,y+h*.45,w-T*.3,h*.55-T*.08);
 }
-function drawTownStadium(g,T,ts){
-  var x=T,y=T,w=13*T,h=5*T,st=C.stadium.stands,pri=C.you.colours[0],sec=C.you.colours[1];
-  function col(l){return l===0?'#4E9A4E':l===1?'#8A6238':l<=4?'#8D8A96':pri;}
-  var th=st.map(function(l){return T*(.32+l*.07);});
-  /* bowl */
-  tRect(g,x,y,w,h,'#5D5A66');g.strokeStyle='#1D1B1A';g.lineWidth=3;g.strokeRect(x+1.5,y+1.5,w-3,h-3);
-  var px=x+th[1],py=y+th[2],pw=w-th[1]-th[3],ph=h-th[2]-th[0]-T*.35;
-  tRect(g,x,y,w,th[2],col(st[2]));tRect(g,x,y+h-th[0]-T*.35,w,th[0],col(st[0]));
-  tRect(g,x,y,th[1],h-T*.35,col(st[1]));tRect(g,x+w-th[3],y,th[3],h-T*.35,col(st[3]));
-  /* seat rows */
-  g.fillStyle='rgba(0,0,0,.18)';
-  for(var i=0;i<4;i++){var l=st[i];if(l<1)continue;var n=Math.min(6,1+Math.floor(l/2));
-    for(var r=1;r<=n;r++){var f=r/(n+1);
-      if(i===2)g.fillRect(x,y+th[2]*f,w,1.5);if(i===0)g.fillRect(x,y+h-T*.35-th[0]*f,w,1.5);
-      if(i===1)g.fillRect(x+th[1]*f,y,1.5,h-T*.35);if(i===3)g.fillRect(x+w-th[3]*f,y,1.5,h-T*.35);}}
-  /* pitch */
-  tRect(g,px,py,pw,ph,'#3E9B4F');for(var s=0;s<pw;s+=T*.7)tRect(g,px+s,py,T*.35,ph,'#47A657');
-  g.strokeStyle='#F4EFF7';g.lineWidth=1.5;g.strokeRect(px+3,py+3,pw-6,ph-6);
-  g.beginPath();g.moveTo(px+pw/2,py+3);g.lineTo(px+pw/2,py+ph-3);g.stroke();g.beginPath();g.arc(px+pw/2,py+ph/2,Math.min(pw,ph)*.18,0,7);g.stroke();
-  /* roofs on bigger stands */
-  for(i=0;i<4;i++)if(st[i]>=3){g.strokeStyle='#1D1B1A';g.lineWidth=2;
-    if(i===2)g.strokeRect(x+1,y+1,w-2,th[2]-1);if(i===0)g.strokeRect(x+1,y+h-th[0]-T*.35,w-2,th[0]);
-    if(i===1)g.strokeRect(x+1,y+1,th[1]-1,h-T*.35-1);if(i===3)g.strokeRect(x+w-th[3],y+1,th[3]-1,h-T*.35-1);}
-  /* floodlights and flags */
-  if(facLv('lights')){[[x+4,y+4],[x+w-4,y+4],[x+4,y+h-T*.5],[x+w-4,y+h-T*.5]].forEach(function(q){g.fillStyle='rgba(255,250,210,.45)';g.beginPath();g.arc(q[0],q[1],T*.45,0,7);g.fill();tRect(g,q[0]-3,q[1]-3,6,6,'#FFF7D6');});}
-  if(C.fan.flags){for(i=0;i<6;i++){var fx=x+w*(.1+i*.16),wv=Math.sin(ts/250+i)*2;tRect(g,fx,y-T*.35,2,T*.45,'#1D1B1A');tRect(g,fx+2,y-T*.35+wv*.3,T*.32,T*.2,i%2?sec:pri);}}
-  /* front with gate */
-  tRect(g,x,y+h-T*.35,w,T*.35,'#3A3350');
-  var dx=x+6.5*T-T;tRect(g,7*T+T*.12,y+h-T*.95,T*.76,T*.95,'#1D1B1A');tRect(g,7*T+T*.22,y+h-T*.85,T*.56,T*.85,'#0F0D16');
-  drawSign(g,x+w/2,y+h-T*1.62,(C.stadium.name||'STADIUM').toUpperCase(),'#EC3C85','#16131F',T*1.15);
+/* ---------- the ground in isometric view, as in old manager games (Jur chose option A of the mock ups, 17 Dec) ----------
+   Main Stand along the far touchline, Home End behind the left goal, Away End behind the right goal (cut low so the pitch shows),
+   Family Stand along the near touchline (cut low). Every stand level, the floodlights, bar, shop, snacks, boxes and fan items show. */
+var ISO_PX=40,ISO_PY=26;
+function isoSpec(){
+  return {st:C.stadium.stands.slice(),lights:facLv('lights'),bar:facLv('bar'),shop:facLv('shop'),snack:facLv('snack'),boxes:facLv('boxes'),
+    pri:C.you.colours[0],sec:C.you.colours[1],fan:C.fan||{},fill:clamp(C.fans/Math.max(1,capacity()),.1,1),name:(C.stadium.name||C.you.name+' Park').toUpperCase()};
 }
+function isoDims(lv,front){var d=2.4+lv*.72,h=.7+lv*.95;if(front){d=Math.min(d,2.4+lv*.3);h=Math.min(h,.7+lv*.32);}return {d:d,h:h,tier:lv>=8&&!front?2.6:0};}
+/* the scale that fits the biggest possible ground in a box, so the ground grows inside the same frame */
+function isoFit(w,h){
+  /* measured extents of the biggest ground (colossus stands, light show, top level buildings), in projected units */
+  var xmin=-42.5,xmax=57.5,ytop=-29,ybot=38.5,sw=(xmax-xmin)*.866,sh=ybot-ytop,k=Math.min(w/sw,h/sh);
+  return {k:k,ox:-xmin*.866*k+(w-sw*k)/2,oy:-ytop*k+(h-sh*k)/2};}
+function drawIsoStadium(g,X,Y,W,H,sp,ts,big){
+  var f=isoFit(W,H),k=f.k,OX=X+f.ox,OY=Y+f.oy,PX=ISO_PX,PY=ISO_PY,t=(ts||0)/1000;
+  function P(x,y,z){return [OX+(x-y)*.866*k,OY+(x+y)*.5*k-(z||0)*k];}
+  function poly(pts,fill,stroke,lw){g.beginPath();pts.forEach(function(q,i){if(i)g.lineTo(q[0],q[1]);else g.moveTo(q[0],q[1]);});g.closePath();if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||1;g.lineJoin='round';g.stroke();}}
+  function seg(a,b,c,w){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();}
+  var E='#1D1B1A',lw=Math.max(1,k*.35);
+  function seatCol(lv,r,a,b){if(lv===0)return r%2?'#5E9A4C':'#6FA85A';if(lv===1)return r%2?'#7A5532':'#8A6238';if(lv===2)return r%2?'#77737F':'#8D8A96';if(lv<=4)return r%2?'#8D8A96':'#9C98A4';return r%2?b:a;}
+  function stand(side,lv,a,b,front){
+    var D=isoDims(lv,front),d=D.d,h=D.h,ul=side==='N'||side==='S'?PX:PY,u0=-.5,u1=ul+.5;
+    function pt(u,dd,z){if(side==='N')return P(u,-1-dd,z);if(side==='W')return P(-1-dd,u,z);if(side==='S')return P(u,PY+1+dd,z);return P(PX+1+dd,u,z);}
+    var wallA=side==='N'||side==='W'?'#4A4656':'#5D5A66';
+    if(!front)poly([pt(u0,d,0),pt(u1,d,0),pt(u1,d,h),pt(u0,d,h)],wallA,E,lw);
+    var rows=Math.max(2,Math.round(2+lv*.75));
+    for(var r=0;r<rows;r++){var p0=r/rows,p1=(r+1)/rows,z0=.35+(h-.35)*p0,z1=.35+(h-.35)*p1;
+      poly([pt(u0,d*p0,z0),pt(u1,d*p0,z0),pt(u1,d*p1,z1),pt(u0,d*p1,z1)],seatCol(lv,r,a,b),E,Math.max(.6,k*.15));
+      /* the crowd: little heads on terraces and seats, more of them with more fans */
+      if(lv>=2){var n=Math.round(ul*1.3*sp.fill);for(var c=0;c<n;c++){var hh=sHash(c+r*31,side.charCodeAt(0));if(hh>sp.fill+.15)continue;var q=pt(u0+(u1-u0)*((c+.5)/n),d*(p0+p1)/2,(z0+z1)/2+.25);g.fillStyle=sHash(c,r+7)<.5?(lv>=5?'#F4EFF7':a):'#1D1B1A';g.fillRect(q[0]-k*.18,q[1]-k*.3,Math.max(1,k*.36),Math.max(1,k*.36));}}
+    }
+    /* end walls */
+    if(!front){poly([pt(u1,0,0),pt(u1,d,0),pt(u1,d,h),pt(u1,0,.35)],'#3A3350',E,lw);}
+    poly([pt(u0,0,0),pt(u0,d,0),pt(u0,d,front?h:h),pt(u0,0,.35)],'#5D5A66',E,lw);
+    /* second tier, glass boxes in between */
+    if(D.tier){var d2=d+D.tier,h2=h+D.tier*1.25;
+      poly([pt(u0,d,h),pt(u1,d,h),pt(u1,d2,h2),pt(u0,d2,h2)],'#2A2440',E,lw);
+      for(r=0;r<3;r++){var q0=r/3,q1=(r+1)/3;poly([pt(u0,d+D.tier*q0,h+D.tier*1.25*q0),pt(u1,d+D.tier*q0,h+D.tier*1.25*q0),pt(u1,d+D.tier*q1,h+D.tier*1.25*q1),pt(u0,d+D.tier*q1,h+D.tier*1.25*q1)],r%2?a:b,E,Math.max(.6,k*.15));}
+      if(lv>=9||sp.boxes>0&&side==='N'){var gb=[pt(u0+.6,d-.05,h+.15),pt(u1-.6,d-.05,h+.15),pt(u1-.6,d-.05,h+.75),pt(u0+.6,d-.05,h+.75)];poly(gb,'#62CDF5',E,lw);}
+      h=h2;d=d2;}
+    /* roofs: covered terraces and seated stands with a roof and up */
+    if(!front&&(lv===3||lv===4||lv>=6)){var rh=h+.9+(lv>=10?.8:0),ri=d*.3;
+      if(lv>=11){/* cathedral and colossus: an arched roof */
+        var steps=10;for(var sI=0;sI<steps;sI++){var ua=u0+(u1-u0)*sI/steps,ub=u0+(u1-u0)*(sI+1)/steps,za=rh+Math.sin(Math.PI*sI/steps)*(lv>=12?3.2:2),zb=rh+Math.sin(Math.PI*(sI+1)/steps)*(lv>=12?3.2:2);
+          poly([pt(ua,ri,za),pt(ub,ri,zb),pt(ub,d+.5,zb+.4),pt(ua,d+.5,za+.4)],'#3A3350',E,Math.max(.6,k*.15));}}
+      else poly([pt(u0,ri,rh),pt(u1,ri,rh),pt(u1,d+.5,rh+.45),pt(u0,d+.5,rh+.45)],lv>=6?'#3A3350':'#4A4656',E,lw);
+      [.08,.5,.92].forEach(function(fr){var u=u0+(u1-u0)*fr;seg(pt(u,d,h),pt(u,d,rh+.4),E,Math.max(1.5,k*.4));});
+      if(side==='W'&&sp.fan.flags){for(var fI=0;fI<5;fI++){var fu=u0+(u1-u0)*(.12+fI*.19),base=pt(fu,d*.7,rh+.4),top=pt(fu,d*.7,rh+2.6),wv=Math.sin(t*4+fI)*k*.25;seg(base,top,E,Math.max(1,k*.2));
+        g.fillStyle=fI%2?b:a;g.beginPath();g.moveTo(top[0],top[1]);g.lineTo(top[0]+k*1.6,top[1]+k*.3+wv);g.lineTo(top[0],top[1]+k*.9);g.closePath();g.fill();}}
+    }
+    /* the club name banner on the front of the Home End */
+    if(side==='W'&&sp.fan.banner&&lv>=1){var b0=pt(u0+3,0,.35),b1=pt(u1-3,0,.35),b2=pt(u1-3,0,1.25),b3=pt(u0+3,0,1.25);poly([b0,b1,b2,b3],a,E,lw);}
+  }
+  /* the ground around the stadium */
+  poly([P(-9,-9),P(PX+7,-9),P(PX+7,PY+7),P(-9,PY+7)],'rgba(40,30,20,.10)');
+  stand('N',sp.st[1],sp.pri,sp.sec,false);
+  stand('W',sp.st[0],sp.sec,sp.pri,false);
+  /* floodlights: poles, towers, brighter, LED, light show */
+  var LV=sp.lights,lh=6+LV*2.6,corners=[[-5.5,-5.5],[PX+5.5,-5.5],[-5.5,PY+5.5],[PX+5.5,PY+5.5]];
+  function light(c){var b=P(c[0],c[1],0),tp=P(c[0],c[1],lh);seg(b,tp,E,Math.max(2,k*.7));seg(b,tp,'#8D8A96',Math.max(1,k*.35));
+    var w=k*(1.8+LV*.35),hh=k*1.2;g.fillStyle=E;g.fillRect(tp[0]-w/2-1,tp[1]-hh-1,w+2,hh+2);g.fillStyle=LV>=4?'#E8F6FF':'#FFF3B0';g.fillRect(tp[0]-w/2,tp[1]-hh,w,hh);
+    var gl=g.createRadialGradient(tp[0],tp[1],1,tp[0],tp[1],k*(4+LV*1.4));gl.addColorStop(0,'rgba(255,250,215,'+(.12+LV*.06)+')');gl.addColorStop(1,'rgba(255,250,215,0)');g.fillStyle=gl;g.fillRect(tp[0]-k*12,tp[1]-k*12,k*24,k*24);
+    if(LV>=5){var ang=Math.sin(t*1.3+c[0])*.5;g.save();g.globalAlpha=.22;g.fillStyle=c[0]<0?'#EC3C85':'#13ADEC';g.beginPath();g.moveTo(tp[0],tp[1]);g.lineTo(tp[0]+Math.cos(ang+1.2)*k*30,tp[1]-k*30);g.lineTo(tp[0]+Math.cos(ang+1.35)*k*30,tp[1]-k*30);g.closePath();g.fill();g.restore();}}
+  if(LV)light(corners[0]);if(LV)light(corners[1]);
+  /* pitch */
+  poly([P(-1,-1),P(PX+1,-1),P(PX+1,PY+1),P(-1,PY+1)],'#2E8B4A',E,lw);
+  for(var s2=0;s2<8;s2++)if(s2%2)poly([P(PX*s2/8,0),P(PX*(s2+1)/8,0),P(PX*(s2+1)/8,PY),P(PX*s2/8,PY)],'#33964F');
+  var WL='rgba(244,239,247,.85)',lw2=Math.max(1,k*.3);
+  poly([P(0,0),P(PX,0),P(PX,PY),P(0,PY)],null,WL,lw2);seg(P(PX/2,0),P(PX/2,PY),WL,lw2);
+  var cc=[];for(var a2=0;a2<18;a2++)cc.push(P(PX/2+4.5*Math.cos(a2/18*Math.PI*2),PY/2+4.5*Math.sin(a2/18*Math.PI*2)));poly(cc,null,WL,lw2);
+  [[0,1],[PX,-1]].forEach(function(e){poly([P(e[0],PY/2-8),P(e[0]+e[1]*7,PY/2-8),P(e[0]+e[1]*7,PY/2+8),P(e[0],PY/2+8)],null,WL,lw2);poly([P(e[0],PY/2-2.4,0),P(e[0],PY/2+2.4,0),P(e[0],PY/2+2.4,1.5),P(e[0],PY/2-2.4,1.5)],'rgba(255,255,255,.22)','#F4EFF7',lw2);});
+  stand('S',sp.st[3],sp.pri,sp.sec,true);
+  stand('E',sp.st[2],sp.sec,sp.pri,true);
+  if(LV){light(corners[2]);light(corners[3]);}
+  /* buildings around the ground: they appear and grow with their level */
+  function house(x,y,w,d,h,wall,roof,label,sign){var tp=[P(x,y,h),P(x+w,y,h),P(x+w,y+d,h),P(x,y+d,h)];
+    poly([P(x,y+d,0),P(x+w,y+d,0),P(x+w,y+d,h),P(x,y+d,h)],wall,E,lw);poly([P(x+w,y,0),P(x+w,y+d,0),P(x+w,y+d,h),P(x+w,y,h)],'#3A3350',E,lw);poly(tp,roof,E,lw);
+    if(label&&big!==false){var c=P(x+w/2,y+d,h*.55),fs=Math.max(5,Math.min(k*1.5,9));g.font=fs+'px "Press Start 2P",monospace';var tw=g.measureText(label).width+6;
+      g.fillStyle=E;g.fillRect(c[0]-tw/2-1,c[1]-fs/2-3,tw+2,fs+6);g.fillStyle=sign;g.fillRect(c[0]-tw/2,c[1]-fs/2-2,tw,fs+4);g.fillStyle='#16131F';g.textAlign='center';g.textBaseline='middle';g.fillText(label,c[0],c[1]+1);}}
+  if(sp.bar)house(PX+8,2,4+sp.bar,5,2.5+sp.bar*.6,'#8A5A3C','#EC3C85','BAR','#F2C623');
+  if(sp.shop)house(PX+8,10+Math.min(2,sp.bar),3.5+sp.shop*.8,5,2.2+sp.shop*.5,'#5D5A66','#13ADEC','SHOP','#F4EFF7');
+  if(sp.snack)house(6,PY+8,3.5+sp.snack*.8,4,1.8+sp.snack*.45,'#D9A07A','#F2C623','FOOD','#EC3C85');
+}
+function drawTownStadium(g,T,ts){
+  var x=T,y=T*.3,w=13*T,h=(TSHIFT+5)*T+T*.4;
+  drawIsoStadium(g,x,y,w,h-T*1.2,isoSpec(),ts);
+  /* the gate and the name sign above the path */
+  tRect(g,7*T+T*.12,(TSHIFT+5)*T+T*.05,T*.76,T*.95,'#1D1B1A');tRect(g,7*T+T*.22,(TSHIFT+5)*T+T*.15,T*.56,T*.85,'#0F0D16');
+  drawSign(g,7.5*T,(TSHIFT+5)*T-T*.85,(C.stadium.name||'STADIUM').toUpperCase(),'#EC3C85','#16131F',T*1.15);
+}
+/* the home screen: your ground with a little of the complex around it (Jur, 17 Dec) */
+function drawHomeComplex(cv,ts){
+  var d=window.devicePixelRatio||1,w=cv.clientWidth||340,h=cv.clientHeight||200;
+  if(cv.width!==Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  var g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.imageSmoothingEnabled=false;
+  var T=Math.max(14,Math.round(w/16));
+  for(var yy=0;yy*T<h;yy++)for(var xx=0;xx*T<w;xx++)tRect(g,xx*T,yy*T,T,T,(xx+yy)%2?'#7CC46A':'#76BE64');
+  /* path to the gate, lamps, trees on the sides */
+  tRect(g,w/2-T*.6,h-T*1.3,T*1.2,T*1.3,'#E8D58E');tRect(g,0,h-T*.75,w,T*.75,'#E8D58E');
+  for(yy=0;yy*T<h-T;yy++){drawTree(g,0,yy*T,T);drawTree(g,w-T,yy*T,T);}
+  [[T*1.6,h-T*1.2],[w-T*2.2,h-T*1.2]].forEach(function(q){tRect(g,q[0]+T*.45,q[1]+T*.25,T*.1,T*.65,'#1D1B1A');tRect(g,q[0]+T*.32,q[1]+T*.12,T*.36,T*.2,'#1D1B1A');tRect(g,q[0]+T*.36,q[1]+T*.15,T*.28,T*.12,'#FFF3B0');});
+  drawIsoStadium(g,T*1.05,T*.1,w-T*2.1,h-T*1.2,isoSpec(),ts,false);
+  drawSign(g,w/2,h-T*1.25,(C.stadium.name||C.you.name).toUpperCase(),'#EC3C85','#16131F',T*1.05);
+}
+var HOMECX={raf:0};
+function homeLoop(ts){var cv=document.getElementById('homestad');if(!cv||!cv.isConnected){HOMECX.raf=0;return;}try{drawHomeComplex(cv,ts);}catch(e){}HOMECX.raf=requestAnimationFrame(homeLoop);}
 function drawPin(g,cx,cy,T,col,kind,ts,hot){
   var b=Math.sin(ts/320+cx)*T*.08-(hot?T*.12:0),y=cy+b,r=T*.46;
   g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(cx,cy+T*.62,T*.22,T*.07,0,0,7);g.fill();
@@ -4813,12 +4895,13 @@ function drawTownGround(g,T){
 }
 function drawTownSpots(g,T,ts){
   drawTownStadium(g,T,ts);
+  g.save();g.translate(0,TSHIFT*T);
   drawGymSpot(g,T,ts,TOWN.hover==='training');
   drawBackstageSpot(g,T,ts,TOWN.hover==='backstage');
   drawTrophySpot(g,T,ts,TOWN.hover==='trophy');
   drawSponsorSpot(g,T,ts,TOWN.hover==='sponsor');
   drawGlobeSpot(g,T,ts,TOWN.hover==='globe');
-  for(var k in BLD_PINS){var q=BLD_PINS[k];drawPin(g,q[0]*T,q[1]*T,T,q[2],k,ts,TOWN.hover===k);}
+  g.restore();
 }
 /* ---------- the places on the complex are logos on little plazas, not houses (Jur, 16 Dec) ---------- */
 function drawPlaza(g,cx,cy,rx,ry){
@@ -5654,7 +5737,7 @@ function render(){
   root.classList.toggle('isfull',!!(C&&gfull));if(C&&gfull)root.scrollTop=0;
   root.innerHTML=h;
   if(window.MBAuto&&document.getElementById('mbautoplay'))try{MBAuto.paint();}catch(e){}
-  var hsd=document.getElementById('homestad');if(hsd&&window.__match&&window.__match.standPreview)try{window.__match.standPreview(hsd,homeStand());}catch(e){}
+  if(document.getElementById('homestad')&&!HOMECX.raf)HOMECX.raf=requestAnimationFrame(homeLoop);
   if(C&&ui.tab==='town'){
     if(!ui.bld)initTown();
     if(document.getElementById('gym'))initRoom('gym',drawGym,function(k){ui.sel=k;render();});
