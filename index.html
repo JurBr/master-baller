@@ -3280,7 +3280,72 @@ function flag(c){
 /* ---------- career state ---------- */
 var C=null,ui={tab:'home',tableLv:null,trial:null,setup:null,modal:null,confirmReset:false};
 function load(){try{var t=localStorage.getItem(SAVE);if(t){var c=JSON.parse(t);if(c&&c.v===2){C=c;applyNames();ensureExtras();}}}catch(e){C=null;}}
-function save(){try{localStorage.setItem(SAVE,JSON.stringify(C));}catch(e){}}
+function save(){if(C&&!CLOUD.quiet)C.localAt=Date.now();try{localStorage.setItem(SAVE,JSON.stringify(C));}catch(e){}cloudSoon();}
+/* ---------- your career in your Google account (Jur, 17 Dec): sign in once per device, then every change is saved online
+   and the newest version is picked up when you open the game. Firebase Realtime Database, careers/<uid>, readable only by you. ---------- */
+var CLOUD_CFG={apiKey:'AIzaSyCevJkdsAfW4K2Tg-JTH1Qm6oplmvSwouQ',authDomain:'master-baller.firebaseapp.com',databaseURL:'https://master-baller-default-rtdb.europe-west1.firebasedatabase.app',projectId:'master-baller',storageBucket:'master-baller.firebasestorage.app',messagingSenderId:'49066257457',appId:'1:49066257457:web:917d9ccda6883c80a67910'};
+var CLOUD_SDK='https://www.gstatic.com/firebasejs/13.4.0/';
+var CLOUD={user:null,state:'off',msg:'',quiet:false,t:null,m:null,auth:null,db:null,conflict:null,busy:false,lastAt:0};
+function cloudInit(){
+  if(CLOUD.m||location.protocol==='file:')return Promise.resolve(CLOUD.m);
+  return Promise.all([import(CLOUD_SDK+'firebase-app.js'),import(CLOUD_SDK+'firebase-auth.js'),import(CLOUD_SDK+'firebase-database.js')]).then(function(m){
+    CLOUD.m={app:m[0],auth:m[1],db:m[2]};
+    var app=CLOUD.m.app.initializeApp(CLOUD_CFG,'mbcloud');CLOUD.auth=CLOUD.m.auth.getAuth(app);CLOUD.db=CLOUD.m.db.getDatabase(app);
+    CLOUD.m.auth.getRedirectResult(CLOUD.auth).catch(function(){});
+    CLOUD.m.auth.onAuthStateChanged(CLOUD.auth,function(u){CLOUD.user=u&&!u.isAnonymous?u:null;CLOUD.state=CLOUD.user?'on':'off';try{if(CLOUD.user)localStorage.setItem('mbCloud','1');}catch(e){}if(CLOUD.user)cloudSync(false);else rerender();});
+    return CLOUD.m;
+  }).catch(function(){CLOUD.state='error';CLOUD.msg='Could not reach your account. Check your internet connection.';rerender();});
+}
+function rerender(){try{if(!root.hidden)render();}catch(e){}}
+function cloudRef(){return CLOUD.m.db.ref(CLOUD.db,'careers/'+CLOUD.user.uid);}
+function cloudSignIn(){
+  cloudInit().then(function(m){if(!m)return;var pr=new m.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
+    return m.auth.signInWithPopup(CLOUD.auth,pr).catch(function(e){if(e&&/popup/.test(e.code||''))return m.auth.signInWithRedirect(CLOUD.auth,pr);CLOUD.msg='Signing in did not work. Try again.';rerender();});});
+}
+function cloudSignOut(){try{localStorage.removeItem('mbCloud');}catch(e){}if(CLOUD.m)CLOUD.m.auth.signOut(CLOUD.auth).then(function(){CLOUD.user=null;CLOUD.state='off';CLOUD.msg='Signed out. Your career stays on this device.';rerender();});}
+function cloudSummary(c){if(!c)return '';var l=0;for(var i=0;i<NL;i++)if(c.leagues[i]&&c.leagues[i].indexOf('you')>=0)l=i+1;return c.you.name+' · season '+c.season+' · matchday '+((c.round||0)+1)+' · '+money(c.money)+' · '+(c.fans||0).toLocaleString('en-US')+' fans';}
+/* compare this device with the account: the newest wins, and when both changed you choose */
+function cloudSync(manual){
+  if(!CLOUD.user||CLOUD.busy)return;CLOUD.busy=true;
+  CLOUD.m.db.get(cloudRef()).then(function(sn){
+    CLOUD.busy=false;var rem=sn.exists()?sn.val():null,cAt=C&&C.cloudAt||0,lAt=C&&C.localAt||0;
+    if(!rem||!rem.json){if(C)return cloudUpload(true);CLOUD.msg='Signed in. Start a career and it is saved to your account.';return rerender();}
+    if(!C){return cloudTake(rem);}
+    if(rem.at===cAt){if(lAt>cAt)return cloudUpload(true);CLOUD.lastAt=rem.at;if(manual)CLOUD.msg='Up to date.';return rerender();}
+    if(cAt&&rem.at>cAt&&lAt<=cAt)return cloudTake(rem);
+    /* both changed, or this device was never linked: ask which one to keep */
+    var other=null;try{other=JSON.parse(rem.json);}catch(e){}
+    CLOUD.conflict={rem:rem,remTxt:other?cloudSummary(other):'',locTxt:cloudSummary(C)};ui.tab='settings';rerender();
+  }).catch(function(){CLOUD.busy=false;CLOUD.msg='Could not reach your account right now.';rerender();});
+}
+function cloudTake(rem){
+  try{var c=JSON.parse(rem.json);if(!c||c.v!==2||!c.leagues)throw 0;
+    CLOUD.quiet=true;C=c;C.cloudAt=rem.at;C.localAt=rem.at;applyNames();ensureExtras();save();CLOUD.quiet=false;
+    CLOUD.lastAt=rem.at;CLOUD.conflict=null;CLOUD.msg='Loaded your career from your account.';ui.modal=null;rerender();
+  }catch(e){CLOUD.quiet=false;CLOUD.msg='The career in your account could not be read.';rerender();}
+}
+function cloudUpload(now){
+  if(!CLOUD.user||!C)return;
+  var at=Date.now();CLOUD.quiet=true;C.cloudAt=at;C.localAt=at;var json=JSON.stringify(C);try{localStorage.setItem(SAVE,json);}catch(e){}CLOUD.quiet=false;
+  CLOUD.m.db.set(cloudRef(),{json:json,at:at,season:C.season,name:C.you.name,money:Math.round(C.money),device:navigator.userAgent.slice(0,80)}).then(function(){CLOUD.lastAt=at;if(now)CLOUD.msg='Saved to your account.';if(ui.tab==='settings')rerender();},function(){CLOUD.msg='Saving to your account failed. It tries again after your next change.';C.cloudAt=0;});
+}
+function cloudSoon(){if(!CLOUD.user||CLOUD.quiet||CLOUD.conflict)return;clearTimeout(CLOUD.t);CLOUD.t=setTimeout(function(){cloudUpload(false);},2500);}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&CLOUD.user&&!CLOUD.conflict)cloudSync(false);});
+function accountHtml(){
+  var h='<section class="ccard"><span class="label">Settings · account</span><h2>Your career on every device</h2>';
+  if(CLOUD.conflict){var k=CLOUD.conflict;
+    h+='<p>This device and your Google account hold different careers. Which one do you want to keep?</p>'
+     +'<button type="button" class="choice" data-c="cloudkeep"><b>Keep this device</b><span>'+esc(k.locTxt)+'. Your account gets this career.</span></button>'
+     +'<button type="button" class="choice" data-c="cloudtake"><b>Use the one in my account</b><span>'+esc(k.remTxt)+'. This device gets that career.</span></button>';}
+  else if(CLOUD.user){
+    h+='<p class="cmuted">Signed in as <b>'+esc(CLOUD.user.email||CLOUD.user.displayName||'you')+'</b>. Every change is saved to your account, and when you open the game on another device it picks up where you left off.</p>'
+     +(CLOUD.lastAt?'<p class="cmuted">Last saved: '+new Date(CLOUD.lastAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</p>':'')
+     +'<button type="button" class="btn ghost wide" data-c="cloudsync">Check for a newer version</button><button type="button" class="btn ghost wide" data-c="cloudout">Sign out</button>';}
+  else h+='<p class="cmuted">Sign in with Google to keep your career in your account. No more backup codes: sign in on your phone and your laptop and both play the same career.</p>'
+     +'<button type="button" class="btn primary wide" data-c="cloudin">Sign in with Google</button>';
+  if(CLOUD.msg)h+='<p class="cmuted">'+esc(CLOUD.msg)+'</p>';
+  return h+'</section>';
+}
 window.__hasCareer=function(){return !!C;};
 function team(id){return id==='you'?C.you:C.teams[id];}
 function myLevel(){for(var l=0;l<NL;l++)if(C.leagues[l]&&C.leagues[l].indexOf('you')>=0)return l;return QL;}
@@ -6112,6 +6177,7 @@ function camSettingsHtml(){
    +(n?'<button type="button" class="btn ghost wide" data-mbcam="export">Export '+n+' training photos</button>':'');
 }
 function renderSettings(){
+  cloudInit();
   var s=window.__settings?window.__settings.get():{input:'manual'};
   var nm=nameMode();
   var names='<section class="ccard"><span class="label">Settings · team names</span><h2>Who do you play against?</h2>'
@@ -6122,7 +6188,7 @@ function renderSettings(){
   var view='<section class="ccard"><span class="label">Settings · display</span><h2>Numbers on the pitch</h2><p class="cmuted">Bigger numbers are easier to read when your phone or laptop stands further away, for example right next to the board. Used in matches, Around the Globe, the training ground and The Back Stage.</p>'
    +'<div class="seg four">'+[['s','Small'],['m','Normal'],['l','Large'],['xl','Extra large']].map(function(o){return '<button type="button" data-set="numSize" data-val="'+o[0]+'" aria-pressed="'+(ns===o[0])+'">'+o[1]+'</button>';}).join('')+'</div>'
    +'<h2>Currency</h2><div class="seg three">'+[['eur','€ Euro'],['gbp','£ Pound'],['usd','$ Dollar']].map(function(o){return '<button type="button" data-set="cur" data-val="'+o[0]+'" aria-pressed="'+(cu===o[0])+'">'+o[1]+'</button>';}).join('')+'</div><p class="cmuted">Only the sign changes. Prices and prize money stay the same.</p></section>';
-  return view+'<section class="ccard"><span class="label">Settings · score input</span><h2>How do you enter your darts?</h2>'
+  return accountHtml()+view+'<section class="ccard"><span class="label">Settings · score input</span><h2>How do you enter your darts?</h2>'
    +'<button type="button" class="choice" data-set="input" data-val="manual" aria-pressed="'+(s.input==='manual')+'"><b>Tap to enter</b><span>You tap what each dart hit.</span></button>'
    +'<button type="button" class="choice" data-set="input" data-val="camera" aria-pressed="'+(s.input==='camera')+'"><b>Camera</b><span>One phone or webcam near the board reads your darts. Tap Correct when it gets one wrong.</span></button>'
    +'<button type="button" class="choice" data-set="input" data-val="autodarts" aria-pressed="'+(s.input==='autodarts')+'"><b>Autodarts</b><span>Your Autodarts cameras read your darts. Play on the computer that runs Autodarts.</span></button>'
@@ -6233,6 +6299,11 @@ root.addEventListener('click',function(e){
       }).catch(function(){ui.restoreMsg='That code did not work. Check that you pasted all of it.';render();});
       return;
     case 'play':playNext();return;
+    case 'cloudin':CLOUD.msg='';cloudSignIn();return;
+    case 'cloudout':cloudSignOut();return;
+    case 'cloudsync':CLOUD.msg='';cloudSync(true);return;
+    case 'cloudkeep':CLOUD.conflict=null;cloudUpload(true);break;
+    case 'cloudtake':var rk=CLOUD.conflict&&CLOUD.conflict.rem;CLOUD.conflict=null;if(rk)cloudTake(rk);return;
     case 'cupview':ui.cupView=+d.v;root.scrollTop=0;window.scrollTo(0,0);break;
     case 'cupback':ui.cupView=null;break;
     case 'gocomplex':ui.tab='town';ui.bld=null;ui.play=null;window.scrollTo(0,0);break;
@@ -6251,6 +6322,8 @@ root.addEventListener('click',function(e){
 });
 
 load();
+/* signed in before on this device: connect to the account straight away and pick up the newest career */
+try{if(localStorage.getItem('mbCloud')==='1')cloudInit();}catch(e){}
 if(window.__showMenu)window.__showMenu();else showCareer();
 window.__careerAway=function(o){return awayStand(o,0);};window.__careerPlay=function(){return ui.play;};window.__careerUi=function(){return ui;};window.__careerX01=function(k){startX01(k);render();};window.__careerStart=function(k){startCasino(k);render();};window.__careerRender=function(){render();};
 window.__career={get C(){return C;},newCareer:newCareer,inQ:inQ,levels:LEVELS,stepDown:stepDown,showStepHint:showStepHint,playNext:playNext,nextMatch:nextMatch,advanceSims:advanceSims,simLeagueRound:simLeagueRound,table:table,myFixture:myFixture,seasonEnd:seasonEnd,finishSeason:finishSeason,closeCupEvent:closeCupEvent,myCupTie:myCupTie,cupsForEvent:cupsForEvent};
