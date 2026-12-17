@@ -476,6 +476,7 @@ header{background:#0F0D16;border-bottom:2px solid var(--line)}
 .ctabs{grid-template-columns:repeat(4,1fr)!important;gap:6px}
 .stname{font-family:var(--display);font-size:13px;color:var(--pink)}
 .stprev{width:100%;height:200px;border-radius:12px;border:3px solid var(--edge);display:block}
+.gsibtn{display:flex;justify-content:center;min-height:44px;margin:6px 0}
 .homestad{width:100%;height:210px;border-radius:12px;border:3px solid var(--edge);display:block;margin:6px 0 4px}
 .bigpos{display:block;font-family:var(--display);font-size:30px;line-height:1.1;color:var(--bluel)}
 .matchup dd small{display:block;font-weight:600;color:var(--muted);font-size:11px}
@@ -3305,7 +3306,28 @@ function cloudSignIn(){
       CLOUD.msg=c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'?'Signing in was cancelled.':
         'Signing in did not work in this browser ('+c.replace('auth/','')+'). Open the game in Chrome on this device, sign in once there, and the home screen app is signed in too.';rerender();});});
 }
-function cloudSignOut(){try{localStorage.removeItem('mbCloud');}catch(e){}if(CLOUD.m)CLOUD.m.auth.signOut(CLOUD.auth).then(function(){CLOUD.user=null;CLOUD.state='off';CLOUD.msg='Signed out. Your career stays on this device.';rerender();});}
+/* the official Google button (Google Identity Services): it signs in inside the page and hands Firebase a token,
+   so it works in browsers that keep sites apart, like Firefox on Jur's phone (17 Dec) */
+var GSI_CLIENT='49066257457-pf12bcoboegfj7m8dmep7ip80348ekfq.apps.googleusercontent.com',GSI={loading:null,ready:false};
+function gsiLoad(){
+  if(GSI.loading)return GSI.loading;
+  GSI.loading=new Promise(function(res,rej){var sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=function(){res();};sc.onerror=rej;document.head.appendChild(sc);})
+    .then(function(){window.google.accounts.id.initialize({client_id:GSI_CLIENT,callback:gsiDone,ux_mode:'popup',auto_select:false,cancel_on_tap_outside:true});GSI.ready=true;});
+  return GSI.loading;
+}
+function gsiDone(resp){
+  if(!resp||!resp.credential){CLOUD.msg='Signing in was cancelled.';return rerender();}
+  cloudInit().then(function(m){if(!m)return;var cred=m.auth.GoogleAuthProvider.credential(resp.credential);
+    return m.auth.signInWithCredential(CLOUD.auth,cred).catch(function(e){CLOUD.msg='Signing in did not work ('+((e&&e.code)||'').replace('auth/','')+').';rerender();});});
+}
+function gsiButton(){
+  var el=document.getElementById('gsibtn');if(!el||CLOUD.user||location.protocol==='file:')return;
+  gsiLoad().then(function(){var w=Math.min(380,Math.max(200,el.clientWidth||300));el.innerHTML='';
+    window.google.accounts.id.renderButton(el,{type:'standard',theme:'filled_black',size:'large',text:'signin_with',shape:'pill',width:w,logo_alignment:'center'});
+    var fb=document.getElementById('gsifb');if(fb)fb.hidden=true;})
+  .catch(function(){var fb=document.getElementById('gsifb');if(fb)fb.hidden=false;});
+}
+function cloudSignOut(){try{localStorage.removeItem('mbCloud');if(window.google&&google.accounts)google.accounts.id.disableAutoSelect();}catch(e){}if(CLOUD.m)CLOUD.m.auth.signOut(CLOUD.auth).then(function(){CLOUD.user=null;CLOUD.state='off';CLOUD.msg='Signed out. Your career stays on this device.';rerender();});}
 function cloudSummary(c){if(!c)return '';var l=0;for(var i=0;i<NL;i++)if(c.leagues[i]&&c.leagues[i].indexOf('you')>=0)l=i+1;return c.you.name+' · season '+c.season+' · matchday '+((c.round||0)+1)+' · '+money(c.money)+' · '+(c.fans||0).toLocaleString('en-US')+' fans';}
 /* compare this device with the account: the newest wins, and when both changed you choose */
 function cloudSync(manual){
@@ -3345,7 +3367,7 @@ function accountHtml(){
      +(CLOUD.lastAt?'<p class="cmuted">Last saved: '+new Date(CLOUD.lastAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</p>':'')
      +'<button type="button" class="btn ghost wide" data-c="cloudsync">Check for a newer version</button><button type="button" class="btn ghost wide" data-c="cloudout">Sign out</button>';}
   else h+='<p class="cmuted">Sign in with Google to keep your career in your account. No more backup codes: sign in on your phone and your laptop and both play the same career.</p>'
-     +'<button type="button" class="btn primary wide" data-c="cloudin">Sign in with Google</button>';
+     +'<div id="gsibtn" class="gsibtn"></div><button type="button" class="btn primary wide" id="gsifb" data-c="cloudin">Sign in with Google</button>';
   if(CLOUD.msg)h+='<p class="cmuted">'+esc(CLOUD.msg)+'</p>';
   return h+'</section>';
 }
@@ -5878,6 +5900,7 @@ function render(){
   root.innerHTML=h;
   if(window.MBAuto&&document.getElementById('mbautoplay'))try{MBAuto.paint();}catch(e){}
   if(document.getElementById('homestad')&&!HOMECX.raf)HOMECX.raf=requestAnimationFrame(homeLoop);
+  if(document.getElementById('gsibtn'))gsiButton();
   if(C&&ui.tab==='town'){
     if(!ui.bld)initTown();
     if(document.getElementById('gym'))initRoom('gym',drawGym,function(k){ui.sel=k;render();});
