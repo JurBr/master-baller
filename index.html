@@ -3300,7 +3300,10 @@ function rerender(){try{if(!root.hidden)render();}catch(e){}}
 function cloudRef(){return CLOUD.m.db.ref(CLOUD.db,'careers/'+CLOUD.user.uid);}
 function cloudSignIn(){
   cloudInit().then(function(m){if(!m)return;var pr=new m.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
-    return m.auth.signInWithPopup(CLOUD.auth,pr).catch(function(e){if(e&&/popup/.test(e.code||''))return m.auth.signInWithRedirect(CLOUD.auth,pr);CLOUD.msg='Signing in did not work. Try again.';rerender();});});
+    /* a popup only: the redirect flow fails in browsers that keep sites apart (Firefox, Brave, home screen apps) */
+    return m.auth.signInWithPopup(CLOUD.auth,pr).catch(function(e){var c=(e&&e.code)||'';
+      CLOUD.msg=c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'?'Signing in was cancelled.':
+        'Signing in did not work in this browser ('+c.replace('auth/','')+'). Open the game in Chrome on this device, sign in once there, and the home screen app is signed in too.';rerender();});});
 }
 function cloudSignOut(){try{localStorage.removeItem('mbCloud');}catch(e){}if(CLOUD.m)CLOUD.m.auth.signOut(CLOUD.auth).then(function(){CLOUD.user=null;CLOUD.state='off';CLOUD.msg='Signed out. Your career stays on this device.';rerender();});}
 function cloudSummary(c){if(!c)return '';var l=0;for(var i=0;i<NL;i++)if(c.leagues[i]&&c.leagues[i].indexOf('you')>=0)l=i+1;return c.you.name+' · season '+c.season+' · matchday '+((c.round||0)+1)+' · '+money(c.money)+' · '+(c.fans||0).toLocaleString('en-US')+' fans';}
