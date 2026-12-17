@@ -3330,7 +3330,7 @@ function gsiButton(){
 /* sign in by going to Google in the same tab and coming back: no popup, no other site's storage,
    so it works in Firefox on Android and in the home screen app too (Jur, 17 Dec). Google returns an access token in the
    address, which Firebase turns into the login. Needs https://jurbr.github.io/master-baller/ as an authorized redirect URI. */
-function oauthBack(){return location.origin+location.pathname.replace(/index\.html$/,'');}
+function oauthBack(){if(location.hostname==='jurbr.github.io')return 'https://jurbr.github.io/master-baller/';return location.origin+location.pathname.replace(/index\.html$/,'');}
 function oauthGo(){
   var st=Math.random().toString(36).slice(2)+Date.now().toString(36);
   try{localStorage.setItem('mbOauth',st);}catch(e){}
