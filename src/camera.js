@@ -724,7 +724,7 @@ function wizClick(b){
     var errs=wiz.tests.filter(function(t){return t.errPx;}).map(function(t){return t.errPx;});
     p.tests={n:wiz.tests.filter(function(t){return t.ok!=null;}).length,right:wiz.tests.filter(function(t){return t.ok;}).length};
     profile=p;saveProfile(p);
-    if(window.__settings)window.__settings.set('input','camera');
+    /* finishing the setup no longer switches the default input: Tap to enter stays the default until the player picks Camera (Jur, 17 Dec) */
     closeWizard();return;
   }
 }
