@@ -476,7 +476,7 @@ header{background:#0F0D16;border-bottom:2px solid var(--line)}
 .ctabs{grid-template-columns:repeat(4,1fr)!important;gap:6px}
 .stname{font-family:var(--display);font-size:13px;color:var(--pink)}
 .stprev{width:100%;height:200px;border-radius:12px;border:3px solid var(--edge);display:block}
-.gsibtn{display:flex;justify-content:center;min-height:44px;margin:6px 0}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px}.gbtn svg{width:22px;height:22px;background:#fff;border-radius:50%;padding:2px;box-sizing:border-box}
 .homestad{width:100%;height:210px;border-radius:12px;border:3px solid var(--edge);display:block;margin:6px 0 4px}
 .bigpos{display:block;font-family:var(--display);font-size:30px;line-height:1.1;color:var(--bluel)}
 .matchup dd small{display:block;font-weight:600;color:var(--muted);font-size:11px}
@@ -3327,6 +3327,28 @@ function gsiButton(){
     var fb=document.getElementById('gsifb');if(fb)fb.hidden=true;})
   .catch(function(){var fb=document.getElementById('gsifb');if(fb)fb.hidden=false;});
 }
+/* sign in by going to Google in the same tab and coming back: no popup, no other site's storage,
+   so it works in Firefox on Android and in the home screen app too (Jur, 17 Dec). Google returns an access token in the
+   address, which Firebase turns into the login. Needs https://jurbr.github.io/master-baller/ as an authorized redirect URI. */
+function oauthBack(){return location.origin+location.pathname.replace(/index\.html$/,'');}
+function oauthGo(){
+  var st=Math.random().toString(36).slice(2)+Date.now().toString(36);
+  try{localStorage.setItem('mbOauth',st);}catch(e){}
+  location.href='https://accounts.google.com/o/oauth2/v2/auth?client_id='+encodeURIComponent(GSI_CLIENT)+'&redirect_uri='+encodeURIComponent(oauthBack())
+    +'&response_type=token&scope='+encodeURIComponent('openid email profile')+'&state='+encodeURIComponent(st)+'&prompt=select_account&include_granted_scopes=true';
+}
+function oauthReturn(){
+  var h=location.hash||'';if(h.indexOf('access_token=')<0&&h.indexOf('error=')<0)return;
+  var q={};h.slice(1).split('&').forEach(function(kv){var i=kv.indexOf('=');if(i>0)q[decodeURIComponent(kv.slice(0,i))]=decodeURIComponent(kv.slice(i+1).replace(/\+/g,' '));});
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+  var st=null;try{st=localStorage.getItem('mbOauth');localStorage.removeItem('mbOauth');}catch(e){}
+  setTimeout(function(){
+    if(C){document.getElementById('menu').hidden=true;ui.tab='settings';showCareer();}
+    if(q.error||!q.access_token||q.state!==st){CLOUD.msg=q.error==='access_denied'?'Signing in was cancelled.':'Signing in did not work ('+(q.error||'no token')+'). Try again.';return rerender();}
+    CLOUD.msg='Signing in…';rerender();
+    cloudInit().then(function(m){if(!m)return;return m.auth.signInWithCredential(CLOUD.auth,m.auth.GoogleAuthProvider.credential(null,q.access_token)).catch(function(e){CLOUD.msg='Signing in did not work ('+((e&&e.code)||'').replace('auth/','')+').';rerender();});});
+  },0);
+}
 function cloudSignOut(){try{localStorage.removeItem('mbCloud');if(window.google&&google.accounts)google.accounts.id.disableAutoSelect();}catch(e){}if(CLOUD.m)CLOUD.m.auth.signOut(CLOUD.auth).then(function(){CLOUD.user=null;CLOUD.state='off';CLOUD.msg='Signed out. Your career stays on this device.';rerender();});}
 function cloudSummary(c){if(!c)return '';var l=0;for(var i=0;i<NL;i++)if(c.leagues[i]&&c.leagues[i].indexOf('you')>=0)l=i+1;return c.you.name+' · season '+c.season+' · matchday '+((c.round||0)+1)+' · '+money(c.money)+' · '+(c.fans||0).toLocaleString('en-US')+' fans';}
 /* compare this device with the account: the newest wins, and when both changed you choose */
@@ -3367,7 +3389,7 @@ function accountHtml(){
      +(CLOUD.lastAt?'<p class="cmuted">Last saved: '+new Date(CLOUD.lastAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</p>':'')
      +'<button type="button" class="btn ghost wide" data-c="cloudsync">Check for a newer version</button><button type="button" class="btn ghost wide" data-c="cloudout">Sign out</button>';}
   else h+='<p class="cmuted">Sign in with Google to keep your career in your account. No more backup codes: sign in on your phone and your laptop and both play the same career.</p>'
-     +'<div id="gsibtn" class="gsibtn"></div><button type="button" class="btn primary wide" id="gsifb" data-c="cloudin">Sign in with Google</button>';
+     +'<button type="button" class="btn primary wide gbtn" data-c="cloudin"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>Sign in with Google</button>';
   if(CLOUD.msg)h+='<p class="cmuted">'+esc(CLOUD.msg)+'</p>';
   return h+'</section>';
 }
@@ -5900,7 +5922,6 @@ function render(){
   root.innerHTML=h;
   if(window.MBAuto&&document.getElementById('mbautoplay'))try{MBAuto.paint();}catch(e){}
   if(document.getElementById('homestad')&&!HOMECX.raf)HOMECX.raf=requestAnimationFrame(homeLoop);
-  if(document.getElementById('gsibtn'))gsiButton();
   if(C&&ui.tab==='town'){
     if(!ui.bld)initTown();
     if(document.getElementById('gym'))initRoom('gym',drawGym,function(k){ui.sel=k;render();});
@@ -6325,7 +6346,7 @@ root.addEventListener('click',function(e){
       }).catch(function(){ui.restoreMsg='That code did not work. Check that you pasted all of it.';render();});
       return;
     case 'play':playNext();return;
-    case 'cloudin':CLOUD.msg='';cloudSignIn();return;
+    case 'cloudin':CLOUD.msg='';oauthGo();return;
     case 'cloudout':cloudSignOut();return;
     case 'cloudsync':CLOUD.msg='';cloudSync(true);return;
     case 'cloudkeep':CLOUD.conflict=null;cloudUpload(true);break;
@@ -6348,6 +6369,7 @@ root.addEventListener('click',function(e){
 });
 
 load();
+oauthReturn();
 /* signed in before on this device: connect to the account straight away and pick up the newest career */
 try{if(localStorage.getItem('mbCloud')==='1')cloudInit();}catch(e){}
 if(window.__showMenu)window.__showMenu();else showCareer();
