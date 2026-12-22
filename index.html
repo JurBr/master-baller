@@ -29,6 +29,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
+html,body{overscroll-behavior-y:none} /* no pull to refresh by accident */
 body{background:var(--soot);color:var(--chalk);font-family:var(--body);font-size:15px;line-height:1.35;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
@@ -1369,6 +1370,51 @@ function rewind(){
   clearAll();state=JSON.parse(hist.pop());if(state.vs)vsKits();state.committing=false;state.ball=null;state.anim=null;state.fx=null;
   $('banner').hidden=true;render();
 }
+/* ---------- a match survives a refresh (Jur, 22 Dec): Safari reloads a tab by itself when the phone is short on memory ----------
+   After every step the match is written to this device, one slot for the career match and one for 1 vs 1 and quick matches.
+   Never halfway through a throw being played out, because the code that finishes it can't be saved: after a refresh you are
+   back at the last step before it. Online matches live in their room (src/online.js). */
+var KEEP='dsMatch_',live=null,liveCfg=null;
+function dropMatch(slot){try{localStorage.removeItem(KEEP+slot);}catch(e){}}
+function keepMatch(){
+  if(window.MBNet&&MBNet.on()&&state&&state.vs){
+    if(state.phase==='vsFull'&&state.vsSeries!==-1&&state.vsSeries!==-3)return dropMatch('net');
+    if((state.committing||state.phase==='anim')&&keptNet(MBNet.code()))return; /* a throw is being played out: keep the last step */
+    try{localStorage.setItem(KEEP+'net',JSON.stringify({code:MBNet.code(),state:state}));}catch(e){}
+    return;
+  }
+  if(!live||!state||!state.scene||state.committing||state.phase==='anim'||state.phase==='start')return;
+  if(state.vs&&!state.vs.flags)return;
+  if((state.phase==='full'&&live==='free')||(state.phase==='vsFull'&&state.vsSeries!==-1&&state.vsSeries!==-3))return dropMatch(live);
+  try{localStorage.setItem(KEEP+live,JSON.stringify({v:1,t:Date.now(),open:true,state:state,hist:hist.slice(-6),kit:{us:KIT.us,them:KIT.them},cfg:liveCfg}));}catch(e){}
+}
+function keptNet(code){try{var m=JSON.parse(localStorage.getItem(KEEP+'net')||'null');return m&&m.code===code?m.state:null;}catch(e){return null;}}
+function savedMatch(slot){
+  try{var m=JSON.parse(localStorage.getItem(KEEP+slot)||'null');if(m&&m.v===1&&m.state&&m.state.v===6&&m.state.scene&&savedLine(m))return m;}catch(e){dropMatch(slot);}
+  return null;
+}
+function savedLine(m){
+  var st=m.state,v=st.vs,c=st.career;
+  if(v)return VS_TEAMS[v.t[0]].name+' '+v.score[0]+'–'+v.score[1]+' '+VS_TEAMS[v.t[1]].name;
+  var it=st.plan[Math.min(st.idx,st.plan.length-1)];
+  return (c?c.usName:'You')+' '+st.us+'–'+st.them+' '+st.opp+(st.phase==='full'?', full time':st.phase==='half'?', half time':', '+it.min+'′');
+}
+function resumeMatch(slot){
+  var m=savedMatch(slot);if(!m)return false;
+  clearAll();introStop();resetCam();helpOpen=false;
+  try{
+    state=m.state;hist=m.hist||[];state.committing=false;live=slot;liveCfg=m.cfg||null;
+    if(state.vs){STAND=null;CROWD=1;vsKits();}
+    else{KIT.us=m.kit.us;KIT.them=m.kit.them;KIT.keeper=KIT_KEEPER;KIT.ourKeeper=KIT_OURKEEPER;STAND=liveCfg&&liveCfg.stadium||null;CROWD=liveCfg&&liveCfg.crowd||1;}
+    if(state.phase==='result'&&state.result){var r=state.result;setResult(r.tone,r.title,r.text,r.next,r.delay);}
+    showApp();return true;
+  }catch(e){clearAll();live=null;dropMatch(slot);return false;} /* unreadable: never get stuck on it */
+}
+/* leaving on purpose: keep the match, but don't open it by itself after the next refresh */
+function closeKept(){
+  live=null;
+  ['career','free'].forEach(function(k){var m=savedMatch(k);if(m&&m.open){m.open=false;try{localStorage.setItem(KEEP+k,JSON.stringify(m));}catch(e){}}});
+}
 function setResult(tone,title,text,next,delay){
   state.result={tone:tone,title:title,text:text,next:next,delay:delay};
   state.phase='result';
@@ -2378,6 +2424,7 @@ function render(){
   if(window.MBAuto)try{MBAuto.paint();}catch(e){}
   if(window.MBNet&&state.vs)try{MBNet.afterRender();}catch(e){}
   renderSnd();renderOverlay();draw();fitCanvas();
+  keepMatch();
 }
 function renderSnd(){
   $('snd').innerHTML=muted?'<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>':'<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
@@ -2481,7 +2528,7 @@ $('overlay').addEventListener('click',function(e){
   else if(a==='careerdone'){var st=state,res={us:st.shootout?st.shootout.us:st.us,them:st.shootout?st.shootout.them:st.them,shootout:st.shootout?(st.us>st.shootout.us?'won':'lost'):null,extra:!!st.extra,stats:st.stats,log:st.log};if(window.__onCareerMatchDone)window.__onCareerMatchDone(res);}
   else if(a==='extratime'){snap();state.extra=true;var base=state.plan.length;state.plan.push({type:'attack',min:96},{type:'defend',min:106},{type:'attack',min:116});state.idx=base;newMoment();}
   else if(a==='shootout'){snap();state.shootout={us:state.us,them:state.them};state.idx=state.plan.length-1;buildScene(startPos('edge'),'box');startPenalty();}
-  else if(a==='tomenu'){if(window.__showCareer)window.__showCareer();}
+  else if(a==='tomenu'){live=null;if(window.__showCareer)window.__showCareer();}
   else if(a==='again'){hist=[];resetCam();state=freshState(state.league);buildScene(startPos('midfield'),'midfield');render();}
 });
 $('snd').addEventListener('click',function(){
@@ -2635,8 +2682,9 @@ var MENU_LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAbgAAAG4CAMAAAAAFAK
 var vsui=null;
 function vsHideAll(){['menu','vs','career','app','overlay'].forEach(function(id){$(id).hidden=true;});}
 function showMenu(){
-  if(typeof clearAll==='function')clearAll();introStop();vsHideAll();
-  $('menu').innerHTML='<div class="cpad"><h1 style="margin:0"><img class="menulogo" src="'+MENU_LOGO+'" alt="MasterBaller" width="220" height="220"></h1><p class="insert">Insert darts to play</p>'
+  if(typeof clearAll==='function')clearAll();introStop();vsHideAll();closeKept();
+  var kept='';['career','free'].forEach(function(k){var m=savedMatch(k);if(m&&(k!=='career'||(window.__careerKept&&window.__careerKept())))kept+='<button type="button" class="choice pink" data-m="resume" data-slot="'+k+'"><b>Back to your match</b><span>'+esc(savedLine(m))+'</span></button>';});
+  $('menu').innerHTML='<div class="cpad"><h1 style="margin:0"><img class="menulogo" src="'+MENU_LOGO+'" alt="MasterBaller" width="220" height="220"></h1><p class="insert">Insert darts to play</p>'+kept
    +'<button type="button" class="choice pink" data-m="career"><b>Career mode</b><span>Found your club and climb twelve leagues, cups included.</span></button>'
    +'<button type="button" class="choice blue" data-m="vs"><b>1 vs 1</b><span>Play a friend on the same board with one device. Pick a country each and go.</span></button>'
    +'<button type="button" class="choice" data-m="online"><b>Play online</b><span>1 vs 1 against a friend somewhere else. Each of you throws at your own board.</span></button>'
@@ -2644,9 +2692,22 @@ function showMenu(){
   $('menu').hidden=false;
 }
 window.__showMenu=showMenu;
+/* opening the game: if a match was on the screen when the page went away, offer it straight away */
+function showStart(){
+  var on=['career','free'].map(function(k){var m=savedMatch(k);return m&&m.open&&(k!=='career'||(window.__careerKept&&window.__careerKept()))?{k:k,m:m}:null;}).filter(Boolean).sort(function(a,b){return b.m.t-a.m.t;})[0];
+  showMenu();if(on)welcomeBack(savedLine(on.m),'data-m="resume" data-slot="'+on.k+'"');
+}
+function welcomeBack(line,attrs){
+  $('menu').innerHTML='<div class="cpad"><span class="label">Welcome back</span><h1 class="ctitle">Your match is <em>still here</em></h1><div class="ccard"><h2>'+esc(line)+'</h2><p class="cmuted">The page was reloaded. Carry on where you were.</p></div>'
+   +'<button type="button" class="btn primary wide" '+attrs+'>Continue the match</button><button type="button" class="btn ghost wide" data-m="menu">Main menu</button></div>';
+}
+window.__showStart=showStart;
 $('menu').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;
   if(b.dataset.m==='career'){$('menu').hidden=true;if(window.__showCareer)window.__showCareer();}
+  else if(b.dataset.m==='menu')showMenu();
+  else if(b.dataset.m==='resume'){if(b.dataset.slot==='career'){if(!(window.__careerResume&&window.__careerResume()))showMenu();}else if(!resumeMatch('free')){dropMatch('free');showMenu();}}
+  else if(b.dataset.m==='netresume'&&window.MBNet)MBNet.resume();
   else if(b.dataset.m==='vs')vsOpenSetup();
   else if(b.dataset.m==='online'&&window.MBNet)MBNet.open();
 });
@@ -2709,7 +2770,7 @@ $('vs').addEventListener('change',function(e){var m=/^vsavg(\d)$/.exec(e.target.
 
 /* ---------- series and match setup ---------- */
 function vsStartSeries(skipIntro){
-  var u=vsui;clearAll();resetCam();hist=[];helpOpen=false;
+  var u=vsui;clearAll();resetCam();hist=[];helpOpen=false;live='free';liveCfg=null;
   STAND=null;CROWD=1;state=freshState(vsLevel(u.avg[0]));state.input=u.input;
   state.vs={t:u.t.slice(),avg:u.avg.map(function(a){return clamp(Math.round(+a||50),10,120);}),len:u.len,bo:u.bo,et:u.et,
     series:{pts:[0,0],played:0,res:[]},home:0,att:0,up:true,period:1,visits:0,score:[0,0],streak:0,so:null,st:[{},{}],flags:!!skipIntro};
@@ -2731,7 +2792,7 @@ function vsActor(){
   return null;
 }
 function vsApplyRemote(json,me,first){
-  var prev=state;clearAll();hist=[];helpOpen=false;resetCam();
+  var prev=state;clearAll();hist=[];helpOpen=false;resetCam();live=null;
   state=JSON.parse(json);state.committing=false;state.ball=null;state.anim=null;
   if(state.vs)vsKits();
   $('vs').hidden=true;$('menu').hidden=true;$('career').hidden=true;$('app').hidden=false;
@@ -2745,7 +2806,7 @@ function vsApplyRemote(json,me,first){
 }
 window.__vs={actor:vsActor,get:function(){return state;},apply:vsApplyRemote,
   applyFrame:function(f){if(!state||!f)return;state.ball=f.b||null;state.anim=f.a||null;if(f.s!=null)state.shotAnim=f.s;draw();},
-  setup:function(u){vsui=u;},start:function(u){vsui=u;vsStartSeries(false);},
+  setup:function(u){vsui=u;},start:function(u){vsui=u;vsStartSeries(false);live=null;},keptNet:keptNet,welcomeBack:welcomeBack,
   teams:VS_TEAMS,order:VS_ORDER,lens:VS_LEN,bos:VS_BO,ets:VS_ET,flag:vsFlag,hideAll:vsHideAll,menu:function(){showMenu();}};
 
 /* ---------- anthems and flags ---------- */
@@ -3068,6 +3129,7 @@ function vsOverlayAct(a){
   if(a==='vsnext')return vsNextMatch();
   if(a==='vsdecider'){hist=[];return vsStartShootout(true);}
   if(a==='vsrematch')return vsStartSeries(true);
+  if(a==='vsnew'||a==='vsquit'){live=null;if(!(window.MBNet&&MBNet.on()))dropMatch('free');}
   if(a==='vsnew')return vsOpenSetup();
   if(a==='vsquit')return showMenu();
 }
@@ -3124,7 +3186,7 @@ var hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(function(){return {state:JSON.parse(JSON.stringify(state))};});
 if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
 function startCareerMatch(cfg){
-  clearAll();resetCam();hist=[];helpOpen=false;
+  clearAll();resetCam();hist=[];helpOpen=false;live='career';liveCfg={key:cfg.key,obj:cfg.obj,stadium:cfg.stadium||null,crowd:cfg.crowd||1};
   KIT.us=cfg.usKit;KIT.them=cfg.themKit;KIT.keeper=KIT_KEEPER;KIT.ourKeeper=KIT_OURKEEPER;
   STAND=cfg.stadium||null;CROWD=cfg.crowd||1;state=freshState(cfg.league,cfg.oppStr);state.opp=cfg.oppName;state.qs=!!cfg.qschool;
   state.career={title:cfg.title,ko:cfg.ko||null,usShort:cfg.usShort,oppShort:cfg.oppShort,usName:cfg.usName,leagueName:cfg.leagueName,preHtml:cfg.preHtml,
@@ -3132,7 +3194,7 @@ function startCareerMatch(cfg){
   buildScene({x:50,y:75},'kickoff');state.phase='start';$('banner').hidden=true;resize();render();
 }
 function startQuick(){
-  clearAll();resetCam();hist=[];helpOpen=false;
+  clearAll();resetCam();hist=[];helpOpen=false;live='free';liveCfg=null;
   KIT.keeper=KIT_KEEPER;KIT.ourKeeper=KIT_OURKEEPER;KIT.us={shirt:'#f1ece1',trim:'#e3b24c',shorts:'#14110f',socks:'#f1ece1'};KIT.them={shirt:'#d8402f',trim:'#7c1d14',shorts:'#f1ece1',socks:'#d8402f'};
   STAND=null;CROWD=1;state=freshState(state?state.league:0);buildScene(startPos('midfield'),'midfield');state.phase='start';$('banner').hidden=true;resize();render();
 }
@@ -3141,7 +3203,7 @@ function kitPreview(canvas,kit){
   canvas.width=w*d;canvas.height=h*d;c2.setTransform(d,0,0,d,0,0);c2.clearRect(0,0,w,h);
   ctx=c2;try{player(w/2,h*.92,h*.105,kit,2);}finally{ctx=old;}
 }
-window.__match={vs:vsOpenSetup,start:startCareerMatch,quick:startQuick,proposeVisit:proposeVisit,confirmVisit:confirmVisit,refresh:function(){if(state&&state.scene)render();},manual:function(){cam.manual=true;cam.proposal=null;if(state&&state.scene)render();},camInfo:function(){return {mode:inputMode(),kind:cameraKind(),proposal:cam.proposal?cam.proposal.darts:null,inMatch:camInMatch(),manual:cam.manual};},preview:kitPreview,standPreview:standPreview,resize:function(){resize();render();}};
+window.__match={kept:savedMatch,resume:resumeMatch,drop:function(k){if(live===k)live=null;dropMatch(k);},vs:vsOpenSetup,start:startCareerMatch,quick:startQuick,proposeVisit:proposeVisit,confirmVisit:confirmVisit,refresh:function(){if(state&&state.scene)render();},manual:function(){cam.manual=true;cam.proposal=null;if(state&&state.scene)render();},camInfo:function(){return {mode:inputMode(),kind:cameraKind(),proposal:cam.proposal?cam.proposal.darts:null,inMatch:camInMatch(),manual:cam.manual};},preview:kitPreview,standPreview:standPreview,resize:function(){resize();render();}};
 window.__game={get state(){return state;},padDart:padDart,shotDart:shotDart,startPenalty:startPenalty,zoneRoutes:zoneRoutes,genSceneUp:genSceneUp,buildScene:buildScene,startShot:startShot,buildDefScene:buildDefScene,render:render};
 })();
 </script>
@@ -3650,15 +3712,24 @@ function pickObjectives(){var ids=shuffle(OBJ.map(function(o){return o[0];}));C.
 
 /* ---------- playing a match ---------- */
 var pending=null;
+/* a career match you were in, only if the career is still at that match */
+function matchKey(m){return [C.you.name,C.season,C.ev,m.opp,m.title].join('|');}
+function upNext(){if(!C)return null;if(C.seasonEnd){var t=myTie();return t?{opp:t.lower==='you'?t.upper:t.lower,title:poTitle(t)}:null;}return nextMatch();}
+function poTitle(t){return 'Play-off · winner plays in the '+lgName(t.b);}
+function keptFor(m){var k=m&&window.__match.kept('career');return k&&k.cfg&&k.cfg.key===matchKey(m)?k:null;}
+window.__careerKept=function(){try{return !!keptFor(upNext());}catch(e){return false;}};
+window.__careerResume=function(){if(!window.__careerKept())return false;if(C.seasonEnd)playPlayoff();else playNext();return true;};
 function launch(m,ko,onDone){
+  var kept=keptFor(m);
+  if(kept){pending=onDone;C.obj=kept.cfg.obj;hideCareer();if(window.__match.resume('career'))return;}
   var l=myLevel(),opp=team(m.opp),k=matchKits(opp),home=m.home===undefined?true:m.home;
   if(!C.obj)pickObjectives();
   pending=onDone;hideCareer();
   var qs=l===QL,pre=preHtml(m)+(qs?'<div class="objs"><span class="label">Q-School rules</span><ul><li>A missed finish almost always rebounds to you: keep throwing from what you have left.</li><li>More free teammates, and more often one waiting in the box.</li></ul></div>':'');
-  window.__match.start({league:engineL(l),qschool:qs,leagueName:lgName(l),oppName:opp.name,oppShort:opp.short,oppStr:oppStrength(opp,l),usName:C.you.name,usShort:C.you.short,usKit:k.us,themKit:k.them,title:m.title,ko:ko,preHtml:pre,stadium:home?homeStand():awayStand(opp,l),
+  window.__match.start({key:matchKey(m),obj:C.obj,league:engineL(l),qschool:qs,leagueName:lgName(l),oppName:opp.name,oppShort:opp.short,oppStr:oppStrength(opp,l),usName:C.you.name,usShort:C.you.short,usKit:k.us,themKit:k.them,title:m.title,ko:ko,preHtml:pre,stadium:home?homeStand():awayStand(opp,l),
     crowd:clamp(.6+Math.log10(Math.max(100,home?attendance():C.fans*.3))/5,.7,1.5),home:home,usFlag:flag(C.you.country),oppFlag:flag(opp.country),usPos:m.kind==='league'?teamInfo('you').pos:0,oppPos:m.kind==='league'?teamInfo(m.opp).pos:0});
 }
-window.__onCareerMatchDone=function(res){var f=pending;pending=null;showCareer();if(f)f(res);};
+window.__onCareerMatchDone=function(res){var f=pending;pending=null;showCareer();if(f)f(res);window.__match.drop('career');};
 function playNext(){
   var m=nextMatch();if(!m)return;
   if(m.kind==='q'){
@@ -5820,7 +5891,7 @@ function sePos(){var se=C.seasonEnd,lv=myLevel();return lv===QL?se.qtab.indexOf(
 function myTie(){if(!C.seasonEnd)return null;return C.seasonEnd.ties.filter(function(t){return (t.lower==='you'||t.upper==='you')&&!t.winner;})[0]||null;}
 function playPlayoff(){
   var t=myTie();if(!t)return;var opp=t.lower==='you'?t.upper:t.lower;
-  launch({opp:opp,title:'Play-off · winner plays in the '+lgName(t.b)},'pen',function(res){
+  launch({opp:opp,title:poTitle(t)},'pen',function(res){
     var won=res.us>res.them||res.shootout==='won';
     t.winner=won?'you':opp;t.score=[res.us,res.them];
     var rep=rewards(res,true,team(opp).name,'playoff');
@@ -5999,7 +6070,7 @@ function renderHome(){
     var fate=lv===QL?([].concat(se.q.up).indexOf('you')>=0?'promoted to the '+lgName(NL-1):''):pos<=2&&lv>0?'promoted automatically':pos>=PER-1&&lv<NL-1?'relegated':lv===NL-1&&pos>=PER-2?'relegated to the Q-School':'';
     h+='<section class="ccard"><span class="label">Season '+C.season+' is over</span><h2>You finished '+ord(pos)+(lv===QL?' of '+QN:'')+' in the '+lgName(lv)+'</h2>';
     if(fate)h+='<p>You are '+fate+'.</p>';
-    if(t){var opp=t.lower==='you'?t.upper:t.lower;h+='<p>Play-off: '+(t.lower==='you'?'win and you go up to the ':'win and you stay in the ')+lgName(t.b)+'.</p><div class="vs">'+crest(C.you)+'<b>'+esc(C.you.name)+'</b><span>vs</span><b>'+esc(team(opp).name)+'</b>'+crest(team(opp))+'</div><button type="button" class="btn primary wide" data-c="playoff">Play the play-off</button>';}
+    if(t){var opp=t.lower==='you'?t.upper:t.lower;h+='<p>Play-off: '+(t.lower==='you'?'win and you go up to the ':'win and you stay in the ')+lgName(t.b)+'.</p><div class="vs">'+crest(C.you)+'<b>'+esc(C.you.name)+'</b><span>vs</span><b>'+esc(team(opp).name)+'</b>'+crest(team(opp))+'</div><button type="button" class="btn primary wide" data-c="playoff">'+(keptFor(upNext())?'Back to the match':'Play the play-off')+'</button>';}
     else{
       var mine=se.ties.filter(function(x){return x.lower==='you'||x.upper==='you';})[0];
       if(mine)h+='<p>'+(mine.winner==='you'?'You won your play-off.':'You lost your play-off.')+'</p>';
@@ -6017,7 +6088,7 @@ function renderHome(){
     h+='<section class="ccard"><span class="label">'+esc(m.title)+' · '+(m.home?'home':'away')+'</span>'
      +'<div class="vs">'+crest(C.you)+'<b>'+esc(C.you.name)+'</b><span>vs</span><b>'+esc(opp.name)+'</b>'+crest(opp)+'</div>'
      +'<p class="cmuted">'+flag(opp.country)+' '+esc(opp.country)+' · '+ord(oi.pos)+' in the '+lgName(oi.l)+' · form '+formHtml(oi.form)+'</p>'
-     +'<button type="button" class="btn primary wide" data-c="play">Go to the match</button></section>';
+     +'<button type="button" class="btn primary wide" data-c="play">'+(keptFor(m)?'Back to the match':'Go to the match')+'</button></section>';
     /* your ground and club right under the match, with the way to the complex (Jur, 17 Dec) */
     h+='<section class="ccard homeclub"><span class="label">Your club</span><canvas id="homestad" class="homestad" aria-label="Your stadium"></canvas>'
      +'<p class="cmuted">'+esc(capacity().toLocaleString('en-US'))+' seats · '+C.fans.toLocaleString('en-US')+' fans · '+esc(STAND_LV[maxStand()][0])+(C.sponsor?' · shirt sponsor '+esc(C.sponsor.brand):'')+'</p>'
@@ -6363,7 +6434,7 @@ root.addEventListener('click',function(e){
     case 'stepskip':C.sdSkip=C.season;save();break;
     case 'reset1':ui.confirmReset=true;break;
     case 'reset0':ui.confirmReset=false;break;
-    case 'reset2':try{localStorage.removeItem(SAVE);}catch(err){}C=null;ui={tab:'home',tableLv:null,trial:null,setup:null,modal:null,confirmReset:false};break;
+    case 'reset2':try{localStorage.removeItem(SAVE);}catch(err){}window.__match.drop('career');C=null;ui={tab:'home',tableLv:null,trial:null,setup:null,modal:null,confirmReset:false};break;
   }
   render();
 });
@@ -6372,7 +6443,7 @@ load();
 oauthReturn();
 /* signed in before on this device: connect to the account straight away and pick up the newest career */
 try{if(localStorage.getItem('mbCloud')==='1')cloudInit();}catch(e){}
-if(window.__showMenu)window.__showMenu();else showCareer();
+if(window.__showStart)window.__showStart();else showCareer();
 window.__careerAway=function(o){return awayStand(o,0);};window.__careerPlay=function(){return ui.play;};window.__careerUi=function(){return ui;};window.__careerX01=function(k){startX01(k);render();};window.__careerStart=function(k){startCasino(k);render();};window.__careerRender=function(){render();};
 window.__career={get C(){return C;},newCareer:newCareer,inQ:inQ,levels:LEVELS,stepDown:stepDown,showStepHint:showStepHint,playNext:playNext,nextMatch:nextMatch,advanceSims:advanceSims,simLeagueRound:simLeagueRound,table:table,myFixture:myFixture,seasonEnd:seasonEnd,finishSeason:finishSeason,closeCupEvent:closeCupEvent,myCupTie:myCupTie,cupsForEvent:cupsForEvent};
 })();
@@ -7271,7 +7342,7 @@ function available(){return LOCALTEST||(!!FIREBASE_CONFIG&&!inClaude());}
 var S={on:false,code:null,me:null,owner:0,seq:0,lastSeq:0,input:'manual',room:null,unsubs:[],sendT:null,started:false,oppOnline:false,lastSent:''};
 var SKEY='mbnetSession';
 function saveSession(){try{localStorage.setItem(SKEY,JSON.stringify({code:S.code,me:S.me,input:S.input,t:Date.now()}));}catch(e){}}
-function clearSession(){try{localStorage.removeItem(SKEY);}catch(e){}}
+function clearSession(){try{localStorage.removeItem('dsMatch_net');}catch(e){}try{localStorage.removeItem(SKEY);}catch(e){}}
 function loadSession(){try{var s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s&&s.code&&Date.now()-s.t<6*3600e3)return s;}catch(e){}return null;}
 
 function VS(){return window.__vs;}
@@ -7529,10 +7600,21 @@ function resume(sess){
   D.ready.then(function(){return D.get('rooms/'+sess.code);}).then(function(room){
     if(!room||!room.host){clearSession();L.resume=null;L.err='That match has ended.';return render();}
     S.on=true;S.code=sess.code;S.me=sess.me;S.input=sess.input||'manual';S.started=false;S.lastSeq=0;S.gotState=false;
-    if(room.state){S.lastSeq=0;}
+    S.seq=0;S.owner=0;S.inCtl=false;S.lastSent='';
+    if(room.started&&room.guest&&room.state&&room.state.json){backInto(room);watchRoom();return;}
     watchRoom();
     if(!room.started){L.screen=S.me===0?'hostwait':'guestwait';L.room=room;render();}
   });
+}
+/* after a reload: straight back into the running match. If this phone was throwing, its own last step counts, because
+   the state in the room can be halfway through an animation that nobody would finish any more. */
+function backInto(room){
+  var m=room.state,json=m.json,own=m.from===S.me&&m.owner===S.me?VS().keptNet(S.code):null;
+  S.started=true;S.owner=m.owner;S.gotState=true;S.lastSeq=S.seq=m.seq;
+  VS().setup(setupFrom(room));close();
+  VS().apply(own?JSON.stringify(own):json,S.me,true);
+  S.inCtl=inControl();if(S.inCtl)sendState();
+  veil();paintBar();
 }
 function leave(toMenu){
   var D=getDb(),code=S.code,me=S.me;S.leaving=true;
@@ -7559,7 +7641,13 @@ var css=document.createElement('style');css.textContent=[
 '#app.netwait #panel{opacity:.45;pointer-events:none;filter:saturate(.6)}'
 ].join('\n');document.head.appendChild(css);
 
-window.MBNet={open:open,afterRender:afterRender,frame:frame,available:available,
+/* the page was reloaded during an online match: offer the way back at once */
+(function(){
+  var s=loadSession(),k=s&&VS()&&VS().keptNet&&VS().keptNet(s.code);
+  if(!k||!available()||/#join-/i.test(location.hash)||/access_token=/.test(location.hash))return;
+  L.resume=s;VS().welcomeBack('Online match '+s.code,'data-m="netresume"');
+})();
+window.MBNet={open:open,code:function(){return S.code;},resume:function(){open();if(L.resume)resume(L.resume);},afterRender:afterRender,frame:frame,available:available,
   on:function(){return S.on&&S.started;},mine:function(){return !S.on||!S.started||S.inCtl;},input:function(){return S.input;},me:function(){return S.me;},
   _S:S,_L:L};
 })();

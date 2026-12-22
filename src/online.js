@@ -89,7 +89,7 @@ function available(){return LOCALTEST||(!!FIREBASE_CONFIG&&!inClaude());}
 var S={on:false,code:null,me:null,owner:0,seq:0,lastSeq:0,input:'manual',room:null,unsubs:[],sendT:null,started:false,oppOnline:false,lastSent:''};
 var SKEY='mbnetSession';
 function saveSession(){try{localStorage.setItem(SKEY,JSON.stringify({code:S.code,me:S.me,input:S.input,t:Date.now()}));}catch(e){}}
-function clearSession(){try{localStorage.removeItem(SKEY);}catch(e){}}
+function clearSession(){try{localStorage.removeItem('dsMatch_net');}catch(e){}try{localStorage.removeItem(SKEY);}catch(e){}}
 function loadSession(){try{var s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s&&s.code&&Date.now()-s.t<6*3600e3)return s;}catch(e){}return null;}
 
 function VS(){return window.__vs;}
@@ -347,10 +347,21 @@ function resume(sess){
   D.ready.then(function(){return D.get('rooms/'+sess.code);}).then(function(room){
     if(!room||!room.host){clearSession();L.resume=null;L.err='That match has ended.';return render();}
     S.on=true;S.code=sess.code;S.me=sess.me;S.input=sess.input||'manual';S.started=false;S.lastSeq=0;S.gotState=false;
-    if(room.state){S.lastSeq=0;}
+    S.seq=0;S.owner=0;S.inCtl=false;S.lastSent='';
+    if(room.started&&room.guest&&room.state&&room.state.json){backInto(room);watchRoom();return;}
     watchRoom();
     if(!room.started){L.screen=S.me===0?'hostwait':'guestwait';L.room=room;render();}
   });
+}
+/* after a reload: straight back into the running match. If this phone was throwing, its own last step counts, because
+   the state in the room can be halfway through an animation that nobody would finish any more. */
+function backInto(room){
+  var m=room.state,json=m.json,own=m.from===S.me&&m.owner===S.me?VS().keptNet(S.code):null;
+  S.started=true;S.owner=m.owner;S.gotState=true;S.lastSeq=S.seq=m.seq;
+  VS().setup(setupFrom(room));close();
+  VS().apply(own?JSON.stringify(own):json,S.me,true);
+  S.inCtl=inControl();if(S.inCtl)sendState();
+  veil();paintBar();
 }
 function leave(toMenu){
   var D=getDb(),code=S.code,me=S.me;S.leaving=true;
@@ -377,7 +388,13 @@ var css=document.createElement('style');css.textContent=[
 '#app.netwait #panel{opacity:.45;pointer-events:none;filter:saturate(.6)}'
 ].join('\n');document.head.appendChild(css);
 
-window.MBNet={open:open,afterRender:afterRender,frame:frame,available:available,
+/* the page was reloaded during an online match: offer the way back at once */
+(function(){
+  var s=loadSession(),k=s&&VS()&&VS().keptNet&&VS().keptNet(s.code);
+  if(!k||!available()||/#join-/i.test(location.hash)||/access_token=/.test(location.hash))return;
+  L.resume=s;VS().welcomeBack('Online match '+s.code,'data-m="netresume"');
+})();
+window.MBNet={open:open,code:function(){return S.code;},resume:function(){open();if(L.resume)resume(L.resume);},afterRender:afterRender,frame:frame,available:available,
   on:function(){return S.on&&S.started;},mine:function(){return !S.on||!S.started||S.inCtl;},input:function(){return S.input;},me:function(){return S.me;},
   _S:S,_L:L};
 })();
