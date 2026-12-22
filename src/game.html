@@ -2679,6 +2679,7 @@ function vsHideAll(){['menu','vs','career','app','overlay'].forEach(function(id)
 function showMenu(){
   if(typeof clearAll==='function')clearAll();introStop();vsHideAll();closeKept();
   var kept='';['career','free'].forEach(function(k){var m=savedMatch(k);if(m&&(k!=='career'||(window.__careerKept&&window.__careerKept())))kept+='<button type="button" class="choice pink" data-m="resume" data-slot="'+k+'"><b>Back to your match</b><span>'+esc(savedLine(m))+'</span></button>';});
+  var game=window.__gameKept&&window.__gameKept();if(game)kept+='<button type="button" class="choice pink" data-m="career"><b>Back to your game</b><span>'+esc(game.line)+'</span></button>';
   $('menu').innerHTML='<div class="cpad"><h1 style="margin:0"><img class="menulogo" src="'+MENU_LOGO+'" alt="MasterBaller" width="220" height="220"></h1><p class="insert">Insert darts to play</p>'+kept
    +'<button type="button" class="choice pink" data-m="career"><b>Career mode</b><span>Found your club and climb twelve leagues, cups included.</span></button>'
    +'<button type="button" class="choice blue" data-m="vs"><b>1 vs 1</b><span>Play a friend on the same board with one device. Pick a country each and go.</span></button>'
@@ -2690,11 +2691,15 @@ window.__showMenu=showMenu;
 /* opening the game: if a match was on the screen when the page went away, offer it straight away */
 function showStart(){
   var on=['career','free'].map(function(k){var m=savedMatch(k);return m&&m.open&&(k!=='career'||(window.__careerKept&&window.__careerKept()))?{k:k,m:m}:null;}).filter(Boolean).sort(function(a,b){return b.m.t-a.m.t;})[0];
-  showMenu();if(on)welcomeBack(savedLine(on.m),'data-m="resume" data-slot="'+on.k+'"');
+  var game=window.__gameKept&&window.__gameKept();
+  showMenu();
+  if(game&&(!on||game.t>on.m.t))welcomeBack(game.line,'data-m="career"','game');
+  else if(on)welcomeBack(savedLine(on.m),'data-m="resume" data-slot="'+on.k+'"');
 }
-function welcomeBack(line,attrs){
-  $('menu').innerHTML='<div class="cpad"><span class="label">Welcome back</span><h1 class="ctitle">Your match is <em>still here</em></h1><div class="ccard"><h2>'+esc(line)+'</h2><p class="cmuted">The page was reloaded. Carry on where you were.</p></div>'
-   +'<button type="button" class="btn primary wide" '+attrs+'>Continue the match</button><button type="button" class="btn ghost wide" data-m="menu">Main menu</button></div>';
+function welcomeBack(line,attrs,what){
+  what=what||'match';
+  $('menu').innerHTML='<div class="cpad"><span class="label">Welcome back</span><h1 class="ctitle">Your '+what+' is <em>still here</em></h1><div class="ccard"><h2>'+esc(line)+'</h2><p class="cmuted">The page was reloaded. Carry on where you were.</p></div>'
+   +'<button type="button" class="btn primary wide" '+attrs+'>Continue the '+what+'</button><button type="button" class="btn ghost wide" data-m="menu">Main menu</button></div>';
 }
 window.__showStart=showStart;
 $('menu').addEventListener('click',function(e){
@@ -3715,6 +3720,7 @@ function keptFor(m){var k=m&&window.__match.kept('career');return k&&k.cfg&&k.cf
 window.__careerKept=function(){try{return !!keptFor(upNext());}catch(e){return false;}};
 window.__careerResume=function(){if(!window.__careerKept())return false;if(C.seasonEnd)playPlayoff();else playNext();return true;};
 function launch(m,ko,onDone){
+  thawGames(true);endPlay();ui.tab='home'; /* a game left open in the complex is settled first */
   var kept=keptFor(m);
   if(kept){pending=onDone;C.obj=kept.cfg.obj;hideCareer();if(window.__match.resume('career'))return;}
   var l=myLevel(),opp=team(m.opp),k=matchKits(opp),home=m.home===undefined?true:m.home;
@@ -4165,7 +4171,7 @@ window.__play={info:function(){var p=ui.play;if(globeOpen())return {active:adOn(
   mirror:function(info){if(!globeOpen())return;var k=JSON.stringify(info);if(k===GAD.mk)return;GAD.mk=k;var f=document.querySelector('#globeov iframe');if(f)globeTell(f,{type:'adstrip',info:info});}};
 /* leaving a game never loses what is owed */
 function endPlay(){
-  var p=ui.play;
+  var p=ui.play;dropGame('play');
   if(p){
     if(p.timer)clearTimeout(p.timer);
     if(p.kind==='bj'&&p.stage==='dealer'){p.bank=p.bankAll.slice();bjResolve(p);}
@@ -5371,14 +5377,15 @@ function drawGlobeSpot(g,T,ts,hot){
 }
 
 /* the game itself lives in src/globe.html; build.py hands it over as window.GLOBE_HTML and it runs in a frame */
-function openGlobe(){
+function openGlobe(kept){
+  GAD.kept=kept&&kept.s||null;
   if(!window.GLOBE_HTML){alert('Around the Globe is only in the built game (run build.py).');return;}
   var o=document.getElementById('globeov');
   if(!o){o=document.createElement('div');o.id='globeov';o.setAttribute('role','dialog');o.setAttribute('aria-label','Around the Globe');document.body.appendChild(o);}
   o.innerHTML='';var f=document.createElement('iframe');f.title='Around the Globe';f.srcdoc=window.GLOBE_HTML;o.appendChild(f);
   o.hidden=false;document.documentElement.classList.add('globeon');
 }
-function closeGlobe(){var o=document.getElementById('globeov');if(o){o.hidden=true;o.innerHTML='';}document.documentElement.classList.remove('globeon');if(C&&ui.tab==='town'&&!ui.bld)render();}
+function closeGlobe(){dropGame('globe');var o=document.getElementById('globeov');if(o){o.hidden=true;o.innerHTML='';}document.documentElement.classList.remove('globeon');if(C&&ui.tab==='town'&&!ui.bld)render();}
 /* attempts: five globes between two real matches (league or cup), used when a goal kicks off, scored or not */
 var GLOBE_MAX=5,GLOBE_PAY=[0,100,200,400],GLOBE_XP=[0,15,30,50],GLOBE_BEST_XP=30;
 function globeData(){C.globe=C.globe||{key:'',used:0,best:{},earned:0};if(C.globe.key!==mdKey()){C.globe.key=mdKey();C.globe.used=0;}return C.globe;}
@@ -5404,7 +5411,8 @@ window.addEventListener('message',function(e){
   if(!d||d.mb!=='globe'||!f||e.source!==f.contentWindow)return;
   if(d.type==='leave')return closeGlobe();
   if(!C)return;
-  if(d.type==='ready'){GAD.sent=0;GAD.ready=false;GAD.mk='';globeTell(f,{type:'state'});}
+  if(d.type==='ready'){GAD.sent=0;GAD.ready=false;GAD.mk='';globeTell(f,{type:'state'});if(GAD.kept){globeTell(f,{type:'restore',s:GAD.kept});GAD.kept=null;}}
+  else if(d.type==='keep'){if(d.s)putGame('globe',{s:d.s,name:String(d.name||'')});else dropGame('globe');}
   else if(d.type==='status'){var was=GAD.ready;GAD.ready=!!d.ready;GAD.target=String(d.target||'');if(!GAD.ready&&was&&GAD.sent>0&&GAD.sent<3)GAD.sent=3;}
   else if(d.type==='input'){if(window.__settings&&(d.val==='manual'||d.val==='autodarts'))window.__settings.set('input',d.val);GAD.mk='';globeTell(f,{type:'state'});}
   else if(d.type==='adreset'){if(window.MBAuto&&MBAuto.reset)MBAuto.reset();}
@@ -5958,8 +5966,54 @@ function trialScore(t){
 /* ---------- rendering ---------- */
 var root=document.getElementById('career');
 function hideCareer(){root.hidden=true;document.getElementById('app').hidden=false;}
-function showCareer(){root.hidden=false;document.getElementById('app').hidden=true;document.getElementById('overlay').hidden=true;render();}
+function showCareer(){root.hidden=false;document.getElementById('app').hidden=true;document.getElementById('overlay').hidden=true;var g=thawGames();render();if(g)openGlobe(g);}
 window.__showCareer=showCareer;
+/* ---------- games survive a refresh too (Jur, 22 Dec): every game or drill of about ten darts or more ----------
+   render() keeps the running game on this device: 'play' for the training ground and The Back Stage (ui.play), 'trial' for the
+   trial, and 'globe' for Around the Globe (sent by its frame). A new game that lives in ui.play is kept by itself, as long as it
+   is plain data; only add it to gameStarted and gameLine, and to thawGames if it runs on a timer. */
+var GKEEP='dsGame_',thawed=false;
+function gameKey(){return C?[C.you.name,C.season,C.ev].join('|'):'new';}
+function dropGame(k){try{localStorage.removeItem(GKEEP+k);}catch(e){}}
+function putGame(k,o){o.v=1;o.t=Date.now();o.key=gameKey();try{localStorage.setItem(GKEEP+k,JSON.stringify(o));}catch(e){}}
+function getGame(k){try{var g=JSON.parse(localStorage.getItem(GKEEP+k)||'null');return g&&g.v===1&&g.key===gameKey()&&(k==='trial')===!C&&gameLine(k,g)?g:null;}catch(e){return null;}}
+function gameStarted(p){
+  if(!p||p.done)return false;
+  if(p.kind==='x01')return p.stage==='play';
+  if(p.kind==='pusher')return p.stage==='throw'||p.stage==='sim';
+  if(p.kind==='camel')return p.stage==='race';
+  if(p.kind==='bj')return p.stage==='throw'||p.stage==='dealer';
+  return !!(p.hist&&p.hist.length)||adBuf.length>0;
+}
+function gameLine(k,g){
+  if(k==='trial')return 'Trial, step '+Math.min(g.trial.step+1,5)+' of 5';
+  if(k==='globe')return 'Around the Globe: '+g.name;
+  var p=g.play;
+  if(p.kind==='x01')return p.start+(p.bot>=0?', you '+p.me+', '+botName(p.bot)+' '+p.op:', '+p.me+' left');
+  if(p.kind==='pusher')return 'Coin Pusher, '+p.bag+' coin'+(p.bag===1?'':'s')+' in your bag';
+  if(p.kind==='camel')return 'Camel Derby';if(p.kind==='bj')return 'Blackjack darts';
+  return itemDef(DRILLS,p.kind)[1];
+}
+function keepGames(){
+  if(!thawed)return;
+  if(!C){if(ui.trial&&(ui.trial.step||ui.trial.marks[0].length))putGame('trial',{trial:ui.trial,setup:ui.setup});else dropGame('trial');return;}
+  var p=ui.play;if(!gameStarted(p))return dropGame('play');
+  putGame('play',{play:p,bld:ui.bld,buf:adBuf,board:p.kind==='pusher'?pusherBoard():null});
+}
+/* once per visit to the page: put the kept game back, and restart what ran on a timer */
+function thawGames(quiet){
+  if(thawed)return null;thawed=true;
+  var g=getGame(C?'play':'trial');
+  if(!C){if(g){ui.trial=g.trial;ui.setup=g.setup;ui.choose=true;var t=ui.trial;if(t.step<3&&t.marks[t.step].length>=3)t.step++;}return null;}
+  if(g){
+    var p=ui.play=g.play;ui.tab='town';ui.bld=g.bld;adBuf=g.buf||[];delete p.timer;
+    if(p.kind==='pusher'){C.casino.pusher=g.board;p.fall=[];p.t0=performance.now();}
+    if(p.kind==='bj'&&p.stage==='dealer')p.timer=setTimeout(bjDeal,750);
+    if(p.kind==='x01'){p.busy=false;if(p.turn==='bot')x01BotLater(p,700);}
+  }
+  var gl=quiet?null:getGame('globe');if(gl)ui.tab='town';return gl;
+}
+window.__gameKept=function(){return ['play','globe','trial'].map(function(k){var g=thawed&&k!=='globe'?null:getGame(k);return g?{line:gameLine(k,g),t:g.t}:null;}).filter(Boolean).sort(function(a,b){return b.t-a.t;})[0]||null;};
 function pipsFor(r,l){var n=clamp(Math.round(3+(r-MID[l])/2.2),1,5),h='';for(var i=1;i<=5;i++)h+=i<=n?'●':'<i>●</i>';return '<span class="pips">'+h+'</span>';}
 function crest(t,big){var c=t.colours;return '<span class="crest'+(big?' big':'')+'" style="background:linear-gradient(135deg,'+c[0]+' 50%,'+c[1]+' 50%)"></span>';}
 function legendBar(){
@@ -5985,7 +6039,7 @@ function render(){
     if(ui.modal==='report'&&C.lastReport)h+=renderReport();
   }
   root.classList.toggle('isfull',!!(C&&gfull));if(C&&gfull)root.scrollTop=0;
-  root.innerHTML=h;
+  root.innerHTML=h;keepGames();
   if(window.MBAuto&&document.getElementById('mbautoplay'))try{MBAuto.paint();}catch(e){}
   if(document.getElementById('homestad')&&!HOMECX.raf)HOMECX.raf=requestAnimationFrame(homeLoop);
   if(C&&ui.tab==='town'){
@@ -6429,7 +6483,7 @@ root.addEventListener('click',function(e){
     case 'stepskip':C.sdSkip=C.season;save();break;
     case 'reset1':ui.confirmReset=true;break;
     case 'reset0':ui.confirmReset=false;break;
-    case 'reset2':try{localStorage.removeItem(SAVE);}catch(err){}window.__match.drop('career');C=null;ui={tab:'home',tableLv:null,trial:null,setup:null,modal:null,confirmReset:false};break;
+    case 'reset2':try{localStorage.removeItem(SAVE);}catch(err){}window.__match.drop('career');dropGame('play');dropGame('globe');C=null;ui={tab:'home',tableLv:null,trial:null,setup:null,modal:null,confirmReset:false};break;
   }
   render();
 });

@@ -887,7 +887,7 @@ function start(i){
 }
 function snapNow(){return JSON.stringify({pos:S.pos,pose:S.pose});}
 function restore(s){const o=JSON.parse(s);S.pos=o.pos;S.pose=o.pose;}
-function quit(){animTok++;clearTimeout(autoT);S=null;$('banner').hidden=true;$('play').hidden=true;$('menu').hidden=false;renderMenu();window.scrollTo(0,0);}
+function quit(){tellHost({type:'keep',s:null});animTok++;clearTimeout(autoT);S=null;$('banner').hidden=true;$('play').hidden=true;$('menu').hidden=false;renderMenu();window.scrollTo(0,0);}
 
 /* ---------- drawing helpers ---------- */
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
@@ -1330,7 +1330,20 @@ function render(){
   const adPhase=AD.on&&S&&!S.replay&&['intro','pass','shot','anim','result'].indexOf(S.phase)>=0;
   $('panel').innerHTML=(adPhase?'<div class="adstrip" id="adstrip"></div>':'')+p;draw();
   if(adPhase)paintAd();
-  postStatus();
+  postStatus();keep();
+}
+/* a refresh must not cost you the goal: the career keeps every step you are waiting to throw at */
+function keep(){
+  if(!EMBED)return;
+  if(!S||S.phase==='end'||S.phase==='over'||S.phase==='intro'||S.replay)return tellHost({type:'keep',s:null});
+  if(S.busy||(S.phase!=='pass'&&S.phase!=='shot'))return;
+  const o=Object.assign({},S,{g:null,id:S.g.id,result:null,ball:null,shot:null});
+  tellHost({type:'keep',s:JSON.stringify(o),name:S.g.title});
+}
+function thaw(json){
+  let o;try{o=JSON.parse(json);}catch(e){return;}
+  const i=GOALS.findIndex(g=>g.id===o.id);if(i<0)return;
+  start(i);S=Object.assign(S,o,{g:GOALS[i],gi:i,busy:false});SEL=i;resize();render();
 }
 function setResult(tone,title,text,delay,next,note){
   S.phase='result';S.result={tone:tone,title:title,text:text,delay:delay,next:next,note:note};render();
@@ -1499,6 +1512,7 @@ if(EMBED){
     const d=e.data;if(e.source!==parent||!d||d.mb!=='globeHost')return;
     if(d.numSize)NK={s:.85,m:1,l:1.3,xl:1.6}[d.numSize]||1;
     if(d.type==='state'){HOST={left:d.left,max:d.max};AD.on=!!d.ad;if(d.best)BEST=Object.assign({},d.best);renderInp();if(S)render();else renderMenu();}
+    if(d.type==='restore')thaw(d.s);
     if(d.type==='dart')adDart(d.d);
     if(d.type==='visitEnd')adVisitEnd();
     if(d.type==='adstrip'){AD.info=d.info;paintAd();}
