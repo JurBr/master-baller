@@ -1,0 +1,212 @@
+/* ---------- laptops and tablets (Jur, 24 Dec 2026): the game fills the screen up to the edges ----------
+   Everything in here sits behind a media query, so a phone never sees it. build.py puts this file in the page.
+   WIDE = at least 700 px wide and 520 px high (a phone on its side stays a phone). LAND = wide and lying down.
+   The same two queries are in game.html (WIDE and LAND, for the markup and the canvases): change them in both places. */
+@media (min-width:700px) and (min-height:520px){
+  #app,#career>*,#menu>*,#vs>*,html #net>*{max-width:none}
+  body{font-size:16px}
+  /* the start screens stand in front of your stadium at night */
+  #menu,#vs,html #net,#career:not(.shell):not(.isfull){background:linear-gradient(rgba(14,12,21,.30),rgba(14,12,21,.62)),var(--arena,none) center bottom/cover no-repeat,var(--soot)}
+  #menu>.cpad,#vs>.cpad,html #net>*,#career:not(.shell):not(.isfull)>.cpad{width:min(100% - 48px,860px);margin:28px auto;padding:26px 28px 30px;background:rgba(22,19,31,.93);border:3px solid var(--edge);border-radius:20px;box-shadow:0 8px 0 var(--pink),0 8px 0 3px var(--edge);gap:13px}
+  #menu,#vs,html #net,#career:not(.shell):not(.isfull){display:flex;flex-direction:column}
+  #menu>.cpad:first-child,#vs>.cpad:first-child,html #net>*:first-child,#career:not(.shell):not(.isfull)>.cpad:first-child{margin-top:auto}
+  #menu>.cpad:last-child,#vs>.cpad:last-child,html #net>*:last-child,#career:not(.shell):not(.isfull)>.cpad:last-child{margin-bottom:auto}
+  .ctitle{font-size:28px}.cmuted{font-size:15px}.cmuted.small{font-size:13px}.label{font-size:10px}.flabel{font-size:10px}
+  .choice{padding:18px 20px}.choice b{font-size:16px}.choice.pink b,.choice.blue b{font-size:18px}.choice span{font-size:15px}
+  .btn.wide{min-height:54px;font-size:16px}
+  .ctry{grid-template-columns:repeat(4,1fr);gap:10px}.cbtn{min-height:56px;font-size:15px}
+  .swatches{max-width:440px}.kitrow{grid-template-columns:1fr 170px}.kitprev{width:170px;height:200px}
+  .avggrid{grid-template-columns:repeat(5,1fr);gap:10px}.avggrid .btn{min-height:64px}
+  .tgrid .btn{min-height:84px}
+  /* the main menu floats on the stadium, without a card */
+  #menu>.cpad:has(.menulogo){background:none;border:0;box-shadow:none;width:min(100% - 48px,640px)}
+  #menu .btn.ghost,#vs .btn.ghost{background:rgba(22,19,31,.88)}
+  .menulogo{width:min(44vh,330px)}.insert{font-size:14px;align-self:center;justify-self:center;background:rgba(14,12,21,.8);border-radius:10px;padding:8px 16px}
+
+  /* career: header and tabs across the whole width */
+  #career.shell{display:flex;flex-direction:column;overflow:hidden}
+  #career.shell>.ch{width:100%;margin:0;padding:14px 22px;flex:0 0 auto}
+  .cclub .crest{width:46px;height:46px}.cclub b{font-size:16px}.cclub span{font-size:14px}.cmoney{font-size:18px}.cmoney span{font-size:13px}
+  #career.shell>.ctabs{width:100%;margin:0;padding:12px 20px 14px;gap:10px;position:static;flex:0 0 auto;background:#0F0D16;border-bottom:2px solid var(--line)}
+  #career.shell>.ctabs button{min-height:48px;font-size:16px!important}
+  #career.shell>.cmain{width:100%;margin:0;padding:18px 20px 26px;gap:14px;flex:1 1 0;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+  .cmain>*{flex-shrink:0}
+  .ccard{padding:18px;gap:11px}.ccard p{font-size:15px}
+  .ctable{font-size:15px}.ctable td,.ctable th{padding:9px 7px}.fx li{font-size:15px;padding:9px 12px;grid-template-columns:30px 22px 1fr auto}
+  .seg.ten button{min-height:42px;font-size:15px}.subtabs button{min-height:44px;font-size:15px}
+  .vs b{font-size:20px}
+
+  /* home: your ground as the big picture, the rest next to it */
+  #career[data-view="home"]>.cmain{display:grid;padding:0;gap:0;grid-template-rows:42% auto;align-content:start}
+  .hl{position:relative;min-width:0;min-height:0;overflow:hidden}
+  .hl .homestad{width:100%;height:100%;margin:0;border:0;border-radius:0}
+  .hlbar{position:absolute;left:18px;right:18px;bottom:18px;display:flex;align-items:center;gap:16px;background:rgba(22,19,31,.92);border:3px solid var(--edge);border-radius:14px;padding:12px 16px;box-shadow:0 5px 0 var(--blue)}
+  .hlbar p{flex:1}.hlbar .btn{min-height:48px;padding:4px 20px;white-space:nowrap}
+  .hr{min-width:0;padding:18px 20px 28px;columns:2;column-gap:14px}
+  .hr>*{break-inside:avoid;margin:0 0 14px}
+
+  /* season */
+  #career[data-view="season-fixtures"] .fx{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+  .cupgrid{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}.cupcard{padding:22px}.cupcard b{font-size:14px}
+  .bracket .ties{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}.tie{font-size:14px;padding:9px 12px}
+
+  /* settings: cards next to each other */
+  .sc{columns:2;column-gap:14px}
+  .sc>*{break-inside:avoid;margin-bottom:14px}
+
+  /* the complex and its buildings: the picture gets all the room there is */
+  #career[data-view="town"]>.cmain{padding:0;overflow:hidden}
+  .towncard{flex:1 1 0!important;min-height:0;padding:0;border:0;border-radius:0;gap:0;background:#6FB45E}
+  .towncard>.label,.towncard>p{display:none}
+  .towncard .town{flex:1 1 0;min-height:0;width:100%;border:0;border-radius:0}
+  .towncard .townquick{grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 18px 18px;background:#0F0D16;border-top:3px solid var(--edge)}
+  .townquick .btn{min-height:50px;font-size:15px}
+  .rl{min-width:0}.rr{min-width:0;display:flex;flex-direction:column;gap:14px}
+  .rl .roomcard{padding:0;border:0;background:none}
+  .gym{height:760px}.troom{height:820px}.casino{height:640px}.stadroom{height:540px}
+  .rr .dtiles b{font-size:18px}
+  .sproom .spreps{min-height:360px}.sprep{max-width:300px}.bubble{font-size:15px;padding:16px;gap:8px}.bubble b{font-size:16px}.bubble .btn{min-height:50px;font-size:16px}
+  .rep{width:112px;height:140px}.sptable{height:70px;margin-top:-50px}.spwall{height:96px;padding-top:20px}.spsign{font-size:14px;padding:9px 16px}
+  .pw{flex:1 0 auto;display:flex;flex-direction:column;gap:14px}
+  .pw .play{flex:1 0 auto;justify-content:center;padding:26px max(26px,calc(50% - 480px))}
+  .pw .bigt{font-size:84px}.pw .big2{min-height:110px!important;font-size:24px!important}
+  .pw .derby{height:52vh}.pw .botlist{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.pw .botlist .choice{padding:12px 16px}
+  .pw .numgrid{grid-template-columns:repeat(10,1fr)}
+  .pw .cohead b{font-size:38px}.pw .keys .btn{min-height:60px;font-size:18px}.pw .mult .btn,.pw .keys2 .btn{min-height:56px;font-size:17px}
+  .dchart{height:260px}.dtable{font-size:15px}
+
+  /* the match: nothing narrower than the screen */
+  #app>header{padding:8px 18px;gap:12px}
+  #app>header .score{font-size:18px}#app>header .score .sboard small{font-size:16px;margin:0 5px}
+  .sboard{padding:5px 9px 5px 11px;gap:7px;border-radius:10px}.sboard b{font-size:22px;min-width:32px;padding:2px 7px}.sboard em{font-size:17px;padding-left:10px;margin-left:4px}
+  #app>header .clock{font-size:15px}#app>header .meta{font-size:15px;gap:12px}
+  #app>header .dir{font-size:8px}#app>header .dir svg{width:22px;height:22px}#app>header .snd svg{width:24px;height:24px}
+  #panel{padding:14px 18px 18px;gap:12px}
+  .sit .t{font-size:17px}.sit .slots,.slots{gap:8px}.sit .slot{flex:0 0 58px;height:42px;font-size:14px}
+  .sit .ico{min-height:42px;min-width:42px;font-size:16px}.sit .ico svg{width:20px;height:20px}
+  .pad .slot{flex:0 0 62px;height:44px;font-size:14px}
+  #panel .num{font-size:22px}#panel .row{grid-template-columns:84px 1fr 1fr 1fr;gap:10px}#panel .rows{gap:11px}
+  #panel .btn{font-size:19px}#panel .keys .btn{font-size:20px}#panel .numpad .btn{font-size:24px}#panel .numpad .btn.ok,#panel .numpad .btn.del{font-size:20px}#panel .zones .btn{font-size:26px}
+  #panel .zones .btn span{font-size:15px}#panel .zones .btn{min-height:calc(96px + var(--bx,0px))}
+  #panel .keys,#panel .keys2,#panel .mult,#panel .numpad,#panel .zones{gap:9px}#panel .pad{gap:10px}
+  .bignum{font-size:36px}.visit .bignum{font-size:36px}.bignum small{font-size:10px}.visit .note{font-size:15px}
+  .result h2{font-size:24px}.result p{font-size:18px}.result .skip{font-size:14px}
+  .who{padding:10px 12px 10px 16px}.who .wt b{font-size:16px}.who .wt span{font-size:15px}.who .hfl{width:42px;height:28px}
+  .banner{left:50%;right:auto;transform-origin:0 50%;translate:-50% 0;width:min(82%,560px);padding:20px 24px}.banner b{font-size:38px}.banner span{font-size:19px}
+  .eyebtn{left:16px;bottom:16px;width:52px;height:52px}.eyebtn svg{width:30px;height:30px}
+  .hint{font-size:16px}
+  #app.camfull #panel{max-width:none}
+  .vi-body{max-width:1000px}.vi-cap h1{font-size:34px}.vi-flagwrap{width:min(66vw,72vh,620px)}.vsp{height:240px}.vi-team{margin-top:-110px}.vi-f b{font-size:18px}.vi-vs{font-size:44px}
+  .card{max-width:580px;padding:28px;gap:15px}.card h1{font-size:24px}.card p{font-size:16px}.stats{font-size:16px}
+  .card.prematch{max-width:760px}.matchup .side b{font-size:20px}.objs ul{font-size:15px}
+  /* a card taller than the screen starts at its top */
+  #overlay,.cmodal{align-items:flex-start}#overlay>.card,.cmodal>.card{margin:auto}
+  .cmodal .card{max-width:640px}
+
+  /* full screen games */
+  .gfull{padding:14px 20px 20px;gap:12px}.gbar .ico{min-height:42px;padding:0 16px 0 10px;font-size:15px}.gbar b{font-size:15px}.gmoney{font-size:13px}
+  .gkeys{gap:10px}.gkeys .mult,.gkeys .keys,.gkeys .keys2{gap:9px}
+  .gkeys .mult .btn,.gkeys .keys .btn,.gkeys .keys2 .btn{min-height:58px;font-size:18px}
+  .xcard{padding:18px}.xrem{font-size:62px}.xrem small{font-size:22px}.xname{font-size:17px}.xsub{font-size:15px}.xroute{font-size:13px;min-height:18px}
+  .xmsg{font-size:17px}.xsheet table{font-size:16px}.xsheet th{font-size:15px}.xsheet td{padding:9px 4px}
+  .xentry{font-size:44px}.xpad .btn{min-height:78px;font-size:26px}.xmode{min-height:48px;font-size:15px}.xopts .btn{max-width:130px;min-height:100px;font-size:26px}.xask p{font-size:21px}
+  .pinfo .slot,.xtop .slot{flex:0 0 74px;height:46px;font-size:13px}.pinfo{gap:14px}.pstake{height:54px;min-width:92px}.pstake b{font-size:20px}.pstake small{font-size:8px}.pinfo .pcash{min-height:54px;padding:0 20px;font-size:16px}
+  .pwrap .pmsg{font-size:15px;padding:7px 14px}
+  .table.side .pcard{width:62px;height:90px}.table.side .pcard b{font-size:21px}.table.side .pcard small{font-size:12px}.table.side .dealer,.table.side .you{font-size:17px}.table.side .dealer svg{width:52px;height:52px}.table.side .dealer b,.table.side .you b{font-size:22px}.table.side .felttxt{font-size:16px}.table.side .feltline{font-size:10px;padding:8px 0}.table.side .chip{height:36px;font-size:11px;padding:0 14px}
+  .table.side{padding:18px 16px 26px}
+  .bjside .mult .btn{min-height:58px;font-size:17px}.bjside .keys{grid-auto-rows:minmax(44px,1fr);align-content:stretch;gap:10px}.bjside .keys .btn{font-size:18px}.bjside .keys .btn.wd{font-size:17px}
+  .mbc-wiz,.mbc-sheet{max-width:900px!important}
+}
+
+@media (min-width:700px) and (min-height:520px) and (min-aspect-ratio:11/10){
+  /* main menu: logo on the left, buttons on the right */
+  #menu>.cpad:has(.menulogo){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 5vw;width:min(100% - 8vw,1240px);align-items:center}
+  #menu>.cpad:has(.menulogo)>h1{grid-column:1;grid-row:1 / span 12}
+  #menu>.cpad:has(.menulogo)>:not(h1){grid-column:2;margin-bottom:16px}
+  .menulogo{width:min(100%,62vh,560px)}
+  /* founding the club, 1 vs 1 */
+  #vs>.cpad,#career:not(.shell):not(.isfull)>.cpad{width:min(100% - 96px,1000px)}
+
+  /* career: a control panel down the left side */
+  #career.shell{display:grid;grid-template-columns:clamp(190px,17vw,270px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  #career.shell>.ch{grid-column:1;grid-row:1;flex-direction:column;align-items:flex-start;gap:16px;padding:22px 18px 18px;border-right:3px solid var(--edge)}
+  .cclub{width:100%}.cclub>div{min-width:0}.cclub b{white-space:normal;font-size:13px}.cclub span{font-size:13px}
+  .cmoney{text-align:left}
+  #career.shell>.ctabs{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:12px;padding:20px 16px;border-bottom:0;border-right:3px solid var(--edge);overflow:auto}
+  #career.shell>.ctabs button{min-height:clamp(52px,9vh,82px);flex:0 0 auto;font-family:var(--display);font-weight:400;font-size:13px!important;text-align:left;padding:0 18px}
+  #career.shell>.cmain{grid-column:2;grid-row:1 / 3;height:100%}
+  #career[data-view="home"]>.cmain{grid-template-columns:minmax(0,1.45fr) minmax(350px,1fr);grid-template-rows:minmax(0,1fr);align-content:stretch;overflow:hidden}
+  .hr{columns:auto;overflow:auto;border-left:3px solid var(--edge)}
+
+  /* a building: the room fills the left, the information scrolls on the right */
+  #career[data-view^="room"]>.cmain{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(330px,1fr);grid-template-rows:minmax(0,1fr);gap:0;padding:0;overflow:hidden}
+  .rl,.rl .roomcard{height:100%}
+  .rl .roomcard{gap:0;position:relative}
+  .rl .roomcard canvas{flex:1 1 0;min-height:0;height:auto;border:0;border-radius:0}
+  .rl .roomcard>p{position:absolute;left:0;right:0;bottom:10px;margin:0 auto;width:max-content;max-width:90%;background:rgba(22,19,31,.88);border-radius:10px;padding:6px 14px;pointer-events:none}
+  .rl .roomcard .dartlives{position:absolute;left:14px;top:12px;z-index:1;background:rgba(22,19,31,.88);border-radius:12px;padding:4px 12px}
+  .rr{padding:18px 20px 28px;overflow:auto;border-left:3px solid var(--edge)}
+  .rr>*{flex-shrink:0}
+  .towncard .townquick{grid-template-columns:repeat(6,1fr)}.townquick .btn{font-size:14px;padding:4px}
+
+  /* the match: pitch on the left up to the edges, a cabinet of buttons on the right */
+  #app{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,34vw,600px);grid-template-rows:auto auto minmax(0,1fr) auto;height:100vh;height:100dvh;overflow:hidden}
+  #app>#netbar{grid-column:1 / 3;grid-row:1}
+  #app>header{grid-column:1 / 3;grid-row:2}
+  #app>.stage{grid-column:1;grid-row:3 / 5}
+  #app>#panel{grid-column:2;grid-row:3;min-height:0;overflow:auto;border-left:3px solid var(--edge);background:var(--soot)}
+  #app>#netveil{grid-column:2;grid-row:4}
+  #app.camfull .stage canvas{max-height:none;width:100%}
+  #panel .rows,#panel .pad,#panel .zones,#panel .numpad{flex:1 1 auto}
+  #panel .rows .row{flex:1 1 0;max-height:230px}
+  #panel .rows{justify-content:flex-start}
+  #panel .actions.bottom .btn{min-height:clamp(56px,9vh,90px)}
+  #panel .keys{flex:1 1 auto;grid-auto-rows:minmax(40px,1fr);max-height:520px}
+  #panel .numpad{grid-auto-rows:minmax(48px,1fr);max-height:640px}
+  #panel .mult .btn,#panel .keys2 .btn{min-height:clamp(42px,8vh,76px)}
+  #panel .zones .btn{padding:4px 2px}#panel .zones .btn{font-size:22px}
+  #panel .btn{font-size:17px}
+  #panel .result{margin:auto 0}
+  .who .wt b{white-space:normal;font-size:14px}
+
+  /* full screen games in two halves */
+  .gfull{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(360px,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);gap:12px 20px}
+  .gfull>#mbautoplay{grid-column:1 / 3;grid-row:1}.gfull>.gbar{grid-column:1 / 3;grid-row:2}
+  .gfull>.pwrap{grid-column:1;grid-row:3 / 6}.gfull>.pinfo{grid-column:2;grid-row:3}.gfull>.gkeys{grid-column:2;grid-row:4 / 6}.gfull>.pdone{grid-column:2;grid-row:3 / 6;justify-content:center}
+  .gkeys .keys{flex:1 1 auto;grid-auto-rows:minmax(40px,1fr)}
+  .gfull>.xboard{grid-column:1;grid-row:3}.gfull>.xmsg{grid-column:1;grid-row:4}.gfull>.xsheet{grid-column:1;grid-row:5}
+  .gfull>.xin,.gfull>.xask,.gfull>.xdone{grid-column:2;grid-row:3 / 6}.gfull>.xdone{justify-content:center}
+  .xin .gkeys{flex:1 1 auto}.xpad{flex:1 1 auto;grid-auto-rows:minmax(52px,1fr)}
+  .gfull>.bjgrid{grid-column:1 / 3;grid-row:3 / 6;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px}
+  .gfull:has(>.bjgrid){grid-template-rows:auto auto minmax(0,1fr) auto}.gfull>.bjgrid{grid-row:3}.gfull>.bjgrid~.btn{grid-column:1 / 3;grid-row:4}
+  /* the match report in two columns, so it fits without scrolling */
+  .cmodal .card{max-width:1040px;display:block;columns:2;column-gap:36px}
+  .cmodal .card>*{break-inside:avoid;margin:0 0 12px}.cmodal .card>.label{display:block;break-after:avoid}.cmodal .card>.btn{width:100%;min-height:54px}
+}
+/* a small tablet or window: a narrower column of buttons */
+@media (min-width:700px) and (max-width:1199px) and (min-height:520px) and (min-aspect-ratio:11/10){
+  #panel{padding:10px 12px 12px;gap:9px}
+  .sit .slots,.pad .slots{gap:4px}.sit .slot{flex:0 0 42px;height:36px;font-size:11px}.pad .slot{flex:0 0 42px;height:36px;font-size:11px}
+  .sit .t{font-size:14px}.sit .ico{min-width:36px;min-height:36px;padding:0 6px}
+  .bignum,.visit .bignum{font-size:26px}.bignum small{font-size:8px}
+  #panel .row{grid-template-columns:58px 1fr 1fr 1fr;gap:7px}#panel .btn{font-size:15px;padding:4px 2px}#panel .keys,#panel .keys2,#panel .mult{gap:6px}#panel .keys .btn{font-size:16px}
+  #panel .zones .btn{font-size:18px}
+  .who .wt b{font-size:12px}
+  .hlbar{left:10px;right:10px;bottom:10px;padding:10px 12px;gap:10px}
+}
+@media (min-width:700px) and (max-width:899px) and (min-height:520px) and (min-aspect-ratio:11/10){
+  #career.shell{grid-template-columns:150px minmax(0,1fr)}#career.shell>.ch{padding:14px 10px}#career.shell>.ctabs{padding:14px 10px}#career.shell>.ctabs button{font-size:11px!important;padding:0 10px}
+  #career[data-view="home"]>.cmain{grid-template-columns:minmax(0,1fr)}.hl{display:none}.hr{border-left:0}
+  #career[data-view^="room"]>.cmain{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .towncard .townquick{grid-template-columns:repeat(3,1fr);gap:8px;padding:8px}.townquick .btn{min-height:38px}
+  .gfull{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.xrem{font-size:32px}
+}
+/* a big screen shows the table, the fixtures and the cups at the same time */
+@media (min-width:1280px) and (min-height:520px) and (min-aspect-ratio:11/10){
+  #career[data-view="season-all"]>.cmain{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.9fr);gap:0 24px;align-items:start}
+  .s3{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .s3>.label{padding:4px 0}
+  .s3 .cupgrid,.s3 .bracket .ties{grid-template-columns:1fr}
+  .s3 .seg.ten{gap:3px}
+  .sc{columns:3}
+}

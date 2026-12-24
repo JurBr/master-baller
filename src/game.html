@@ -1867,6 +1867,26 @@ function padDart(n,m){
 /* ---------- drawing ---------- */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),cssW=360,cssH=310,dpr=1,curVH=0;
 function wantVH(){return state&&state.compact?VHD:VH;}
+/* laptops and tablets (Jur, 24 Dec): the same two queries as in wide.css. isWide = bigger than a phone, isLand = and lying down */
+var WIDE=window.matchMedia('(min-width:700px) and (min-height:520px)'),LAND=window.matchMedia('(min-width:700px) and (min-height:520px) and (min-aspect-ratio:11/10)');
+function isWide(){return WIDE.matches;}
+function isLand(){return LAND.matches;}
+window.__wide={on:isWide,land:isLand};
+/* the start screens on a big screen stand in front of a full stadium at night: drawn once per size */
+function arena(){
+  if(!isWide())return;
+  var w=Math.min(1600,window.innerWidth),h=Math.round(w*window.innerHeight/window.innerWidth),c=document.createElement('canvas'),old=ctx,G=Math.round(h*.86),i;
+  if(arena.k===w+'x'+h)return;arena.k=w+'x'+h;
+  c.width=w;c.height=h;ctx=c.getContext('2d');
+  try{
+    var sk=ctx.createLinearGradient(0,0,0,G);sk.addColorStop(0,'#07060D');sk.addColorStop(1,'#2E2350');ctx.fillStyle=sk;ctx.fillRect(0,0,w,h);
+    for(i=0;i<140;i++){ctx.fillStyle='rgba(241,236,225,'+(.25+sHash(i,11)*.5)+')';var z=sHash(i,5)<.15?3:2;ctx.fillRect(Math.round(sHash(i,3)*w),Math.round(sHash(i,7)*G*.5),z,z);}
+    ctx.save();ctx.translate(0,G*.3);drawStand(GENERIC_STAND,w,G*.7,{screen:'MASTER BALLER'});ctx.restore();
+    for(i=0;i<12;i++){ctx.fillStyle=i%2?'#1c6a3a':'#1f7340';ctx.fillRect(i*w/12,G,w/12+1,h-G);}
+    ctx.fillStyle='rgba(241,236,225,.7)';ctx.fillRect(0,G+(h-G)*.3,w,3);
+    document.documentElement.style.setProperty('--arena','url('+c.toDataURL('image/jpeg',.85)+')');
+  }catch(e){}finally{ctx=old;}
+}
 /* the field is as big as the screen allows: full width, shrinking only so the panel below stays fully visible */
 var fitH=0,PS=3.6;
 function resize(){
@@ -1882,6 +1902,13 @@ function panelNeed(p){var last=p.lastElementChild;return last?last.getBoundingCl
 function fitCanvas(){
   var app=$('app');if(app.hidden)return;
   var p=$('panel'),hdr=app.querySelector('header').offsetHeight,ih=window.innerHeight;
+  if(isWide()&&Math.abs((cv.clientWidth||cssW)-cssW)>1)resize();
+  if(isLand()){/* the panel stands next to the pitch, so the pitch takes the whole height */
+    p.style.setProperty('--bx','0px');
+    var side=Math.max(200,ih-Math.max(0,cv.parentNode.getBoundingClientRect().top));
+    if(Math.abs(side-cssH)>1){fitH=side;resize();}
+    return;
+  }
   p.style.setProperty('--bx','0px');
   var need=panelNeed(p),nat=cssW*curVH/100,free=ih-hdr-need-nat;
   if(free>8&&!(state&&state.view==='goal')){
@@ -1897,11 +1924,22 @@ function draw(){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cssW,cssH);
   if(state.view==='goal'&&state.shot)return drawGoal();
   var sc=state.scene,vh=sc.vh||VH,s=Math.min(cssW/100,cssH/vh),ox=(cssW-100*s)/2;
+  var apron=ox>.5&&isWide();
   if(ox>.5){ctx.fillStyle='#103d22';ctx.fillRect(0,0,cssW,cssH);}
   /* a taller canvas than the scene asks for shows more pitch around the same window, not an empty band */
   var shown=cssH/s,v0=sc.vh,t0=sc.topUp;
   if(shown>vh+.5&&v0){var nv=Math.min(PH+6,shown),grow=nv-vh,ahead=grow*.55;sc.vh=nv;sc.topUp=clamp(t0-ahead,-3,PH+3-nv);}
-  PS=s;ctx.save();ctx.translate(ox,0);try{drawPitch();}finally{ctx.restore();if(v0){sc.vh=v0;sc.topUp=t0;}}
+  PS=s;if(apron)drawApron(s,ox,screenTop(sc));
+  ctx.save();ctx.translate(ox,0);try{drawPitch();}finally{ctx.restore();if(v0){sc.vh=v0;sc.topUp=t0;}}
+}
+/* room left beside the pitch on a big screen: the grass runs on past the touchlines, with the boards along the side */
+function drawApron(s,ox,top){
+  for(var b=-1;b<11;b++){ctx.fillStyle=b<0||b>9?'#103d22':b%2?'#185a32':'#1a6137';ctx.fillRect(0,(b*15-top)*s,cssW,15*s+1);}
+  var bw=Math.min(s*2.2,ox*.4),gap=s*3.2;if(ox<gap+bw)return;
+  [ox-gap-bw,cssW-ox+gap].forEach(function(x){
+    ctx.fillStyle=ARC.edge;ctx.fillRect(x-2,(0-top)*s,bw+4,150*s);
+    for(var i=0;i<10;i++){ctx.fillStyle=i%2?ARC.blue:ARC.pink;ctx.fillRect(x,(i*15+.4-top)*s,bw,14.2*s);}
+  });
 }
 function label(str,x,y,size,color,weight,font){
   ctx.font=(weight||800)+' '+size+'px '+(font||'"Big Shoulders Display","Arial Narrow",sans-serif');
@@ -2162,19 +2200,21 @@ function drawGoal(){
   ctx.strokeStyle='rgba(20,17,15,.8)';ctx.lineWidth=.8;
   for(k=0;k<20;k++){var a=(k*18+9-90)*RAD;ctx.beginPath();ctx.moveTo(mx+R*.12*Math.cos(a),my+R*.12*Math.sin(a));ctx.lineTo(mx+R*Math.cos(a),my+R*Math.sin(a));ctx.stroke();}
   var parts=[];if(s.near)parts.push('Keeper at the near post');else if(s.lean)parts.push('Keeper leans '+(s.lean<0?'left':'right'));if(s.wall)parts.push('wall on the '+(s.block[0]<0?'left':'right'));else if(s.block.length)parts.push(s.block.length>1?'both corners guarded':'defender on the '+(s.block[0]<0?'left':'right'));
-  ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='600 13px Inter,system-ui,sans-serif';ctx.fillStyle=COL.chalk;
+  ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='600 '+Math.round(13*bigK())+'px Inter,system-ui,sans-serif';ctx.fillStyle=COL.chalk;
   ctx.fillText(parts.length?parts.join(', '):'Keeper set in the middle',mx+R+10,my);
   ctx.restore();
 }
+/* small print on the canvas grows with a big screen */
+function bigK(){return isWide()?clamp(cssW/420,1,2):1;}
 function drawPenalty(){
   var W=cssW,H=cssH,s=state.shot,out=s.out,raw=state.shotAnim||0;
-  var cx=W/2,cy=H*.5,R=H*.42,rIn=R*.84,gw=R*1.5,gh=R*.62,gx0=cx-gw/2,gx1=cx+gw/2,bar=cy-gh*.55,ground=bar+gh,midY=(bar+ground)/2;
+  var cx=W/2,cy=H*.5,R=isWide()?Math.min(H,W)*.42:H*.42,rIn=R*.84,gw=R*1.5,gh=R*.62,gx0=cx-gw/2,gx1=cx+gw/2,bar=cy-gh*.55,ground=bar+gh,midY=(bar+ground)/2;
   ctx.fillStyle=ARC.ink;ctx.fillRect(0,0,W,H);
   for(var k=0;k<20;k++){
     var a0=(k*18-9-90)*RAD,a1=(k*18+9-90)*RAD;
     ctx.beginPath();ctx.arc(cx,cy,R,a0,a1);ctx.arc(cx,cy,rIn,a1,a0,true);ctx.closePath();ctx.fillStyle=k%2?ARC.blue:ARC.pink;ctx.fill();
     ctx.strokeStyle=ARC.edge;ctx.lineWidth=1;ctx.stroke();
-    var am=(k*18-90)*RAD;label(String(ORDER[k]),cx+(R+10)*Math.cos(am),cy+(R+10)*Math.sin(am),12,'rgba(241,236,225,.85)',800);
+    var am=(k*18-90)*RAD;label(String(ORDER[k]),cx+(R+10*bigK())*Math.cos(am),cy+(R+10*bigK())*Math.sin(am),12*bigK(),'rgba(241,236,225,.85)',800);
   }
   ctx.save();ctx.beginPath();ctx.arc(cx,cy,rIn,0,7);ctx.clip();
   ctx.fillStyle=ARC.net;ctx.fillRect(0,0,W,H);
@@ -2537,7 +2577,9 @@ cv.addEventListener('pointerdown',function(e){if(state&&state.view==='pitch'&&!s
 ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){cv.addEventListener(ev,function(){setPeek(false);});});
 cv.addEventListener('contextmenu',function(e){e.preventDefault();});
 $('eye').addEventListener('click',function(){window.__settings.set('clean',!settings.clean);$('eye').setAttribute('aria-pressed',String(!!settings.clean));draw();});
-window.addEventListener('resize',function(){resize();fitCanvas();});
+var arenaT=0;
+window.addEventListener('resize',function(){if(isLand())fitH=0;resize();fitCanvas();clearTimeout(arenaT);arenaT=setTimeout(arena,250);});
+arena();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
 
 /* ---------- 1 vs 1: two players, one board, one device ----------
@@ -3357,7 +3399,8 @@ function cloudInit(){
     CLOUD.m.auth.getRedirectResult(CLOUD.auth).catch(function(){});
     CLOUD.m.auth.onAuthStateChanged(CLOUD.auth,function(u){CLOUD.user=u&&!u.isAnonymous?u:null;CLOUD.state=CLOUD.user?'on':'off';try{if(CLOUD.user)localStorage.setItem('mbCloud','1');}catch(e){}if(CLOUD.user)cloudSync(false);else rerender();});
     return CLOUD.m;
-  }).catch(function(){CLOUD.state='error';CLOUD.msg='Could not reach your account. Check your internet connection.';rerender();});
+  }).catch(function(){/* once: drawing again asks for the account again, so offline this went round and round and no button could be tapped */
+    var known=CLOUD.state==='error';CLOUD.state='error';CLOUD.msg='Could not reach your account. Check your internet connection.';if(!known)rerender();});
 }
 function rerender(){try{if(!root.hidden)render();}catch(e){}}
 function cloudRef(){return CLOUD.m.db.ref(CLOUD.db,'careers/'+CLOUD.user.uid);}
@@ -4951,7 +4994,7 @@ var BLD_PINS={stadium:[7.5,1.05,'#EC3C85']};
 function townLoop(ts){
   var cv=document.getElementById('town');
   if(!cv||!cv.isConnected){TOWN.raf=0;return;}
-  drawTown(cv,ts);TOWN.raf=requestAnimationFrame(townLoop);
+  if(cv._plan)drawPlan(cv,ts);else drawTown(cv,ts);TOWN.raf=requestAnimationFrame(townLoop);
 }
 /* where each logo sits, in tiles: circles [x,y,r] or boxes [x0,y0,x1,y1] */
 var LOGO_HIT={training:[[3.5,9.75,1.15]],backstage:[[11.5,9.95,1.42],[9.0,9.9,10.4,11.25]],trophy:[[1.85,12.72,5.15,14.92]],sponsor:[[11,13.95,1.25]],globe:[[7.5,18.42,1.45],[8.75,18.15,10.7,18.95]]};
@@ -4963,8 +5006,58 @@ function bldAt(gx,gy){
   for(var b in BLD_PINS){var q=BLD_PINS[b];if(Math.abs(gx+.5-q[0])<=1&&gy>=q[1]-1.6&&gy<=q[1])return b;}
   return null;
 }
+/* the complex on a big screen: the ground on top, the five places in one row below it (two rows on a tablet held upright),
+   and the grass runs on to the edges. The same drawings as on the phone, only put somewhere else: at = [middle, top] in tiles
+   of the phone map, to = where that point goes. */
+var SPOTS={training:{f:function(g,T,ts,h){drawGymSpot(g,T,ts,h);},at:[3.5,8]},trophy:{f:function(g,T,ts,h){drawTrophySpot(g,T,ts,h);},at:[3.5,12.1]},globe:{f:function(g,T,ts,h){drawGlobeSpot(g,T,ts,h);},at:[7.5,16.1]},sponsor:{f:function(g,T,ts,h){drawSponsorSpot(g,T,ts,h);},at:[11,12.1]},backstage:{f:function(g,T,ts,h){drawBackstageSpot(g,T,ts,h);},at:[11.6,8]}};
+function townPlan(W,H){
+  var one=W/H>1.05,cols=one?23:15.5,rows=one?16.6:21.2,T=Math.min(W/cols,H/rows),c=W/T,r=H/T,mx=c/2,sy=(r-rows)*.5,py=sy+11.5,k=one?1.02:1;
+  var st=one?1.02:1,row=function(y,ids,step){ids.forEach(function(id,i){to[id]=[mx+(i-(ids.length-1)/2)*step,y];});},to={};
+  if(one)row(py+1.05,['trophy','globe','training','sponsor','backstage'],Math.min(5,(c-4.2)/4.55));
+  else{row(py+.75,['training','backstage'],7);row(py+5.35,['trophy','globe','sponsor'],5);}
+  return {T:T,W:W,H:H,c:c,r:r,mx:mx,sy:sy,py:py,k:k,st:st,to:to,one:one};
+}
+function planHit(p,x,y){
+  var gx=x/p.T,gy=y/p.T;
+  for(var id in p.to){var s=SPOTS[id],lx=(gx-p.to[id][0])/p.k+s.at[0],ly=(gy-p.to[id][1])/p.k+s.at[1];
+    if(LOGO_HIT[id].some(function(h){return h.length===3?Math.pow(lx-h[0],2)+Math.pow(ly-h[1],2)<=h[2]*h[2]:lx>=h[0]&&lx<=h[2]&&ly>=h[1]&&ly<=h[3];}))return id;}
+  return Math.abs(gx-p.mx)<=6.5*p.st&&gy>=p.sy+.3&&gy<=p.py-.2?'stadium':null;
+}
+function planGround(g,p){
+  var T=p.T,ox=(p.c%1)/2-1,x,y,X,Y,py=Math.round(p.py),n=Math.ceil(p.c)+2;
+  function path(a,b,w,h){tRect(g,a*T,b*T,w*T,h*T,'#E8D58E');for(var i=0;i<w*h*1.4;i++)tRect(g,(a+sHash(i,a+3)*(w-.15))*T,(b+sHash(i,b+9)*(h-.15))*T,T*.1,T*.1,'#CDB66C');}
+  for(y=0;y<p.r;y++)for(x=0;x<n;x++){X=(x+ox)*T;Y=y*T;
+    tRect(g,X,Y,T+1,T+1,(x+y)%2?'#7CC46A':'#76BE64');
+    if((x*7+y*3)%5===0){tRect(g,X+T*.3,Y+T*.55,T*.1,T*.16,'#5FA54F');tRect(g,X+T*.45,Y+T*.5,T*.1,T*.2,'#5FA54F');}
+    if((x*11+y*5)%23===0)[['#EC3C85',.25,.3],['#F4EFF7',.6,.55],['#13ADEC',.35,.7]].forEach(function(f){tRect(g,X+T*f[1],Y+T*f[2],T*.14,T*.14,f[0]);});}
+  path(0,p.py-.5,p.c,1.05);path(p.mx-.5,p.py-1.6,1,1.4);
+  if(p.one){var xs=Object.keys(p.to).map(function(k){return p.to[k][0];}).sort(function(a,b){return a-b;});
+    for(x=0;x<4;x++)path((xs[x]+xs[x+1])/2-.4,p.py,.8,p.r-p.py);}
+  else{path(p.mx-.5,p.py,1,4.6);path(0,p.py+4.3,p.c,.7);}
+  /* trees along the edges, thicker beside the ground */
+  var tx=function(a,b){drawTree(g,a*T,b*T,T);},side=Math.max(1,Math.floor(p.mx-7.6));
+  for(y=0;y<p.r;y++){if(Math.abs(y+.5-p.py)<1.1)continue;for(x=0;x<(y<p.py-1?side:1);x++){if(x>1&&sHash(x,y)<.45)continue;tx(x,y);tx(p.c-1-x,y);}}
+  for(x=0;x<p.c;x++)if(Math.abs(x+.5-p.mx)>5.5)tx(x,0);
+  for(x=1.6;x<p.c-1.6;x+=3.4)if(Math.abs(x-p.mx)>1.2){X=x*T;Y=(p.py-1.45)*T;tRect(g,X+T*.45,Y+T*.25,T*.1,T*.65,'#1D1B1A');tRect(g,X+T*.32,Y+T*.12,T*.36,T*.2,'#1D1B1A');tRect(g,X+T*.36,Y+T*.15,T*.28,T*.12,'#FFF3B0');}
+}
+function drawPlan(cv,ts){
+  var p=cv._plan,T=p.T,g=cv.getContext('2d'),d=cv.width/p.W;
+  if(!cv._bg){var bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;var b=bg.getContext('2d');b.setTransform(d,0,0,d,0,0);planGround(b,p);cv._bg=bg;}
+  g.globalAlpha=1;g.setTransform(1,0,0,1,0,0);g.drawImage(cv._bg,0,0);g.setTransform(d,0,0,d,0,0);
+  g.save();g.translate((p.mx-7.5*p.st)*T,(p.py-.45-11*p.st)*T);g.scale(p.st,p.st);drawTownStadium(g,T,ts);g.restore();
+  for(var id in p.to){var s=SPOTS[id];g.save();g.translate((p.to[id][0]-s.at[0]*p.k)*T,(p.to[id][1]-s.at[1]*p.k)*T);g.scale(p.k,p.k);s.f(g,T,ts,TOWN.hover===id);g.restore();}
+}
+function initPlan(cv){
+  var d=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  cv.width=Math.round(W*d);cv.height=Math.round(H*d);cv._plan=townPlan(W,H);cv._bg=null;
+  function at(e){var r=cv.getBoundingClientRect();return planHit(cv._plan,e.clientX-r.left,e.clientY-r.top);}
+  cv.onclick=function(e){var b=at(e);if(b==='globe'){openGlobe();return;}if(b){ui.bld=b;ui.play=null;ui.sel=b==='stadium'?'st0':null;render();}};
+  cv.onpointermove=function(e){TOWN.hover=at(e);cv.style.cursor=TOWN.hover?'pointer':'default';};
+  if(!TOWN.raf)TOWN.raf=requestAnimationFrame(townLoop);
+}
 function initTown(){
   var cv=document.getElementById('town');if(!cv)return;
+  if(wide())return initPlan(cv);
   var w=cv.clientWidth||360,T=Math.floor(w/TCOLS),d=window.devicePixelRatio||1;
   cv.style.height=(T*TROWS)+'px';cv.width=T*TCOLS*d;cv.height=T*TROWS*d;cv._T=T;
   var g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.imageSmoothingEnabled=false;
@@ -5095,11 +5188,23 @@ function drawTownStadium(g,T,ts){
   tRect(g,7*T+T*.12,(TSHIFT+5)*T+T*.05,T*.76,T*.95,'#1D1B1A');tRect(g,7*T+T*.22,(TSHIFT+5)*T+T*.15,T*.56,T*.85,'#0F0D16');
   drawSign(g,7.5*T,(TSHIFT+5)*T-T*.85,(C.stadium.name||'STADIUM').toUpperCase(),'#EC3C85','#16131F',T*1.15);
 }
+/* the same on a big screen: the picture runs to the edges, with a row of trees around it and room for the bar at the bottom */
+function drawHomeBig(g,w,h,ts){
+  var T=Math.max(26,Math.min(46,Math.round(w/18))),xx,yy,b=h-T*3.4;
+  for(yy=0;yy*T<h;yy++)for(xx=0;xx*T<w;xx++){tRect(g,xx*T,yy*T,T,T,(xx+yy)%2?'#7CC46A':'#76BE64');if((xx*11+yy*5)%17===0)[['#EC3C85',.25,.3],['#F4EFF7',.6,.55],['#13ADEC',.35,.7]].forEach(function(f){tRect(g,xx*T+T*f[1],yy*T+T*f[2],T*.14,T*.14,f[0]);});}
+  tRect(g,w/2-T*.7,b-T,T*1.4,T*2,'#E8D58E');tRect(g,0,b,w,T*1.2,'#E8D58E');
+  for(xx=0;xx*T<w;xx++)drawTree(g,xx*T,0,T);
+  for(yy=1;yy*T<h;yy++){if(yy*T>b-T&&yy*T<b+T*1.2)continue;drawTree(g,0,yy*T,T);drawTree(g,w-T,yy*T,T);}
+  for(xx=2;xx*T<w-T*2;xx+=4)if(Math.abs(xx*T+T/2-w/2)>T*1.6){tRect(g,xx*T+T*.45,b-T*.7,T*.1,T*.75,'#1D1B1A');tRect(g,xx*T+T*.32,b-T*.85,T*.36,T*.2,'#1D1B1A');tRect(g,xx*T+T*.36,b-T*.82,T*.28,T*.12,'#FFF3B0');}
+  drawIsoStadium(g,T*1.2,T*1.1,w-T*2.4,b-T*2.1,isoSpec(),ts,false);
+  drawSign(g,w/2,b-T*.1,(C.stadium.name||C.you.name).toUpperCase(),'#EC3C85','#16131F',T*1.05);
+}
 /* the home screen: your ground with a little of the complex around it (Jur, 17 Dec) */
 function drawHomeComplex(cv,ts){
   var d=window.devicePixelRatio||1,w=cv.clientWidth||340,h=cv.clientHeight||200;
-  if(cv.width!==Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
   var g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.imageSmoothingEnabled=false;
+  if(wide()){drawHomeBig(g,w,h,ts);return;}
   var T=Math.max(14,Math.round(w/16));
   for(var yy=0;yy*T<h;yy++)for(var xx=0;xx*T<w;xx++)tRect(g,xx*T,yy*T,T,T,(xx+yy)%2?'#7CC46A':'#76BE64');
   /* path to the gate, lamps, trees on the sides */
@@ -5432,17 +5537,19 @@ function renderTown(){
 }
 function dartSvg(on){return '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-45 12 12)"><rect x="10.4" y="1.5" width="3.2" height="19" fill="#1D1B1A"/><rect x="11.1" y="7" width="1.8" height="8" fill="'+(on?'#D7DCE2':'#5D5A66')+'"/><rect x="11.6" y="15" width=".8" height="5" fill="'+(on?'#8D8A96':'#4A4262')+'"/><path d="M12 7 7.5 1.5 12 3z" fill="'+(on?'#EC3C85':'#5D5A66')+'" stroke="#1D1B1A" stroke-width=".8"/><path d="M12 7 16.5 1.5 12 3z" fill="'+(on?'#13ADEC':'#4A4262')+'" stroke="#1D1B1A" stroke-width=".8"/></g></svg>';}
 function bldHead(name,sub){return '<section class="ccard bldhead"><div><span class="label">Club complex</span><h2>'+name+'</h2>'+(sub?'<p class="cmuted">'+sub+'</p>':'')+'</div><button type="button" class="btn ghost" data-leave="1">Leave</button></section>';}
+function playView(name){var h=bldHead(name,'')+adStrip()+renderPlay();return wide()?'<div class="pw">'+h+'</div>':h;}
 function renderBuilding(){
   var b=ui.bld;
-  if(b==='stadium')return bldHead(esc(C.stadium.name),'')+stadiumInfo()+'<section class="ccard roomcard"><canvas id="stadroom" class="stadroom" aria-label="Your stadium. Tap a stand, a floodlight corner or a building to upgrade it."></canvas><p class="cmuted small center">Tap a stand, a floodlight corner or a building.</p></section>'+stadiumPanel();
-  if(b==='training')return bldHead('Training ground','')+(ui.play?adStrip()+renderPlay():inputSeg()+'<section class="ccard roomcard"><canvas id="gym" class="gym" aria-label="The gym. Tap a drill."></canvas></section>'+gymPanel());
+  if(b==='stadium')return roomView(bldHead(esc(C.stadium.name),'')+stadiumInfo(),'<section class="ccard roomcard"><canvas id="stadroom" class="stadroom" aria-label="Your stadium. Tap a stand, a floodlight corner or a building to upgrade it."></canvas><p class="cmuted small center">Tap a stand, a floodlight corner or a building.</p></section>',stadiumPanel());
+  if(b==='training')return ui.play?playView('Training ground'):roomView(bldHead('Training ground','')+inputSeg(),'<section class="ccard roomcard"><canvas id="gym" class="gym" aria-label="The gym. Tap a drill."></canvas></section>',gymPanel());
   if(b==='backstage'){
-    if(ui.play)return bldHead('The Back Stage','')+adStrip()+renderPlay();
+    if(ui.play)return playView('The Back Stage');
     var left=betsLeft();
+    if(wide())return roomView(bldHead('The Back Stage','')+inputSeg(),'<section class="ccard roomcard"><canvas id="casino" class="casino" aria-label="The casino. Tap a machine to play."></canvas></section>','<section class="ccard"><div class="dartlives" aria-label="'+left+' of 3 bets left this matchday">'+[0,1,2].map(function(k){return dartSvg(k<left);}).join('')+'<b>'+left+'/3</b></div><p class="cmuted">'+(left>0?'Pick a machine. '+left+' bet'+(left===1?'':'s')+' left this matchday.':'No bets left this matchday. Come back after your next match.')+'</p></section>'+renderBackStage());
     return bldHead('The Back Stage','')+inputSeg()+'<section class="ccard roomcard"><div class="dartlives" aria-label="'+left+' of 3 bets left this matchday">'+[0,1,2].map(function(k){return dartSvg(k<left);}).join('')+'<b>'+left+'/3</b></div><p class="cmuted">'+(left>0?'Pick a machine. '+left+' bet'+(left===1?'':'s')+' left this matchday.':'No bets left this matchday. Come back after your next match.')+'</p><canvas id="casino" class="casino" aria-label="The casino. Tap a machine to play."></canvas></section>';
   }
   if(b==='sponsor')return bldHead('Sponsor office','')+sponsorRoom();
-  if(b==='trophy')return bldHead('Club Museum','')+'<section class="ccard roomcard"><canvas id="troom" class="troom" aria-label="Your trophies. Tap one to see when you won it."></canvas></section>'+trophyPanel()+museumHtml()+dartsBoard();
+  if(b==='trophy')return roomView(bldHead('Club Museum',''),'<section class="ccard roomcard"><canvas id="troom" class="troom" aria-label="Your trophies. Tap one to see when you won it."></canvas></section>',trophyPanel()+museumHtml()+dartsBoard());
   return '';
 }
 function renderTraining(){
@@ -5616,14 +5723,18 @@ var ROOM={raf:0,hot:[],id:null};
 function roomFont(g,px){g.font=px+'px "Press Start 2P",monospace';g.textAlign='center';g.textBaseline='middle';}
 function roomText(g,txt,x,y,px,col,shadow){roomFont(g,px);if(shadow){g.fillStyle=shadow;g.fillText(txt,x+1,y+1);}g.fillStyle=col;g.fillText(txt,x,y);}
 function wrapWords(txt,max){var w=txt.split(' '),lines=[],cur='';w.forEach(function(x){if((cur+' '+x).trim().length>max&&cur){lines.push(cur);cur=x;}else cur=(cur+' '+x).trim();});if(cur)lines.push(cur);return lines;}
+var ROOM_SIZE={gym:[340,560],casino:[340,460],stadroom:[340,350],troom:[340,620]};
 function initRoom(id,draw,tap){
   var cv=document.getElementById(id);if(!cv)return;
   var d=window.devicePixelRatio||1,W=cv.clientWidth||330,H=cv.clientHeight||400;
-  cv.width=W*d;cv.height=H*d;var g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);
+  cv.width=W*d;cv.height=H*d;var g=cv.getContext('2d'),z=1;
+  /* on a big screen the room is drawn in the size it has on a phone and then blown up, so signs and badges grow along */
+  if(wide()){var sz=ROOM_SIZE[id]||[340,460];z=Math.max(1,Math.min(W/sz[0],H/sz[1]));W/=z;H/=z;}
+  g.setTransform(d*z,0,0,d*z,0,0);
   ROOM.id=id;ROOM.draw=draw;
-  cv.onclick=function(e){var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  cv.onclick=function(e){var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/z,y=(e.clientY-r.top)/z;
     for(var i=ROOM.hot.length-1;i>=0;i--){var h=ROOM.hot[i];if(x>=h[0]&&x<=h[0]+h[2]&&y>=h[1]&&y<=h[1]+h[3]){tap(h[4]);return;}}};
-  cv.onpointermove=function(e){var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;cv.style.cursor=ROOM.hot.some(function(h){return x>=h[0]&&x<=h[0]+h[2]&&y>=h[1]&&y<=h[1]+h[3];})?'pointer':'default';};
+  cv.onpointermove=function(e){var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/z,y=(e.clientY-r.top)/z;cv.style.cursor=ROOM.hot.some(function(h){return x>=h[0]&&x<=h[0]+h[2]&&y>=h[1]&&y<=h[1]+h[3];})?'pointer':'default';};
   function loop(ts){var c2=document.getElementById(id);if(!c2||!c2.isConnected){ROOM.raf=0;return;}ROOM.hot=[];draw(g,W,H,ts);ROOM.raf=requestAnimationFrame(loop);}
   if(ROOM.raf)cancelAnimationFrame(ROOM.raf);ROOM.raf=requestAnimationFrame(loop);
 }
@@ -5965,6 +6076,29 @@ function trialScore(t){
 
 /* ---------- rendering ---------- */
 var root=document.getElementById('career');
+/* a big screen gets its own arrangement of the same parts; a phone gets exactly the markup it always had (Jur, 24 Dec) */
+function wide(){return !!window.__wide&&window.__wide.on();}
+function land(){return !!window.__wide&&window.__wide.land();}
+function threeUp(){return land()&&window.innerWidth>=1280;}
+function roomView(before,room,after){return wide()?'<div class="rl">'+room+'</div><div class="rr">'+before+after+'</div>':before+room+after;}
+function viewKey(gfull){
+  if(gfull)return ui.play.kind;
+  if(ui.tab==='season')return threeUp()?'season-all':'season-'+(ui.sub||'table');
+  if(ui.tab==='town'&&ui.bld)return ui.play?'play':ui.bld==='sponsor'?'sponsor':'room-'+ui.bld;
+  return ui.tab;
+}
+var shapeT=0,shapeK='';
+function shape(){return [wide(),land(),threeUp()].join();}
+shapeK=shape();
+window.addEventListener('resize',function(){
+  clearTimeout(shapeT);shapeT=setTimeout(function(){
+    var k=shape(),was=shapeK;shapeK=k;
+    if(k===was&&!wide())return;
+    /* do not redraw under someone who is typing: an on screen keyboard also changes the size */
+    var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&k===was)return;
+    rerender();
+  },200);
+});
 function hideCareer(){root.hidden=true;document.getElementById('app').hidden=false;}
 function showCareer(){root.hidden=false;document.getElementById('app').hidden=true;document.getElementById('overlay').hidden=true;var g=thawGames();render();if(g)openGlobe(g);}
 window.__showCareer=showCareer;
@@ -6033,13 +6167,20 @@ function render(){
     if(ui.tab==='club'){ui.tab='town';ui.bld='trophy';}
     var sub=ui.sub||'table';
     h+='<nav class="ctabs four">'+[['home','Home'],['season','Season'],['town','Complex'],['settings','Settings']].map(function(t){return '<button type="button" data-tab="'+t[0]+'" aria-pressed="'+(ui.tab===t[0])+'">'+t[1]+'</button>';}).join('')+'</nav><main class="cmain">';
+    if(ui.tab==='season'&&threeUp())h+='<div class="s3"><span class="label">Table</span>'+renderTable()+'</div><div class="s3"><span class="label">Fixtures</span>'+renderFixtures()+'</div><div class="s3"><span class="label">Cups</span>'+renderCups()+'</div>';
+    else{
     if(ui.tab==='season')h+='<div class="seg three subtabs">'+[['table','Table'],['fixtures','Fixtures'],['cups','Cups']].map(function(t){return '<button type="button" data-tab="'+t[0]+'" aria-pressed="'+(sub===t[0])+'">'+t[1]+'</button>';}).join('')+'</div>';
-    h+=ui.tab==='home'?renderHome():ui.tab==='season'?(sub==='fixtures'?renderFixtures():sub==='cups'?renderCups():renderTable()):ui.tab==='town'?renderTown():renderSettings();
+    h+=ui.tab==='home'?renderHome():ui.tab==='season'?(sub==='fixtures'?renderFixtures():sub==='cups'?renderCups():renderTable()):ui.tab==='town'?renderTown():wide()?'<div class="sc">'+renderSettings()+'</div>':renderSettings();
+    }
     h+='</main>';}
     if(ui.modal==='report'&&C.lastReport)h+=renderReport();
   }
   root.classList.toggle('isfull',!!(C&&gfull));if(C&&gfull)root.scrollTop=0;
-  root.innerHTML=h;keepGames();
+  root.classList.toggle('shell',!!(C&&!gfull));
+  /* on a big screen the parts scroll on their own, so they keep their place when the screen is drawn again */
+  var vk=C?viewKey(gfull):'start',keepS=wide()&&root.dataset.view===vk?['.cmain','.hr','.rr'].map(function(q){var e=root.querySelector(q);return e?[q,e.scrollTop]:null;}):[];
+  root.dataset.view=vk;
+  root.innerHTML=h;keepS.forEach(function(k){var e=k&&k[1]&&root.querySelector(k[0]);if(e)e.scrollTop=k[1];});keepGames();
   if(window.MBAuto&&document.getElementById('mbautoplay'))try{MBAuto.paint();}catch(e){}
   if(document.getElementById('homestad')&&!HOMECX.raf)HOMECX.raf=requestAnimationFrame(homeLoop);
   if(C&&ui.tab==='town'){
@@ -6113,7 +6254,15 @@ function renderTrial(){
   return h+'</div>';
 }
 function renderHome(){
-  var h=legendBar()+sponsorHome();
+  if(wide()){
+    /* your ground is the big picture; everything else comes in the column next to it (or under it on a tablet held upright) */
+    return '<div class="hl"><canvas id="homestad" class="homestad" aria-label="Your stadium"></canvas><div class="hlbar"><p class="cmuted">'+clubLine()+'</p><button type="button" class="btn primary" data-c="gocomplex">Go to the complex</button></div></div><div class="hr">'+homeParts(true)+'</div>';
+  }
+  return homeParts(false);
+}
+function clubLine(){return esc(capacity().toLocaleString('en-US'))+' seats · '+C.fans.toLocaleString('en-US')+' fans · '+esc(STAND_LV[maxStand()][0])+(C.sponsor?' · shirt sponsor '+esc(C.sponsor.brand):'');}
+function homeParts(big){
+  var h=big?legendBar():legendBar()+sponsorHome();
   if(C.seasonEnd){
     var se=C.seasonEnd,lv=myLevel(),pos=sePos(),t=myTie();
     var fate=lv===QL?([].concat(se.q.up).indexOf('you')>=0?'promoted to the '+lgName(NL-1):''):pos<=2&&lv>0?'promoted automatically':pos>=PER-1&&lv<NL-1?'relegated':lv===NL-1&&pos>=PER-2?'relegated to the Q-School':'';
@@ -6139,8 +6288,9 @@ function renderHome(){
      +'<p class="cmuted">'+flag(opp.country)+' '+esc(opp.country)+' · '+ord(oi.pos)+' in the '+lgName(oi.l)+' · form '+formHtml(oi.form)+'</p>'
      +'<button type="button" class="btn primary wide" data-c="play">'+(keptFor(m)?'Back to the match':'Go to the match')+'</button></section>';
     /* your ground and club right under the match, with the way to the complex (Jur, 17 Dec) */
-    h+='<section class="ccard homeclub"><span class="label">Your club</span><canvas id="homestad" class="homestad" aria-label="Your stadium"></canvas>'
-     +'<p class="cmuted">'+esc(capacity().toLocaleString('en-US'))+' seats · '+C.fans.toLocaleString('en-US')+' fans · '+esc(STAND_LV[maxStand()][0])+(C.sponsor?' · shirt sponsor '+esc(C.sponsor.brand):'')+'</p>'
+    if(big)h+=sponsorHome();
+    else h+='<section class="ccard homeclub"><span class="label">Your club</span><canvas id="homestad" class="homestad" aria-label="Your stadium"></canvas>'
+     +'<p class="cmuted">'+clubLine()+'</p>'
      +'<button type="button" class="btn ghost wide" data-c="gocomplex">Go to the complex</button></section>';
     var l=myLevel(),tb=table(l),pos=tb.findIndex(function(x){return x.id==='you';});
     if(l===QL&&C.q.po)h+=qBracketCard();

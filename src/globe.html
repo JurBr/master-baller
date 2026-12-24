@@ -165,6 +165,34 @@ canvas{display:block;width:100%;background:#103d22}
 .banner span{font-weight:800;font-size:14px}
 @keyframes pop{from{transform:translate(-50%,-50%) scale(.4);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
 </style>
+<style>
+/* laptops and tablets (Jur, 24 Dec 2026): fill the screen; see src/wide.css */
+@media (min-width:700px) and (min-height:520px){
+  #app{max-width:none}
+  #menu{padding:22px 28px 30px;gap:16px}.logo b{font-size:30px}.logo span{font-size:13px}
+  #board{max-width:760px}.lap,.key,.note,.att{font-size:15px}.lap b{font-size:13px}.globes svg{width:34px;height:34px}.globes b{font-size:12px}
+  .leave,.inp button{min-height:46px;font-size:15px;padding:0 20px}.inp{font-size:15px}
+  .selc{padding:20px;gap:12px}.selc h2{font-size:15px}.selc p{font-size:15px}.lrow b{font-size:16px}.lrow b small{font-size:14px}.lrow .btn{min-height:52px;min-width:110px;font-size:16px}
+  .top{padding:10px 18px;gap:14px}.top .ico{min-width:50px;min-height:44px}.score{font-size:20px}.score small{font-size:17px}.clock{font-size:16px}.lives i{width:16px;height:16px}.meter{font-size:18px}
+  #panel{padding:16px 20px 20px;gap:12px}.sit .t{font-size:18px}.sit .t span{font-size:15px}.slot{width:58px;height:42px;font-size:13px}
+  .row{grid-template-columns:84px repeat(3,minmax(0,1fr));gap:10px}.num{font-size:22px;min-height:72px}.row .btn{min-height:72px;font-size:18px}
+  .zones .btn{min-height:110px;font-size:20px}.zones .btn span{font-size:15px}.acts .btn{min-height:60px;font-size:17px}
+  .mult .btn{min-height:60px;font-size:17px}.grid{gap:9px}.grid .btn{min-height:58px;font-size:16px}.grid .btn.ghost{font-size:17px}.pad{gap:10px}.pad .btn{min-height:70px;font-size:22px}.pad .btn.ok{font-size:19px}
+  .co b,.visit b{font-size:34px}.co span,.visit span{font-size:16px}
+  .card,.result{padding:22px}.card h1{font-size:20px}.card p,.result p{font-size:17px}.card p.m,.card ol,.card .sub,.result small{font-size:15px}.result h2{font-size:20px}.big{font-size:42px}.facts b{font-size:20px}.facts small{font-size:13px}.card .btn{min-height:58px;font-size:17px}
+  .banner{padding:24px 40px}.banner b{font-size:42px}.banner span{font-size:20px}
+}
+@media (min-width:700px) and (min-height:520px) and (min-aspect-ratio:11/10){
+  #menu:not([hidden]){display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:0 28px;height:100vh;height:100dvh;overflow:auto;align-content:center}
+  #menu>*{grid-column:2;margin-bottom:14px}
+  #board{grid-column:1;grid-row:1 / span 12;margin:0 auto;align-self:center;max-width:none;width:min(100%,calc(100vh - 52px))}
+  #play:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,34vw,600px);grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh}
+  .top{grid-column:1 / 3}#cv{grid-column:1;grid-row:2}
+  #panel{grid-column:2;grid-row:2;overflow:auto;border-left:3px solid var(--edge)}#panel>*{flex-shrink:0}
+  #panel>.card,#panel>.result{margin:auto 0}
+  .row .btn,.num{min-height:clamp(60px,11vh,110px)}.pad .btn{min-height:clamp(56px,11vh,110px)}.grid .btn{min-height:clamp(46px,8vh,80px)}.zones .btn{min-height:clamp(90px,20vh,200px)}
+}
+</style>
 <section id="play" hidden>
   <div class="top">
     <button type="button" class="ico" id="quit" aria-label="Back to the goals">&#8592;</button>
@@ -1182,9 +1210,11 @@ function draw(){
   if(!S)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
   if(S.view==='goal')drawGoal();else drawPitch();
 }
+/* laptops and tablets: the same queries as in wide.css */
+const WIDE=matchMedia('(min-width:700px) and (min-height:520px)'),LAND=matchMedia('(min-width:700px) and (min-height:520px) and (min-aspect-ratio:11/10)');
 function resize(){
   dpr=window.devicePixelRatio||1;W=cv.clientWidth||360;
-  H=Math.round(Math.max(W*.62,Math.min(W*VH/100,window.innerHeight-340)));
+  H=LAND.matches?Math.max(200,Math.round(window.innerHeight-cv.getBoundingClientRect().top)):Math.round(Math.max(W*.62,Math.min(W*VH/100,window.innerHeight-(WIDE.matches?420:340))));
   cv.style.height=H+'px';cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);CROWD=null;draw();
 }
 window.addEventListener('resize',()=>{if(S)resize();});

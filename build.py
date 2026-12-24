@@ -1,4 +1,4 @@
-"""Builds index.html (the web app) from src/game.html, src/camera.js, src/online.js, src/autodarts.js and src/globe.html.
+"""Builds index.html (the web app) from src/game.html, src/camera.js, src/online.js, src/autodarts.js, src/wide.css and src/globe.html.
 Run: python3 build.py"""
 import re, base64, os
 g = open('src/game.html', encoding='utf-8').read()
@@ -8,6 +8,8 @@ auto = open('src/autodarts.js', encoding='utf-8').read()
 pwa_head = ('<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#16131F">\n'
             '<link rel="icon" href="icon-192.png">\n<link rel="apple-touch-icon" href="icon-192.png">\n')
 sw = ("<script>if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){});}</script>\n")
+# the layout for laptops and tablets goes after the phone styles
+g = g.replace('</style>\n</head>', '</style>\n<style>\n' + open('src/wide.css', encoding='utf-8').read() + '</style>\n</head>', 1)
 out = g.replace('<title>Darts Striker Sketch</title>', '<title>Master Baller</title>\n' + pwa_head, 1)
 # Around the Globe (src/globe.html) runs in a frame inside the club complex; it gets the same embedded pixel font
 import json
