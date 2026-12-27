@@ -1065,7 +1065,7 @@ var LEAGUES=['Pub League','Single League','Double League','Treble Championship',
 var TEAMS=['Westland Rovers','Hofstad Athletic','Delta Wanderers','Polder City','Duinwijk United','Kanaal Boys','IJsselmonde FC','Zuidkust Albion','Heuvelrug Town','Veenland SV'];
 var PW=100, PH=150, VH=86, VHD=76, RAD=Math.PI/180;
 var COL={chalk:'#f1ece1',soot:'#14110f',brass:'#e3b24c',red:'#d8402f',green:'#3aa565'};
-var KINDS={gk:'From your keeper',midfield:'Ball in midfield',deep:'Deep in your own half',wing:'Ball on the wing',edge:'Outside the box',corner:'Corner kick',freekick:'Free kick',open:'Move continues',box:'In the box',kickoff:'Kick off',throwin:'Throw in',goalkick:'Goal kick'};
+var KINDS={gk:'From your keeper',midfield:'Ball in midfield',deep:'Deep in your own half',won:'You won the ball',wing:'Ball on the wing',edge:'Outside the box',corner:'Corner kick',freekick:'Free kick',open:'Move continues',box:'In the box',kickoff:'Kick off',throwin:'Throw in',goalkick:'Goal kick'};
 var SKIN=['#e9c9a4','#c99a6e','#8d5a3b','#f1d3b5','#5e3b26'];
 var HAIR=['#2a1d14','#6b4423','#c9a24a','#14110f','#8a3b1c'];
 var KIT={us:{shirt:'#f1ece1',trim:'#e3b24c',shorts:'#14110f',socks:'#f1ece1'},
@@ -1546,11 +1546,16 @@ function genKickoffUp(c){
   }
   return {c:c,mates:[{x:c.x+25,y:c.y+2},{x:c.x-25,y:c.y+2},{x:c.x,y:c.y+15}],opps:[]};
 }
+/* the counter: right after a tackle they are out of position, so the first passes find more free men and need less.
+   Without it, starting from your own half would cost half of your shots (measured with bots, 27 Dec) */
+var CTR={n:3,pr:.35,line:1,req:.65};
+function onCounter(){return !state.vs&&(state.passes||0)<(state.counter||0);}
 function genSceneUp(c,L,kind){
+  var ctr=onCounter()&&(kind==='won'||kind==='open');
   if(kind==='kickoff')return genKickoffUp(c);
   var top=viewTopUp(c.y), yMin=Math.max(4,top+6), yMax=Math.min(PH-4,top+VH-6);
   for(var attempt=0;attempt<30;attempt++){
-    var plans=kind==='corner'?['box','box','short','edge']:(Math.random()<.55?['fwd','fwd','side','back']:['fwd','side','back']);
+    var plans=kind==='corner'?['box','box','short','edge']:(Math.random()<(ctr?1:.55)?['fwd','fwd','side','back']:['fwd','side','back']);
     var chain=state.vs?0:(state.passes||0),runOn=kind==='open'&&chain>=2&&Math.random()<clamp((chain-1)*(.4-.05*L),0,1);
     if(runOn)plans=['run'].concat(plans.slice(0,plans.length-1));
     if(state.qs&&kind!=='corner'&&Math.random()<.65)plans=['box'].concat(plans.slice(0,plans.length-1));
@@ -1596,7 +1601,7 @@ function genSceneUp(c,L,kind){
       if(m===runner)return;
       var adv=c.y-m.y;
       var pr=adv>0?.15+.011*adv+(isBoxUp(m)?.25:0)+L*.05:.08+L*.02;
-      if(state.qs)pr*=.35;
+      if(state.qs)pr*=.35;else if(ctr)pr*=CTR.pr;
       if(Math.random()>=clamp(pr,0,.9))return;
       var tight=Math.random()<.45+L*.05;
       var vx=m.x-c.x,vy=m.y-c.y,len=Math.hypot(vx,vy),nx=-vy/len,ny=vx/len;
@@ -1608,7 +1613,7 @@ function genSceneUp(c,L,kind){
       }
     });
     var lineN=kind==='corner'?3:c.y<50?4:c.y<85?3:2;
-    if(state.qs)lineN=Math.max(1,lineN-2);
+    if(state.qs)lineN=Math.max(1,lineN-2);else if(ctr)lineN=Math.max(1,lineN-CTR.line);
     var lo=Math.max(5,yMin),hi=kind==='corner'?22:Math.min(c.y-5,c.y<50?c.y-5:Math.max(30,c.y-30));
     if(kind==='corner')lo=5;
     for(var d=0,t3=0;d<lineN&&hi-lo>2&&t3<250;t3++){
@@ -1659,7 +1664,7 @@ function buildDefScene(second,opt){
   state.scene={def:true,second:!!second,corner:!!opt.corner,vh:VHD,topUp:PH+3-VHD,acUp:ac,ac:flip(ac),me:flip(me),opps:opps.map(flip),mates:mates.map(flip),
     keeper:flip({x:50+rnd(-3,3),y:147.4})};
   state.kind='defend';state.view='pitch';state.compact=true;state.ball=null;state.anim=null;state.shot=null;state.fx=null;
-  var L=state.league,hidden=Math.round(LV([45,55,64,74,84])+(state.str-3)*6+rnd(-8,8)+(opt.corner?4:0)-(state.defCredit||0));
+  var L=state.league,hidden=Math.round(LV([45,55,64,74,84])+(state.tk==null?(state.str-3)*3:state.tk)+rnd(-6,6)+(opt.corner?4:0)-(state.defCredit||0));
   state.defCredit=0;
   state.visit={mode:'score',hidden:Math.max(20,hidden),typed:'',err:'',perDart:settings.defIn==='dart',darts:[],mult:1};
 }
@@ -1755,7 +1760,7 @@ function rollReq(m){
   var center=1+[0,1.4,3][m.pressure]+L*.45+(m.inBox?.5:0);
   if(m.run&&!state.vs)center=1+L*.3;
   else if(state.vs)center-=VS_TUNE.passEase+Math.min(state.vs.streak,5)*VS_TUNE.streakEase*(m.pressure===2?.4:1);
-  else center+=Math.max(0,state.passes-1)*.3;
+  else center+=Math.max(0,state.passes-1)*.3-(onCounter()?CTR.req:0);
   var r=Math.random(),n=r<.2?-1:r<.7?0:r<.92?1:2;
   return Math.max(1,Math.round(center+n));
 }
@@ -2068,7 +2073,7 @@ function runPen(out,title,text,tone,next){
 
 /* ---------- defending ---------- */
 function resolveDefend(){
-  var v=state.visit,sc=state.scene,total=v.total,eff=total+rnd(-5,5);
+  var v=state.visit,sc=state.scene,total=v.total,eff=total; /* no luck after the throw (Jur, 27 Dec) */
   state.stats.darts+=3;state.stats.tkTry++;state.phase='anim';render();
   var ballAt=lerp(sc.ac,sc.me,.28);
   if(eff>=v.hidden){
@@ -2082,7 +2087,9 @@ function resolveDefend(){
       if(e>.58)fxPose('ac','fall',ballAt.x>=ac0.x?-1:1);
       state.ball=e<.6?null:(function(){var b=lerp(ballAt,away,(e-.6)/.4);b.h=Math.sin((e-.6)/.4*Math.PI)*.8;return b;})();
     },function(){
-      setResult('good','Tackle!','You scored '+total+' and win the ball cleanly.','moment',2000);render();
+      var nx=state.plan[state.idx+1],go=!state.vs&&nx&&state.idx+1!==state.n1&&!nx.ko;
+      if(go){var wa=flip(away);state.wonAt={x:clamp(wa.x,12,88),y:clamp(wa.y,90,130)};}
+      setResult('good','Tackle!','You scored '+total+' and win the ball cleanly.'+(go||state.extra&&nx?' Now you attack!':''),'moment',2000);render();
     });
     return;
   }
@@ -2133,17 +2140,27 @@ function resolveDefend(){
 function newMoment(){
   var item=state.plan[state.idx];
   state.passes=0;state.result=null;state.defChain=0;
+  var won=state.wonAt;state.wonAt=null;state.counter=0;
   if(item.type==='defend'){buildDefScene(false);state.phase='defend';return render();}
   /* a real kick off at the start of the career match and after a late goal: everyone in his own half (Jur, 17 Dec) */
   if(item.type==='kick'||((state.idx===0||state.idx===state.n1)&&!state.vs&&state.career)){buildScene({x:50,y:75},'kickoff');state.phase='pass';return render();}
+  /* after a tackle you go on from where you won the ball */
+  if(won&&item.type==='attack'){state.counter=CTR.n;buildScene(won,'won');state.phase='pass';return render();}
   var kind=pickKind();
   if(state.idx>0&&Math.random()<.04){buildScene(startPos('edge'),'box');return startPenalty();}
   buildScene(startPos(kind),kind);
   state.phase='pass';
   render();
 }
+/* the ball changes sides (Jur, 27 Dec): win it and you attack, lose it and they come. The plan drawn before kick off only
+   says how many moments there are and when. A kick off after a late goal and the start of a half keep their own type. */
+function turnOver(){
+  var it=state.plan[state.idx];if(state.vs||state.extra||!it||it.ko||it.type==='kick')return;
+  it.type=state.scene&&state.scene.def?'attack':'defend';
+}
 function advance(){
   state.idx++;
+  if(state.idx!==state.n1)turnOver();else state.wonAt=null;
   if(state.idx===state.n1){state.half=2;state.phase='half';sfx('whistle',[[0,.35],[.5,.35]]);return render();}
   if(state.idx>=state.plan.length){
     state.phase='full';sfx('whistle',[[0,.3],[.45,.3],[.9,1.1]]);
@@ -3577,7 +3594,7 @@ if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
 function startCareerMatch(cfg){
   clearAll();resetCam();hist=[];helpOpen=false;live='career';liveCfg={key:cfg.key,obj:cfg.obj,stadium:cfg.stadium||null,crowd:cfg.crowd||1};
   KIT.us=cfg.usKit;KIT.them=cfg.themKit;KIT.keeper=KIT_KEEPER;KIT.ourKeeper=KIT_OURKEEPER;
-  STAND=cfg.stadium||null;CROWD=cfg.crowd||1;state=freshState(cfg.league,cfg.oppStr);state.opp=cfg.oppName;state.qs=!!cfg.qschool;
+  STAND=cfg.stadium||null;CROWD=cfg.crowd||1;state=freshState(cfg.league,cfg.oppStr);state.opp=cfg.oppName;state.qs=!!cfg.qschool;state.tk=cfg.oppTk==null?null:cfg.oppTk;
   state.career={title:cfg.title,ko:cfg.ko||null,usShort:cfg.usShort,oppShort:cfg.oppShort,usName:cfg.usName,leagueName:cfg.leagueName,preHtml:cfg.preHtml,
     home:cfg.home!==false,usFlag:cfg.usFlag||'',oppFlag:cfg.oppFlag||'',usPos:cfg.usPos||0,oppPos:cfg.oppPos||0};
   buildScene({x:50,y:75},'kickoff');state.phase='start';$('banner').hidden=true;resize();render();
@@ -4076,6 +4093,9 @@ function nextMatch(){
   return {ev:ev,kind:'cup',cup:ct.cup,tie:ct.tie,opp:ct.tie.a==='you'?ct.tie.b:ct.tie.a,home:home,title:cupName(ct.cup)+' · '+roundName(ct.cup,ct.cup.ri)+(ct.tie.replay?' replay':'')};
 }
 function oppStrength(opp,l){return clamp(Math.round(3+(opp.rating-MID[l])/2.2+rnd(-1.8,1.8)),1,5);}
+/* what a tackle asks on top of the league's number: first in the table +6, last -6, and a small form of the day (Jur, 27 Dec).
+   The luck used to be bigger than the difference between the teams. */
+function oppTackle(opp,l){return Math.round((clamp((opp.rating-MID[l])*6/(l===QL?13.5:3.025),-8,8)+rnd(-2,2))*10)/10;}
 function matchKits(opp){
   var us=kit(C.you.colours[0],C.you.colours[1]),c=opp.colours,them=kit(c[0],c[1]);
   if(cdist(them.shirt,us.shirt)<110){them=kit(c[1],c[0]);if(cdist(them.shirt,us.shirt)<110)them=kit(cdist(us.shirt,'#f1ece1')<110?'#1d1b1a':'#f1ece1',c[0]);}
@@ -4117,7 +4137,7 @@ function launch(m,ko,onDone){
   if(!C.obj)pickObjectives();
   pending=onDone;hideCareer();
   var qs=l===QL,pre=preHtml(m)+(qs?'<div class="objs"><span class="label">Q-School rules</span><ul><li>A missed finish almost always rebounds to you: keep throwing from what you have left.</li><li>More free teammates, and more often one waiting in the box.</li></ul></div>':'');
-  window.__match.start({key:matchKey(m),obj:C.obj,league:engineL(l),qschool:qs,leagueName:lgName(l),oppName:opp.name,oppShort:opp.short,oppStr:oppStrength(opp,l),usName:C.you.name,usShort:C.you.short,usKit:k.us,themKit:k.them,title:m.title,ko:ko,preHtml:pre,stadium:home?homeStand():awayStand(opp,l),
+  window.__match.start({key:matchKey(m),obj:C.obj,league:engineL(l),qschool:qs,leagueName:lgName(l),oppName:opp.name,oppShort:opp.short,oppStr:oppStrength(opp,l),oppTk:oppTackle(opp,l),usName:C.you.name,usShort:C.you.short,usKit:k.us,themKit:k.them,title:m.title,ko:ko,preHtml:pre,stadium:home?homeStand():awayStand(opp,l),
     crowd:clamp(.6+Math.log10(Math.max(100,home?attendance():C.fans*.3))/5,.7,1.5),home:home,usFlag:flag(C.you.country),oppFlag:flag(opp.country),usPos:m.kind==='league'?teamInfo('you').pos:0,oppPos:m.kind==='league'?teamInfo(m.opp).pos:0});
 }
 window.__onCareerMatchDone=function(res){var f=pending;pending=null;showCareer();if(f)f(res);window.__match.drop('career');};
