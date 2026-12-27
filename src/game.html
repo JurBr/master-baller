@@ -473,7 +473,6 @@ header{background:#0F0D16;border-bottom:2px solid var(--line)}
 .stname{font-family:var(--display);font-size:13px;color:var(--pink)}
 .stprev{width:100%;height:200px;border-radius:12px;border:3px solid var(--edge);display:block}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:10px}.gbtn svg{width:22px;height:22px;background:#fff;border-radius:50%;padding:2px;box-sizing:border-box}
-.homestad{width:100%;height:210px;border-radius:12px;border:3px solid var(--edge);display:block;margin:6px 0 4px}
 .bigpos{display:block;font-family:var(--display);font-size:30px;line-height:1.1;color:var(--bluel)}
 .matchup dd small{display:block;font-weight:600;color:var(--muted);font-size:11px}
 .ctabs.four{grid-template-columns:repeat(4,1fr)!important}.ctabs.four button{font-size:14px!important}
@@ -5131,7 +5130,7 @@ function drawIsoStadium(g,X,Y,W,H,sp,ts,big){
     }
     /* end walls */
     if(!front){poly([pt(u1,0,0),pt(u1,d,0),pt(u1,d,h),pt(u1,0,.35)],'#3A3350',E,lw);}
-    poly([pt(u0,0,0),pt(u0,d,0),pt(u0,d,front?h:h),pt(u0,0,.35)],'#5D5A66',E,lw);
+    if(!sp.bowl)poly([pt(u0,0,0),pt(u0,d,0),pt(u0,d,front?h:h),pt(u0,0,.35)],'#5D5A66',E,lw);
     /* second tier, glass boxes in between */
     if(D.tier){var d2=d+D.tier,h2=h+D.tier*1.25;
       poly([pt(u0,d,h),pt(u1,d,h),pt(u1,d2,h2),pt(u0,d2,h2)],'#2A2440',E,lw);
@@ -5181,6 +5180,7 @@ function drawIsoStadium(g,X,Y,W,H,sp,ts,big){
   if(sp.shop)house(PX+8,10+Math.min(2,sp.bar),3.5+sp.shop*.8,5,2.2+sp.shop*.5,'#5D5A66','#13ADEC','SHOP','#F4EFF7');
   if(sp.snack)house(6,PY+8,3.5+sp.snack*.8,4,1.8+sp.snack*.45,'#D9A07A','#F2C623','FOOD','#EC3C85');
 }
+window.__iso=drawIsoStadium; /* src/city.js puts the same ground in the city on the home screen */
 function drawTownStadium(g,T,ts){
   var x=T,y=T*.3,w=13*T,h=(TSHIFT+5)*T+T*.4;
   drawIsoStadium(g,x,y,w,h-T*1.2,isoSpec(),ts);
@@ -5188,34 +5188,6 @@ function drawTownStadium(g,T,ts){
   tRect(g,7*T+T*.12,(TSHIFT+5)*T+T*.05,T*.76,T*.95,'#1D1B1A');tRect(g,7*T+T*.22,(TSHIFT+5)*T+T*.15,T*.56,T*.85,'#0F0D16');
   drawSign(g,7.5*T,(TSHIFT+5)*T-T*.85,(C.stadium.name||'STADIUM').toUpperCase(),'#EC3C85','#16131F',T*1.15);
 }
-/* the same on a big screen: the picture runs to the edges, with a row of trees around it and room for the bar at the bottom */
-function drawHomeBig(g,w,h,ts){
-  var T=Math.max(26,Math.min(46,Math.round(w/18))),xx,yy,b=h-T*3.4;
-  for(yy=0;yy*T<h;yy++)for(xx=0;xx*T<w;xx++){tRect(g,xx*T,yy*T,T,T,(xx+yy)%2?'#7CC46A':'#76BE64');if((xx*11+yy*5)%17===0)[['#EC3C85',.25,.3],['#F4EFF7',.6,.55],['#13ADEC',.35,.7]].forEach(function(f){tRect(g,xx*T+T*f[1],yy*T+T*f[2],T*.14,T*.14,f[0]);});}
-  tRect(g,w/2-T*.7,b-T,T*1.4,T*2,'#E8D58E');tRect(g,0,b,w,T*1.2,'#E8D58E');
-  for(xx=0;xx*T<w;xx++)drawTree(g,xx*T,0,T);
-  for(yy=1;yy*T<h;yy++){if(yy*T>b-T&&yy*T<b+T*1.2)continue;drawTree(g,0,yy*T,T);drawTree(g,w-T,yy*T,T);}
-  for(xx=2;xx*T<w-T*2;xx+=4)if(Math.abs(xx*T+T/2-w/2)>T*1.6){tRect(g,xx*T+T*.45,b-T*.7,T*.1,T*.75,'#1D1B1A');tRect(g,xx*T+T*.32,b-T*.85,T*.36,T*.2,'#1D1B1A');tRect(g,xx*T+T*.36,b-T*.82,T*.28,T*.12,'#FFF3B0');}
-  drawIsoStadium(g,T*1.2,T*1.1,w-T*2.4,b-T*2.1,isoSpec(),ts,false);
-  drawSign(g,w/2,b-T*.1,(C.stadium.name||C.you.name).toUpperCase(),'#EC3C85','#16131F',T*1.05);
-}
-/* the home screen: your ground with a little of the complex around it (Jur, 17 Dec) */
-function drawHomeComplex(cv,ts){
-  var d=window.devicePixelRatio||1,w=cv.clientWidth||340,h=cv.clientHeight||200;
-  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
-  var g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.imageSmoothingEnabled=false;
-  if(wide()){drawHomeBig(g,w,h,ts);return;}
-  var T=Math.max(14,Math.round(w/16));
-  for(var yy=0;yy*T<h;yy++)for(var xx=0;xx*T<w;xx++)tRect(g,xx*T,yy*T,T,T,(xx+yy)%2?'#7CC46A':'#76BE64');
-  /* path to the gate, lamps, trees on the sides */
-  tRect(g,w/2-T*.6,h-T*1.3,T*1.2,T*1.3,'#E8D58E');tRect(g,0,h-T*.75,w,T*.75,'#E8D58E');
-  for(yy=0;yy*T<h-T;yy++){drawTree(g,0,yy*T,T);drawTree(g,w-T,yy*T,T);}
-  [[T*1.6,h-T*1.2],[w-T*2.2,h-T*1.2]].forEach(function(q){tRect(g,q[0]+T*.45,q[1]+T*.25,T*.1,T*.65,'#1D1B1A');tRect(g,q[0]+T*.32,q[1]+T*.12,T*.36,T*.2,'#1D1B1A');tRect(g,q[0]+T*.36,q[1]+T*.15,T*.28,T*.12,'#FFF3B0');});
-  drawIsoStadium(g,T*1.05,T*.1,w-T*2.1,h-T*1.2,isoSpec(),ts,false);
-  drawSign(g,w/2,h-T*1.25,(C.stadium.name||C.you.name).toUpperCase(),'#EC3C85','#16131F',T*1.05);
-}
-var HOMECX={raf:0};
-function homeLoop(ts){var cv=document.getElementById('homestad');if(!cv||!cv.isConnected){HOMECX.raf=0;return;}try{drawHomeComplex(cv,ts);}catch(e){}HOMECX.raf=requestAnimationFrame(homeLoop);}
 function drawPin(g,cx,cy,T,col,kind,ts,hot){
   var b=Math.sin(ts/320+cx)*T*.08-(hot?T*.12:0),y=cy+b,r=T*.46;
   g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(cx,cy+T*.62,T*.22,T*.07,0,0,7);g.fill();
@@ -6102,6 +6074,7 @@ window.addEventListener('resize',function(){
 function hideCareer(){root.hidden=true;document.getElementById('app').hidden=false;}
 function showCareer(){root.hidden=false;document.getElementById('app').hidden=true;document.getElementById('overlay').hidden=true;var g=thawGames();render();if(g)openGlobe(g);}
 window.__showCareer=showCareer;
+window.__careerRedraw=function(){if(!root.hidden&&C)render();};
 /* ---------- games survive a refresh too (Jur, 22 Dec): every game or drill of about ten darts or more ----------
    render() keeps the running game on this device: 'play' for the training ground and The Back Stage (ui.play), 'trial' for the
    trial, and 'globe' for Around the Globe (sent by its frame). A new game that lives in ui.play is kept by itself, as long as it
@@ -6161,18 +6134,20 @@ function render(){
   else{
     var gfull=ui.tab==='town'&&ui.play&&((ui.play.kind==='bj'&&ui.play.stage!=='stake')||(ui.play.kind==='pusher'&&ui.play.stage!=='buy')||(ui.play.kind==='x01'&&ui.play.stage!=='setup'));
     if(gfull)h='<div class="gfull">'+adStrip(true)+renderPlay()+'</div>';else{
-    h='<header class="ch"><div class="cclub">'+crest(C.you)+'<div><b>'+esc(C.you.name)+'</b><span>Season '+C.season+' · '+lgName(myLevel())+'</span></div></div><div class="cmoney">'+money(C.money)+'<span>'+C.fans.toLocaleString('en-US')+' fans</span></div></header>';
+    var big=wide();
+    h=big?'<header class="ch"><div class="cclub">'+crest(C.you)+'<div><b>'+esc(C.you.name)+'</b><span>Season '+C.season+' · '+lgName(myLevel())+'</span></div></div><div class="cmoney">'+money(C.money)+'<span>'+C.fans.toLocaleString('en-US')+' fans</span></div></header>':'';
     /* four tabs (Jur, 17 Dec): Season holds Table, Fixtures and Cups; the old Club tab went to the Club Museum and Settings */
     if(ui.tab==='table'||ui.tab==='fixtures'||ui.tab==='cups'){ui.sub=ui.tab;ui.tab='season';}
     if(ui.tab==='club'){ui.tab='town';ui.bld='trophy';}
+    if(!big)h+=cityHead();
     var sub=ui.sub||'table';
-    h+='<nav class="ctabs four">'+[['home','Home'],['season','Season'],['town','Complex'],['settings','Settings']].map(function(t){return '<button type="button" data-tab="'+t[0]+'" aria-pressed="'+(ui.tab===t[0])+'">'+t[1]+'</button>';}).join('')+'</nav><main class="cmain">';
-    if(ui.tab==='season'&&threeUp())h+='<div class="s3"><span class="label">Table</span>'+renderTable()+'</div><div class="s3"><span class="label">Fixtures</span>'+renderFixtures()+'</div><div class="s3"><span class="label">Cups</span>'+renderCups()+'</div>';
+    h+=(big?'<nav class="ctabs five">'+[['home','City'],['season','Season'],['town','Complex'],['club','Club'],['settings','Settings']].map(function(t){return '<button type="button" data-tab="'+t[0]+'" aria-pressed="'+(navOn()===t[0])+'">'+t[1]+'</button>';}).join('')+'</nav>':'')+'<main class="cmain">';
+    if(ui.tab==='season'&&threeUp())h+='<div class="s3"><span class="label">Table</span>'+renderTable()+cityLink()+'</div><div class="s3"><span class="label">Fixtures</span>'+renderFixtures()+'</div><div class="s3"><span class="label">Cups</span>'+renderCups()+'</div>';
     else{
     if(ui.tab==='season')h+='<div class="seg three subtabs">'+[['table','Table'],['fixtures','Fixtures'],['cups','Cups']].map(function(t){return '<button type="button" data-tab="'+t[0]+'" aria-pressed="'+(sub===t[0])+'">'+t[1]+'</button>';}).join('')+'</div>';
-    h+=ui.tab==='home'?renderHome():ui.tab==='season'?(sub==='fixtures'?renderFixtures():sub==='cups'?renderCups():renderTable()):ui.tab==='town'?renderTown():wide()?'<div class="sc">'+renderSettings()+'</div>':renderSettings();
+    h+=ui.tab==='ladder'?renderLadder():ui.tab==='home'?renderHome():ui.tab==='season'?(sub==='fixtures'?renderFixtures():sub==='cups'?renderCups():renderTable())+cityLink():ui.tab==='town'?renderTown():wide()?'<div class="sc">'+renderSettings()+'</div>':renderSettings();
     }
-    h+='</main>';}
+    h+='</main>'+(big||ui.play?'':cityBar());}
     if(ui.modal==='report'&&C.lastReport)h+=renderReport();
   }
   root.classList.toggle('isfull',!!(C&&gfull));if(C&&gfull)root.scrollTop=0;
@@ -6182,7 +6157,7 @@ function render(){
   root.dataset.view=vk;
   root.innerHTML=h;keepS.forEach(function(k){var e=k&&k[1]&&root.querySelector(k[0]);if(e)e.scrollTop=k[1];});keepGames();
   if(window.MBAuto&&document.getElementById('mbautoplay'))try{MBAuto.paint();}catch(e){}
-  if(document.getElementById('homestad')&&!HOMECX.raf)HOMECX.raf=requestAnimationFrame(homeLoop);
+  if(window.MBCity){var cy=C&&!gfull?root.querySelector('.cy'):null;if(cy)MBCity.mount(cy,ui.tab==='ladder'?peekData():cityData());else MBCity.mount(null);}
   if(C&&ui.tab==='town'){
     if(!ui.bld)initTown();
     if(document.getElementById('gym'))initRoom('gym',drawGym,function(k){ui.sel=k;render();});
@@ -6253,16 +6228,87 @@ function renderTrial(){
   }
   return h+'</div>';
 }
+/* ---------- the city (Jur, Dec 2026): every league has its own city, with your ground in it and the season as a road ----------
+   The picture, the bus and the ground are in src/city.js; here is what goes in, and the head and the bar around it. On a phone the
+   city fills the home screen; the cards that used to stand under each other are in a sheet (News), which opens by itself when you have to choose something. */
+function navOn(){return ui.tab==='ladder'?'season':ui.tab==='town'&&ui.bld==='trophy'?'club':ui.tab;}
+function fitPx(t,max,room){return Math.max(6,Math.min(max,Math.floor(room/Math.max(1,t.length)*10)/10));}
+/* your own matches of this season in the league or the Q-School, in order */
+function myRounds(){
+  var l=myLevel(),q=l===QL,fx=q?C.q.fixtures||[]:C.fixtures[l]||[],rs=q?C.q.results||[]:C.results[l]||[],out=[];
+  fx.forEach(function(f,r){for(var i=0;i<f.length;i++){var p=f[i];if(p[0]!=='you'&&p[1]!=='you')continue;
+    var home=p[0]==='you',sc=rs[r]&&rs[r][i],us=sc?(home?sc[0]:sc[1]):0,th=sc?(home?sc[1]:sc[0]):0;
+    out.push({opp:home?p[1]:p[0],home:home,k:sc?(us>th?'w':us<th?'l':'d'):'',sc:sc?us+'–'+th:''});break;}});
+  return out;
+}
+function myPos(){if(C.seasonEnd)return sePos();return table(myLevel()).findIndex(function(x){return x.id==='you';})+1;}
+function cityHead(){
+  var lv=levelFromXp(C.xp),a=xpFor(lv),b=lv<100?xpFor(lv+1):a+1,p=lv<100?clamp((C.xp-a)/(b-a),0,1):1,l=myLevel(),w=C.you.name.trim().split(/\s+/),k=1,best=1e9,i;
+  /* the name left and right of the badge; one word: the season takes the other side */
+  for(i=1;i<w.length;i++){var d=Math.abs(w.slice(0,i).join(' ').length-w.slice(i).join(' ').length);if(d<best){best=d;k=i;}}
+  var n1=w.slice(0,k).join(' ').toUpperCase(),n2=w.length>1?w.slice(k).join(' ').toUpperCase():'SEASON '+C.season,room=(Math.min(window.innerWidth,480)-116)/2,home=ui.tab==='home',M=window.MBCity,cols=C.you.colours,rd=home?myRounds():[];
+  function nm(t){return '<span style="font-size:'+fitPx(t,14,room)+'px">'+esc(t)+'</span>';}
+  return '<header class="cy-head"><button type="button" class="cy-flag" data-tab="home" aria-label="'+esc(C.you.name)+', to the city"'+(M?' style="background-image:url('+M.facets(cols)+')"':'')+'>'+nm(n1)+(M?'<img alt="" src="'+M.badge(cols)+'">':'')+nm(n2)+'</button>'
+   +'<div class="cy-row"><div class="cy-lv"><span>LEVEL '+lv+'</span><i class="cy-xp" role="img" aria-label="'+Math.round(p*100)+' percent of the way to the next level"><b style="width:'+Math.round(p*100)+'%"></b></i></div><div class="cy-mn"><span><em>'+ord(myPos()).toUpperCase()+'</em> OF '+(l===QL?QN:PER)+'</span><span class="g">'+money(C.money)+(M?'<img alt="" src="'+M.icon('coin',cols)+'">':'')+'</span></div></div>'
+   +(home?'<div class="cy-pips" role="img" aria-label="'+rd.filter(function(x){return x.k;}).length+' of '+rd.length+' league matches played">'+rd.map(function(x,j){return '<i class="'+(x.k||(j===rd.findIndex(function(y){return !y.k;})?'n':''))+'"></i>';}).join('')+'</div>'
+     +'<button type="button" class="cy-place" data-tab="ladder"><b>'+(M?esc(M.cities[l].name).toUpperCase():'')+'</b><span>'+lgName(l).toUpperCase()+'</span></button>'
+    :'<div class="cy-title"><button type="button" class="btn shoot" data-tab="home">CITY</button><h1>'+cityTitle()+'</h1><i></i></div>')+'</header>';
+}
+function cityTitle(){return ui.tab==='ladder'?(ui.peek!=null&&window.MBCity?esc(MBCity.cities[ui.peek].name):'All cities'):ui.tab==='season'?'Season '+C.season:ui.tab==='settings'?'Settings':ui.bld==='trophy'?'Club':'Complex';}
+/* the big button in the middle always does the next thing */
+function cityGo(){
+  if(C.seasonEnd)return myTie()?['playoff',keptFor(upNext())?'BACK TO<br>THE MATCH':'PLAY THE<br>PLAY-OFF']:['nextseason','START<br>SEASON '+(C.season+1)];
+  var m=nextMatch();return ['play',m&&keptFor(m)?'BACK TO<br>THE MATCH':'GO TO<br>THE MATCH'];
+}
+function cityBar(){
+  var M=window.MBCity,c=C.you.colours,on=navOn(),go=cityGo();
+  function it(t,ic,l){return '<button type="button" class="it" data-tab="'+t+'" aria-pressed="'+(on===t)+'">'+(M?'<img alt="" src="'+(ic==='badge'?M.badge(c):M.icon(ic,c))+'">':'')+l+'</button>';}
+  return '<nav class="cy-bar" aria-label="Main menu">'+it('town','complex','COMPLEX')+it('season','season','SEASON')+'<button type="button" class="cy-go" data-c="'+go[0]+'">'+(M?'<img alt="" src="'+M.ride(myLevel(),c)+'">':'')+'<span>'+go[1]+'</span></button>'+it('club','badge','CLUB')+it('settings','gear','SETTINGS')+'</nav>';
+}
+function nextInfo(m){
+  if(!m)return '<b>All matches played</b><span>The season is being worked out.</span>';
+  var opp=team(m.opp),oi=teamInfo(m.opp);
+  return '<small>'+esc(m.title)+' · '+(m.home?'home':'away')+'</small><b>'+esc(opp.name)+'</b><span>'+flag(opp.country)+' '+esc(opp.country)+' · '+ord(oi.pos)+' in the '+lgName(oi.l)+'</span><span>Form '+formHtml(oi.form)+'</span>';
+}
+function cityData(){
+  var l=myLevel(),rd=myRounds(),cur=rd.findIndex(function(x){return !x.k;}),m=C.seasonEnd?null:nextMatch(),g=isoSpec();
+  if(cur<0)cur=rd.length;g.cols=C.you.colours;
+  var up=C.seasonEnd?upNext():m,cup=!!(m&&(m.kind==='cup'||m.kind==='qpo'));
+  return {lv:l,league:LEVELS[l],ground:g,cur:cur,cup:cup,stadium:(C.stadium.name||C.you.name).toUpperCase(),opp:up?team(up.opp).name.toUpperCase():'',
+    info:m?nextInfo(m):C.seasonEnd?'<b>Season '+C.season+' is over</b><span>You finished '+ord(sePos())+'.</span>':nextInfo(null),
+    nodes:rd.map(function(x,i){return {k:x.k,t:'Match '+(i+1)+(x.k?', '+{w:'won',d:'drew',l:'lost'}[x.k]:''),h:'<small>Match '+(i+1)+' · '+(x.home?'home':'away')+'</small><b>'+esc(team(x.opp).name)+'</b><span>'+(x.k?'<i class="res '+x.k+'">'+x.sc+'</i>':'Still to be played')+'</span>'};})};
+}
+/* a look at a city you have already been to */
+function peekData(){return {lv:ui.peek,league:LEVELS[ui.peek],ground:{},cur:0,nodes:[],peek:true};}
+function beenTo(l){return l===myLevel()||C.history.some(function(x){return x.level===l;});}
+function renderLadder(){
+  var M=window.MBCity,me=myLevel(),h='';if(!M)return '';
+  if(ui.peek!=null)return '<div class="cy-peek">'+M.html(peekData())+'</div><button type="button" class="btn ghost wide" data-tab="ladder">Back to all cities</button>';
+  LEVELS.forEach(function(n,l){
+    var c=M.strip(l),been=beenTo(l),up=l<me&&!been;
+    h+='<button type="button" class="cy-strip'+(l===me?' me':'')+(up?' lock':'')+'" '+(l===me?'data-tab="home"':'data-peek="'+l+'"')+(been?'':' disabled')+' aria-label="'+esc(c.name)+', '+n+(l===me?', you are here':up?', not yet':'')+'"><i style="background-image:url('+c.src+');--t:'+c.top+'"></i><b><em>'+(l===QL?'Q':l+1)+'</em> '+esc(c.name).toUpperCase()+'</b><small>'+n+'</small>'
+     +(l===me?'<span class="you">YOU ARE HERE</span><img alt="" src="'+M.ride(l,C.you.colours)+'">':been?'<span class="ok">VISITED</span>':up?'<span>NOT YET</span>':'')+'</button>';
+  });
+  return '<div class="cy-ladder">'+h+'</div>';
+}
+function cityLink(){return '<button type="button" class="btn ghost wide" data-tab="ladder">See all cities</button>';}
+function mustChoose(){return !!(C.seasonEnd||showStepHint());}
+function sheetKey(){return C.season+'|'+(C.seasonEnd?'end'+(myTie()?'po':''):'hint');}
+function sheetOpen(){return ui.sheet===true||(mustChoose()&&ui.sheetOff!==sheetKey());}
 function renderHome(){
+  var scene=window.MBCity?MBCity.html(cityData()):'';
   if(wide()){
-    /* your ground is the big picture; everything else comes in the column next to it (or under it on a tablet held upright) */
-    return '<div class="hl"><canvas id="homestad" class="homestad" aria-label="Your stadium"></canvas><div class="hlbar"><p class="cmuted">'+clubLine()+'</p><button type="button" class="btn primary" data-c="gocomplex">Go to the complex</button></div></div><div class="hr">'+homeParts(true)+'</div>';
+    /* the city is the big picture; everything else comes in the column next to it (or under it on a tablet held upright) */
+    return '<div class="hl">'+scene+'</div><div class="hr">'+homeParts(true)+'</div>';
   }
-  return homeParts(false);
+  if(!C.seasonEnd&&!nextMatch()){advanceSims();save();}
+  var open=sheetOpen(),dot=!C.seasonEnd&&!C.sponsor;
+  return scene+(open?'<div class="cy-sheet"><div class="cy-sh"><h2>'+(C.seasonEnd?'End of the season':'News')+'</h2><button type="button" class="btn" data-c="sheetx">Close</button></div><div class="cy-sb">'+homeParts(false)+'</div></div>'
+    :'<button type="button" class="cy-news'+(dot?' alert':'')+'" data-c="sheet"'+(dot?' aria-label="News, a sponsor is waiting"':'')+'>NEWS</button>');
 }
 function clubLine(){return esc(capacity().toLocaleString('en-US'))+' seats · '+C.fans.toLocaleString('en-US')+' fans · '+esc(STAND_LV[maxStand()][0])+(C.sponsor?' · shirt sponsor '+esc(C.sponsor.brand):'');}
 function homeParts(big){
-  var h=big?legendBar():legendBar()+sponsorHome();
+  var h=big?legendBar():sponsorHome();
   if(C.seasonEnd){
     var se=C.seasonEnd,lv=myLevel(),pos=sePos(),t=myTie();
     var fate=lv===QL?([].concat(se.q.up).indexOf('you')>=0?'promoted to the '+lgName(NL-1):''):pos<=2&&lv>0?'promoted automatically':pos>=PER-1&&lv<NL-1?'relegated':lv===NL-1&&pos>=PER-2?'relegated to the Q-School':'';
@@ -6283,15 +6329,12 @@ function homeParts(big){
       h+='<section class="ccard hint"><span class="label">A tough start</span><h2>You are '+ord(sr.pos)+' after '+sr.P+' games</h2>'
        +'<p class="cmuted">If this league is too strong for now, you can drop down to the '+lgName(sr.l+1)+'. The season then starts again from matchday 1, and the cups restart too. You keep your money, fans and XP. Going back up has to be earned on the pitch.</p>'
        +(ui.confirmStep?stepConfirmHtml():'<button type="button" class="btn ghost wide" data-c="step1">Drop down a league</button><button type="button" class="btn ghost wide" data-c="stepskip">Keep fighting</button>')+'</section>';}
-    h+='<section class="ccard"><span class="label">'+esc(m.title)+' · '+(m.home?'home':'away')+'</span>'
+    if(big)h+='<section class="ccard"><span class="label">'+esc(m.title)+' · '+(m.home?'home':'away')+'</span>'
      +'<div class="vs">'+crest(C.you)+'<b>'+esc(C.you.name)+'</b><span>vs</span><b>'+esc(opp.name)+'</b>'+crest(opp)+'</div>'
      +'<p class="cmuted">'+flag(opp.country)+' '+esc(opp.country)+' · '+ord(oi.pos)+' in the '+lgName(oi.l)+' · form '+formHtml(oi.form)+'</p>'
      +'<button type="button" class="btn primary wide" data-c="play">'+(keptFor(m)?'Back to the match':'Go to the match')+'</button></section>';
-    /* your ground and club right under the match, with the way to the complex (Jur, 17 Dec) */
     if(big)h+=sponsorHome();
-    else h+='<section class="ccard homeclub"><span class="label">Your club</span><canvas id="homestad" class="homestad" aria-label="Your stadium"></canvas>'
-     +'<p class="cmuted">'+clubLine()+'</p>'
-     +'<button type="button" class="btn ghost wide" data-c="gocomplex">Go to the complex</button></section>';
+    h+='<section class="ccard"><span class="label">Your club</span><p class="cmuted">'+clubLine()+'</p><button type="button" class="btn ghost wide" data-c="gocomplex">Go to the complex</button></section>';
     var l=myLevel(),tb=table(l),pos=tb.findIndex(function(x){return x.id==='you';});
     if(l===QL&&C.q.po)h+=qBracketCard();
     h+='<section class="ccard"><span class="label">'+lgName(l)+(l===QL?' · top 2 up, 3 to 8 play off':'')+'</span>'+miniTable(tb,pos,l)+'<button type="button" class="btn ghost wide" data-tab="table">Full table</button></section>';
@@ -6560,8 +6603,10 @@ root.addEventListener('input',function(e){
 });
 root.addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b||b.disabled)return;var d=b.dataset;
-  if(d.tab){if(C)endPlay();ui.tab=d.tab;if(d.tab==='season'&&!ui.sub)ui.sub='table';ui.tableLv=null;ui.cupView=null;ui.confirmStep=false;ui.play=null;ui.bld=null;return render();}
+  if(d.cyn!==undefined)return; /* the city shows its own note about a match (src/city.js) */
+  if(d.tab){if(C)endPlay();ui.peek=null;ui.sheet=false;root.scrollTop=0;ui.tab=d.tab;if(d.tab==='season'&&!ui.sub)ui.sub='table';ui.tableLv=null;ui.cupView=null;ui.confirmStep=false;ui.play=null;ui.bld=null;return render();}
   if(C){
+    if(d.peek!==undefined){ui.peek=+d.peek;root.scrollTop=0;return render();}
     if(d.leave){townLeave();return render();}
     if(d.go==='globe'){openGlobe();return;}
     if(d.go){ui.bld=d.go;ui.play=null;ui.sel=d.go==='stadium'?'st0':null;return render();}
@@ -6615,7 +6660,9 @@ root.addEventListener('click',function(e){
         C=c;applyNames();ensureExtras();save();ui.restoreMsg=null;ui.code=null;ui.codeMsg=null;ui.trial=null;ui.tab='home';render();
       }).catch(function(){ui.restoreMsg='That code did not work. Check that you pasted all of it.';render();});
       return;
-    case 'play':playNext();return;
+    case 'sheet':ui.sheet=true;break;
+    case 'sheetx':ui.sheet=false;if(mustChoose())ui.sheetOff=sheetKey();break;
+    case 'play':if(ui.tab==='home'&&window.MBCity){MBCity.leave(function(){playNext();});return;}playNext();return;
     case 'cloudin':CLOUD.msg='';oauthGo();return;
     case 'cloudout':cloudSignOut();return;
     case 'cloudsync':CLOUD.msg='';cloudSync(true);return;

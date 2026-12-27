@@ -27,6 +27,8 @@ Testen zonder Firebase kan met twee tabbladen in één browser: zet `?localtest`
 - `index.html`: het complete spel (wordt gemaakt door `build.py`, niet met de hand aanpassen)
 - `src/game.html`: het spel
 - `src/wide.css`: de indeling voor laptop en tablet (vanaf 700 x 520 pixels); een telefoon merkt hier niets van
+- `src/city.js` en `src/city.css`: het thuisscherm, een stad per league met het seizoen als weg; je eigen stadion wordt er in de browser in getekend
+- `img/city/`: de dertien steden als plaatje, gemaakt met `python3 art/bake.py` uit de tekeningen in `art/`
 - `src/camera.js`: de camerascore (kalibratie, pijlherkenning, correctiescherm, trainingsfoto's)
 - `src/online.js`: online 1 vs 1 (wedstrijdcode, beurten doorgeven via Firebase)
 - `manifest.webmanifest`, `sw.js`, `icon-*.png`: zodat het spel als app op je telefoon werkt, ook offline

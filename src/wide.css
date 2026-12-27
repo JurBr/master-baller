@@ -36,12 +36,14 @@
   .seg.ten button{min-height:42px;font-size:15px}.subtabs button{min-height:44px;font-size:15px}
   .vs b{font-size:20px}
 
-  /* home: your ground as the big picture, the rest next to it */
-  #career[data-view="home"]>.cmain{display:grid;padding:0;gap:0;grid-template-rows:42% auto;align-content:start}
+  .ctabs.five{grid-template-columns:repeat(5,1fr)!important}
+  .cy-ladder{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px;padding:6px}.cy-strip,.cy-strip.me{height:128px}.cy-peek{height:calc(100vh - 150px)}.cy-peek .cy{border-radius:10px}
+  .cy-tag{font-size:9px}@media (min-aspect-ratio:11/10){.cy-tag{font-size:11px}}.cy-pop{font-size:16px;top:18px}
+
+  /* home: the city as the big picture, the rest next to it */
+  #career[data-view="home"]>.cmain{display:grid;padding:0;gap:0;grid-template-rows:62% auto;align-content:start}
   .hl{position:relative;min-width:0;min-height:0;overflow:hidden}
-  .hl .homestad{width:100%;height:100%;margin:0;border:0;border-radius:0}
-  .hlbar{position:absolute;left:18px;right:18px;bottom:18px;display:flex;align-items:center;gap:16px;background:rgba(22,19,31,.92);border:3px solid var(--edge);border-radius:14px;padding:12px 16px;box-shadow:0 5px 0 var(--blue)}
-  .hlbar p{flex:1}.hlbar .btn{min-height:48px;padding:4px 20px;white-space:nowrap}
+  .hl>.cy{position:absolute;inset:0}
   .hr{min-width:0;padding:18px 20px 28px;columns:2;column-gap:14px}
   .hr>*{break-inside:avoid;margin:0 0 14px}
 
@@ -192,7 +194,6 @@
   #panel .row{grid-template-columns:58px 1fr 1fr 1fr;gap:7px}#panel .btn{font-size:15px;padding:4px 2px}#panel .keys,#panel .keys2,#panel .mult{gap:6px}#panel .keys .btn{font-size:16px}
   #panel .zones .btn{font-size:18px}
   .who .wt b{font-size:12px}
-  .hlbar{left:10px;right:10px;bottom:10px;padding:10px 12px;gap:10px}
 }
 @media (min-width:700px) and (max-width:899px) and (min-height:520px) and (min-aspect-ratio:11/10){
   #career.shell{grid-template-columns:150px minmax(0,1fr)}#career.shell>.ch{padding:14px 10px}#career.shell>.ctabs{padding:14px 10px}#career.shell>.ctabs button{font-size:11px!important;padding:0 10px}
