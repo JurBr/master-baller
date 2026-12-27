@@ -377,6 +377,7 @@ function paintLive(){
   else if(D.phase==='full'||D.phase==='takeout')txt='Pull your darts out';
   else if(D.queue.length)txt='Visit read, waiting for the game';
   else txt=D.darts.length?'Dart '+D.darts.length+' seen':'Watching the board';
+  try{if(gi&&gi.mode==='camera'&&window.__match.peek)window.__match.peek(D.phase==='full'||D.phase==='takeout'?[]:ds);}catch(e){}
   if(prop)ds=prop.map(function(d){return d;});
   var key=txt+'|'+ds.map(label).join(',')+'|'+(run.auto?1:0);
   if(el.dataset.k===key&&!run.auto)return;el.dataset.k=key;

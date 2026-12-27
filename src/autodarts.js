@@ -92,17 +92,33 @@ function linked(){return A.wsOk||A.pollOk||Date.now()-A.lastMsg<3000;}
 setInterval(connTick,350);
 
 /* ---------- linking with the game ---------- */
-var run={fix:{},fixN:0,edit:false,sel:-1,pickN:null,lastLen:0,used:false,sig:'',proposed:false,autoT:null,auto:null,testOn:false,stuckSince:0,resetAt:0,resetFail:false};
+var FINISH_MS=5000,VISIT_MS=2000,TAKE_MS=800; /* time to correct before a visit counts: finishes and visits with an unseen dart 5 s (Jur, 27 Dec) */
+var run={slots:[],frozen:false,lastDs:[],last:null,edit:false,sel:-1,pickN:null,lastLen:0,used:false,sig:'',proposed:false,autoT:null,auto:null,testOn:false,stuckSince:0,resetAt:0,resetFail:false};
 function gameInfo(){try{return window.__match&&window.__match.camInfo?window.__match.camInfo():null;}catch(e){return null;}}
 function cancelAuto(){clearTimeout(run.autoT);run.autoT=null;run.auto=null;}
 function sigOf(ds){return ds.map(function(d){return d.n+'.'+d.m+(d.ring?d.ring[0]:'');}).join(',');}
-/* darts of this visit: what Autodarts saw, with the player's corrections on top */
-function visitDarts(ds){
-  var out=[],n=Math.max(ds.length,run.fixN);
-  for(var i=0;i<Math.min(3,n);i++){var d=run.fix[i]||ds[i];if(!d)break;out.push(d);}
-  return out;
+/* the visit is a list of slots: {src: which dart of Autodarts, or -1 when the player added it, fix: the correction or null}.
+   An added dart keeps its own place, so a dart thrown after it comes behind it. Once the darts are out of the board the
+   list is frozen: it no longer looks at the board, so a late correction can't end up in the next visit. */
+function sync(ds){
+  if(run.frozen)return;
+  run.slots=run.slots.filter(function(s){return s.fix||s.src<ds.length;});
+  for(var k=0;k<ds.length;k++)if(!run.slots.some(function(s){return s.src===k;}))run.slots.push({src:k,fix:null});
+  if(ds.length)run.lastDs=ds;
 }
-function clearFix(){run.fix={};run.fixN=0;run.edit=false;run.sel=-1;run.pickN=null;}
+function slotDarts(){return run.slots.map(function(s){return s.fix||run.lastDs[s.src];}).filter(Boolean).slice(0,3);}
+function freeze(){run.slots=slotDarts().map(function(d){return {src:-1,fix:d};});run.frozen=true;log('board empty, visit kept: '+slotDarts().map(label).join(','));}
+function clearFix(){run.slots=[];run.frozen=false;run.lastDs=[];run.edit=false;run.sel=-1;run.pickN=null;}
+/* the visit counts: remember it for Back, and ignore its darts while they are still in the board */
+function closeVisit(ds){
+  run.last={slots:run.slots.slice(),ds:run.lastDs,frozen:run.frozen};
+  run.used=!run.frozen&&ds.length>0;run.proposed=false;run.sig='';cancelAuto();clearFix();
+}
+function confirmNow(){
+  var g=gameInfo();if(!g||!g.proposal||run.used||run.edit)return;
+  closeVisit(A.state?A.state.darts:[]);
+  log('auto confirm');try{window.__match.confirmVisit(true);}catch(e){log('confirm error '+e);}
+}
 function step(){
   var gi=gameInfo(),st=A.state;
   var wants=!!(gi&&gi.mode==='autodarts'&&gi.inMatch);
@@ -119,29 +135,32 @@ function step(){
     run.startAt=0;run.used=ds.length>0;run.lastLen=ds.length;log('darts already on the board at the start: '+ds.length);
   }
   /* a new visit starts on the board once the darts are out */
-  if(!ds.length&&run.lastLen){run.used=false;run.sig='';if(!run.edit)clearFix();}
+  if(!ds.length&&run.lastLen){
+    if(run.used||!run.slots.length||!gi.kind){run.used=false;run.sig='';clearFix();if(run.last&&!run.last.frozen){run.last={slots:run.last.slots.map(function(s){return {src:-1,fix:s.fix||run.last.ds[s.src]};}),ds:[],frozen:true};}}
+    else if(!run.frozen&&!run.edit&&/reset/.test(lc(st.event))){log('reset in Autodarts: visit dropped');cancelAuto();clearFix();run.sig='';run.proposed=false;window.__match.dropVisit();gi=gameInfo();}
+    else if(!run.frozen)freeze();
+  }
   if(!ds.length&&run.used){run.used=false;run.sig='';}
+  /* the first dart of the next visit is in while the last one still counts down: that one counts now */
+  if(run.frozen&&ds.length&&!run.edit&&gi.proposal){confirmNow();gi=gameInfo();}
   run.lastLen=ds.length;
   /* the player tapped Confirm or Type by hand himself: this visit on the board is done */
-  if(run.proposed&&!gi.proposal){run.proposed=false;cancelAuto();clearFix();if(ds.length)run.used=true;log('visit closed in the game');}
+  if(run.proposed&&!gi.proposal){closeVisit(ds);log('visit closed in the game');}
   if(gi.manual&&ds.length&&!run.used){run.used=true;clearFix();log('typed by hand');}
-  var vd=run.used?[]:visitDarts(ds);
+  if(!run.used&&gi.kind)sync(ds);
+  var vd=run.used?[]:slotDarts();
   if(gi.kind&&vd.length&&!run.used){
     var sig=sigOf(vd);
     if(sig!==run.sig||!gi.proposal){
       run.sig=sig;cancelAuto();
       if(window.__match.proposeVisit(vd)){run.proposed=true;log('propose '+vd.map(label).join(','));}
     }
-    var done=vd.length>=3||st&&st.take;
-    if(done&&run.proposed&&!run.autoT&&!run.edit){
-      var ms=st&&st.take?800:2000;
+    gi=gameInfo();
+    var whole=vd.length>=3||!!gi.decided,out=run.frozen||!!(st&&st.take);
+    if((whole||out)&&run.proposed&&!run.autoT&&!run.edit){
+      var ms=gi.kind==='checkout'||!whole?FINISH_MS:out?TAKE_MS:VISIT_MS;
       run.auto={t0:Date.now(),ms:ms};
-      run.autoT=setTimeout(function(){
-        run.autoT=null;run.auto=null;
-        var g=gameInfo();if(!g||!g.proposal||run.used||run.edit)return;
-        run.used=true;run.proposed=false;clearFix();
-        log('auto confirm');try{window.__match.confirmVisit();}catch(e){log('confirm error '+e);}
-      },ms);
+      run.autoT=setTimeout(function(){run.autoT=null;run.auto=null;confirmNow();step();},ms);
     }
   }
   if(run.edit&&(!gi.kind||run.used))clearFix();
@@ -229,7 +248,13 @@ function statusText(){
   if(!linked())return 'Looking for Autodarts on this computer';
   if(run.startAt)return 'Connecting to Autodarts';
   if(st&&st.running===false)return 'Autodarts is stopped: press Start in Autodarts';
-  if(gi&&gi.proposal)return run.auto?'Taking this visit':'Is this right?';
+  if(gi&&gi.proposal){
+    var n=gi.proposal.length;
+    if(gi.decided==='done')return 'Checked out! Wrong? Tap Correct';
+    if(gi.decided==='bust')return 'Bust. Wrong? Tap Correct';
+    if(run.auto)return n<3&&!gi.decided?(3-n)+(n===2?' dart':' darts')+' not seen: a miss':'Taking this visit';
+    return n<3?'Dart '+n+' seen':'Is this right?';
+  }
   if(run.resetAt)return 'Resetting Autodarts';
   if(st&&st.darts.length&&run.used&&run.resetFail)return 'Press Reset in Autodarts';
   if(st&&st.darts.length&&run.used&&run.stuckSince&&Date.now()-run.stuckSince>5000)return 'Autodarts did not see the takeout';
@@ -269,7 +294,7 @@ function paint(){
 /* ---------- correcting single darts ---------- */
 var ORDERN=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20];
 function editHtml(){
-  var st=A.state,vd=visitDarts(st?st.darts:[]);
+  var vd=slotDarts();
   var h='<div class="camhead"><span class="dot" aria-hidden="true"></span><b>'+(run.sel<0?'Tap the dart to fix':'Dart '+(run.sel+1)+': what did it hit?')+'</b><span class="tag">Autodarts</span></div><div class="slots">';
   for(var i=0;i<3;i++){
     var d=vd[i],can=i<=vd.length;
@@ -288,14 +313,14 @@ function editHtml(){
   return h;
 }
 function editClick(a,b){
-  if(a==='correct'){if(run.edit){run.edit=false;run.sel=-1;run.pickN=null;log('correct closed');}else{run.edit=true;run.sel=-1;run.pickN=null;cancelAuto();log('correct opened');}}
+  if(a==='correct'){if(run.used)return;if(run.edit){run.edit=false;run.sel=-1;run.pickN=null;log('correct closed');}else{run.edit=true;run.sel=-1;run.pickN=null;cancelAuto();log('correct opened');}}
   else if(a==='slot'){run.sel=+b.dataset.i;run.pickN=null;}
   else if(a==='num'){var n=+b.dataset.n;run.pickN=n<0?null:n;}
   else if(a==='miss'||a==='mul'){
     var d;
     if(a==='miss')d={n:0,m:0};
     else{var m=b.dataset.m,n2=run.pickN;d=n2===25?{n:25,m:+m}:m==='1i'?{n:n2,m:1,ring:'inner'}:m==='1o'?{n:n2,m:1,ring:'outer'}:{n:n2,m:+m};}
-    run.fix[run.sel]=d;run.fixN=Math.max(run.fixN,run.sel+1);log('fix dart '+(run.sel+1)+' = '+label(d));
+    if(run.slots[run.sel])run.slots[run.sel].fix=d;else run.slots.push({src:-1,fix:d});log('fix dart '+(run.sel+1)+' = '+label(d));
     run.sel=-1;run.pickN=null;
   }
   else if(a==='done'){run.edit=false;run.sel=-1;run.pickN=null;run.sig='';log('correct done');}
@@ -340,6 +365,24 @@ function showLog(b,txt){var t=document.createElement('textarea');t.className='fi
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='mbautohost'){setHost(e.target.value);closeAll();A.wsTried=0;}},true);
 
 var css=document.createElement('style');css.textContent='#mbautolive button.slot{cursor:pointer;font:inherit;font-family:var(--display);color:var(--chalk);background:#2A2440;border:2px solid var(--edge)}#mbautolive button.slot.on{background:var(--pink);color:var(--soot)}#mbautolive button.slot.sel{outline:3px solid var(--bluel);outline-offset:2px}#mbautolive .adnums{grid-template-columns:repeat(7,1fr);margin-top:8px}#mbautolive .seg{margin-top:8px}#mbautolive .seg.four{grid-template-columns:1fr 1fr}#mbautolive .seg button{min-height:44px}.adstrip{background:var(--slate);border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}.adstrip .slots{display:flex;gap:6px;justify-content:center}.adstrip .slot{flex:0 0 76px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:2px dashed var(--edge);font-family:var(--display);font-size:13px}.adstrip .slot.on{background:var(--pink);color:var(--soot);border-style:solid}.adstrip .slot.miss{border-style:solid;color:var(--bluel)}.adstrip .camhead{display:flex;align-items:center;gap:8px}.adstrip .camhead .tag{margin-left:auto}.adstrip .camnote{margin:0;font-size:12px;color:var(--muted)}.adstrip.mini{flex:0 0 auto;flex-direction:row;align-items:center;gap:6px;padding:4px 8px;margin:0;border-radius:10px;min-height:34px}.adstrip.mini b{font-size:12px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.adstrip.mini .mslots{display:flex;gap:3px}.adstrip.mini .slot{flex:0 0 38px;width:38px;height:24px;font-size:9px;border-radius:6px}.adstrip.mini .btn{min-height:28px;padding:0 8px;font-size:12px;box-shadow:none}.adedit>.actions{display:none}';document.head.appendChild(css);
-window.MBAuto={paint:paint,settingsHtml:settingsHtml,linked:linked,reset:resetBoard,
+/* Back while a visit is on: open the last dart, press again for the one before it */
+function backDart(){
+  if(run.used||!run.slots.length)return false;
+  if(!run.edit){run.edit=true;run.sel=slotDarts().length-1;}
+  else if(run.sel>0)run.sel--;
+  else if(run.sel<0)run.sel=slotDarts().length-1;
+  else return false;
+  run.pickN=null;cancelAuto();log('back to dart '+(run.sel+1));paint();return true;
+}
+function canReopen(){return !!run.last;}
+/* the game went back to before the visit that just counted: put its darts back and open the last one */
+function reopen(){
+  var l=run.last;run.last=null;if(!l)return;
+  cancelAuto();run.slots=l.slots;run.lastDs=l.ds;run.frozen=l.frozen;run.used=false;run.proposed=false;run.sig='';
+  run.edit=true;run.sel=slotDarts().length-1;run.pickN=null;log('visit opened again');step();
+}
+/* the game goes back further than this visit: what is on the board no longer counts */
+function leave(){cancelAuto();clearFix();run.proposed=false;run.sig='';run.last=null;run.used=!!(A.state&&A.state.darts.length);}
+window.MBAuto={backDart:backDart,canReopen:canReopen,reopen:reopen,leave:leave,paint:paint,settingsHtml:settingsHtml,linked:linked,reset:resetBoard,
   _test:{LOG:LOG,A:A,run:run,onRaw:onRaw,toDart:toDart,step:step,setHost:setHost}};
 })();

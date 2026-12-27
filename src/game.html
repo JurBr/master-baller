@@ -1043,7 +1043,7 @@ function applyNk(){try{document.documentElement.style.setProperty('--nk',String(
    The game turns that into whatever the moment needs (pass marks, doubles, a checkout, a penalty, a visit total).
    A camera only has to call window.__match.proposeVisit([board darts]); the player confirms with one tap or corrects by hand.
    The Android app plugs its camera in here by setting window.__cameraSource. This browser has no camera, so a test camera pretends to throw. */
-var cam={proposal:null,manual:false};
+var cam={proposal:null,manual:false,live:null,mark:null};
 function inputMode(){if(window.MBNet&&MBNet.on())return MBNet.input();return (state&&state.input)||settings.input;}
 function hasRealCamera(){return !!window.__cameraSource||!!(window.MBCam&&MBCam.api.hasProfile()&&MBCam.api.supported());}
 function camInMatch(){var a=$('app');return !!state&&a&&!a.hidden&&$('menu').hidden&&$('career').hidden&&$('vs').hidden;}
@@ -1066,7 +1066,7 @@ function cameraKind(){
   if(window.MBNet&&!MBNet.mine())return null;
   var k=visitKind();return k&&visitEmpty(k)?k:null;
 }
-function resetCam(){cam.proposal=null;cam.manual=false;}
+function resetCam(){cam.proposal=null;cam.manual=false;cam.live=null;}
 function bdLabel(d){if(!d.m)return 'miss';if(d.n===25)return d.m===2?'Bull':'25';return (d.m===1?'':d.m===2?'D':'T')+d.n;}
 function bdVal(d){return d.m?d.n*d.m:0;}
 function applyBoardDart(d){
@@ -1084,9 +1084,17 @@ function proposeVisit(darts){
   var k=cameraKind();if(!k||!darts||!darts.length)return false;
   cam.proposal={kind:k,darts:darts.slice(0,3)};render();return true;
 }
-function confirmVisit(){
+/* fill: the darts are out of the board, so what was not seen counts as a miss and the visit never hangs halfway.
+   cam.mark remembers the game from before this visit, so Back can open the whole visit again (Jur, 27 Dec). */
+function confirmVisit(fill){
   var p=cam.proposal,k=visitKind();
   if(!p||p.kind!==k)return;
+  if(fill===true)while(p.darts.length<3)p.darts.push({n:0,m:0});
+  var before=JSON.stringify(state);cam.marking=true;cam.snaps=0;
+  try{applyVisit(p,k);}finally{cam.marking=false;}
+  cam.mark=cam.snaps?{state:before,n:cam.snaps,json:hist[hist.length-1]}:null;
+}
+function applyVisit(p,k){
   cam.proposal=null;
   if(k==='defend'){state.visit.typed=String(p.darts.reduce(function(a,d){return a+bdVal(d);},0));return enterVisit();}
   for(var i=0;i<p.darts.length&&!state.committing;i++)applyBoardDart(p.darts[i]);
@@ -1357,10 +1365,20 @@ function buildDefScene(second,opt){
 
 /* ---------- flow helpers ---------- */
 var autoT=null,commitT=null,animGen=0,hist=[];
-function snap(){hist.push(JSON.stringify(state));if(hist.length>40)hist.shift();}
+function snap(){if(cam.marking)cam.snaps++;else cam.mark=null;hist.push(JSON.stringify(state));if(hist.length>40)hist.shift();}
 function clearAll(){clearTimeout(autoT);clearTimeout(commitT);timers.forEach(clearTimeout);timers=[];animGen++;}
 function rewind(){
-  if(!hist.length||['start','half','full','vsCard','vsFull'].indexOf(state.phase)>=0)return;
+  if(['start','half','full','vsCard','vsFull'].indexOf(state.phase)>=0)return;
+  /* Autodarts: Back goes to the last dart of the visit you are throwing, or opens the visit that just counted */
+  var ad=inputMode()==='autodarts'&&window.MBAuto;
+  if(ad&&cam.proposal&&MBAuto.backDart())return;
+  if(ad&&!cam.proposal&&cam.mark&&hist.length>=cam.mark.n&&hist[hist.length-1]===cam.mark.json&&MBAuto.canReopen()){
+    var mk=cam.mark;clearAll();hist.length-=mk.n;state=JSON.parse(mk.state);if(state.vs)vsKits();state.committing=false;state.ball=null;state.anim=null;state.fx=null;
+    resetCam();cam.mark=null;$('banner').hidden=true;render();MBAuto.reopen();return;
+  }
+  if(!hist.length)return;
+  if(ad)MBAuto.leave();
+  resetCam();
   clearAll();state=JSON.parse(hist.pop());if(state.vs)vsKits();state.committing=false;state.ball=null;state.anim=null;state.fx=null;
   $('banner').hidden=true;render();
 }
@@ -1653,6 +1671,30 @@ function checkoutState(v){
   if(last&&rem<2)return 'bust';
   if(v.darts.length>=(v.max||3))return 'fail';
   return 'open';
+}
+/* the finish as it stands now: darts that count plus the darts the cameras already see. The big number and the
+   three routes follow every dart; the visit itself only counts after the correction time (Jur, 27 Dec) */
+function coLive(){
+  var v=state.visit,o={target:v.target,max:v.max,darts:v.darts.slice()};
+  var more=cam.proposal&&cam.proposal.kind==='checkout'?cam.proposal.darts:cam.live||[];
+  for(var i=0;i<more.length&&checkoutState(o)==='open';i++)o.darts.push({n:more[i].m?more[i].n:0,m:more[i].m});
+  o.st=checkoutState(o);o.rem=o.target-sum(o.darts);o.left=(o.max||3)-o.darts.length;
+  return o;
+}
+function coDecided(){if(!cam.proposal||cam.proposal.kind!=='checkout'||visitKind()!=='checkout')return null;var st=coLive().st;return st==='open'?null:st;}
+/* a camera that only hands over whole visits shows its darts here while you throw */
+function peekVisit(ds){if(visitKind()!=='checkout'||!cameraKind())ds=null;var a=JSON.stringify(ds&&ds.length?ds:null);if(a===JSON.stringify(cam.live))return;cam.live=JSON.parse(a);draw();}
+function drawToGo(cx,top,bottom,maxW){
+  var c=coLive(),h=bottom-top,big=c.st==='done'?'Checked out':c.st==='bust'?'Bust':String(c.rem);
+  var sub=c.darts.length?[c.target].concat(c.darts.map(function(d){return d.n*d.m;})).join(' − '):'Check out';
+  var word=c.st==='done'||c.st==='bust',w=Math.min(maxW,Math.max(h*2.5,word?maxW*.8:0));
+  ctx.save();
+  ctx.fillStyle=c.st==='bust'?ARC.blued:ARC.pinkd;rr(cx-w/2,top+4,w,h,8);ctx.fill();
+  ctx.fillStyle=ARC.ink;rr(cx-w/2,top,w,h,8);ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=COL.chalk;ctx.stroke();
+  var ss=Math.min(h*.16,w*.9/Math.max(9,sub.length));
+  label(sub,cx,top+h*.17,Math.max(8,ss),COL.chalk,400,ARC.px);
+  label(big,cx,top+h*.62,Math.min(h*.56,w*.9/Math.max(3,big.length)),c.st==='bust'?ARC.blue:c.st==='done'?ARC.pink:'#FFFFFF',400,ARC.px);
+  ctx.restore();
 }
 function resolveCheckout(){
   var v=state.visit,s=state.shot,st=checkoutState(v),last=v.darts[v.darts.length-1],rem=v.target-sum(v.darts);
@@ -2114,7 +2156,10 @@ function netAmp(t,impact){if(t<impact)return 0;var u=(t-impact)/(1-impact);retur
 function drawGoal(){
   if(state.shot.pen)return drawPenalty();
   var W=cssW,H0=cssH,H=Math.min(H0,W*.86),off=H0-H,s=state.shot,out=s.out,raw=state.shotAnim||0;
-  var gx0=W*.07,gx1=W*.93,gw=gx1-gx0,bar=H*.15,ground=H*.73,zw=gw/3,gh=ground-bar;
+  var gx0=W*.07,gx1=W*.93,gw=gx1-gx0,bar=H*.15,ground=H*.73,zw=gw/3;
+  /* a finish needs room above the bar for the big number: on a low screen the goal gives some of its height */
+  var room=0;if(s.checkout){room=clamp(H0*.27,62,190);bar=Math.min(H*.34,Math.max(bar,room-off));room=Math.min(room,bar+off);}
+  var gh=ground-bar;
   var isGoal=out&&out.type==='goal',IMP=.62;
   var an=isGoal?1-Math.pow(1-Math.min(1,raw/IMP),2):1-Math.pow(1-raw,2);
   ctx.fillStyle=ARC.ink;ctx.fillRect(0,0,W,H0);
@@ -2146,11 +2191,13 @@ function drawGoal(){
   if(isGoal&&raw<IMP)ballAt(bpG.x,bpG.y,r0+(r1-r0)*an);
   ctx.strokeStyle=COL.chalk;ctx.lineWidth=6;ctx.lineJoin='round';
   ctx.beginPath();ctx.moveTo(gx0,ground);ctx.lineTo(gx0,bar);ctx.lineTo(gx1,bar);ctx.lineTo(gx1,ground);ctx.stroke();
-  if(s.checkout&&state.visit&&state.phase==='shot'&&!state.committing)s.routes=zoneRoutes(state.visit.target-sum(state.visit.darts),(state.visit.max||3)-state.visit.darts.length);
+  if(s.checkout&&state.visit&&state.phase==='shot'&&!state.committing){var cl=coLive();s.over=cl.st!=='open';s.routes=cl.st==='open'?zoneRoutes(cl.rem,cl.left):[null,null,null];}
+  if(s.checkout&&state.visit&&state.visit.mode==='checkout'&&state.phase==='shot')drawToGo(gx0+gw/2,bar-room+8,bar-12,gw);
   var routes=s.routes||[null,null,null];
   for(var i=0;i<3;i++){
     var zx=gx0+zw*(i+.5),ph=Math.max(H*.13,30),py=bar+6+ph/2,pw=zw*.88;
     if(s.checkout){
+      if(s.over)continue; /* decided: no routes any more */
       var rt=routes[i];
       plaque(zx,py,pw,ph,ZONE_COL[i],i===0?ARC.pinkd:ARC.blued,rt||'no finish',rt?1:.45);
     }else{
@@ -2298,7 +2345,7 @@ function helpKey(){
 }
 var BACK_SVG='<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>';
 function sitRow(title,mid){
-  var can=hist.length&&state.phase!=='anim';
+  var can=(hist.length||cam.proposal&&inputMode()==='autodarts')&&state.phase!=='anim';
   if(state.vs)return vsStripRow(title,can)+(mid||'');
   /* three columns: the situation, the dart slots in the exact middle, Back and help on the right (Jur, 17 Dec) */
   return '<div class="sit"><div class="t">'+title+'</div><div class="smid">'+(mid||'')+'</div><div class="sbtn"><button type="button" class="ico" data-act="back"'+(can?'':' disabled')+' aria-label="Back one dart">'+BACK_SVG+'<span class="bt">Back</span></button><button type="button" class="ico" data-act="help" aria-label="How this works">?</button></div></div>';
@@ -2373,7 +2420,7 @@ function visitTitle(k){
 function cameraPanel(k){
   var st=state,p=cam.proposal&&cam.proposal.kind===k?cam.proposal:null,ad=inputMode()==='autodarts',real=ad||hasRealCamera(),h='<div class="cam">';
   if(real){
-    if(ad)h='<div class="cam camreal"><div id="mbautolive"></div><div class="actions"><button type="button" class="btn ghost" data-mbauto="correct">Correct</button>'+(p?'<button type="button" class="btn primary" data-cam="ok">Confirm</button>':'')+'</div>';else
+    if(ad)h='<div class="cam camreal"><div id="mbautolive"></div><div class="actions"><button type="button" class="btn ghost" data-mbauto="correct">Correct</button>'+(p&&(p.darts.length>=3||coDecided())?'<button type="button" class="btn primary" data-cam="ok">Confirm</button>':'')+'</div>';else
     h='<div class="cam camreal"><div id="mbcamlive"></div><div class="actions"><button type="button" class="btn ghost" data-mbcam="correct">Correct</button>'+(p?'<button type="button" class="btn primary" data-cam="ok">Confirm</button>':'')+'</div>';
     if(!p&&k==='pass'&&st.scene.directFk)h+='<div class="actions"><button type="button" class="btn shoot" data-act="fk">Shoot direct</button></div>';
     else if(!p&&k==='pass'&&st.scene.range)h+='<div class="actions"><button type="button" class="btn shoot" data-act="shoot">Long shot: '+st.scene.range[0]+'–'+st.scene.range[1]+'</button></div>';
@@ -3244,7 +3291,7 @@ function kitPreview(canvas,kit){
   canvas.width=w*d;canvas.height=h*d;c2.setTransform(d,0,0,d,0,0);c2.clearRect(0,0,w,h);
   ctx=c2;try{player(w/2,h*.92,h*.105,kit,2);}finally{ctx=old;}
 }
-window.__match={kept:savedMatch,resume:resumeMatch,drop:function(k){if(live===k)live=null;dropMatch(k);},vs:vsOpenSetup,start:startCareerMatch,quick:startQuick,proposeVisit:proposeVisit,confirmVisit:confirmVisit,refresh:function(){if(state&&state.scene)render();},manual:function(){cam.manual=true;cam.proposal=null;if(state&&state.scene)render();},camInfo:function(){return {mode:inputMode(),kind:cameraKind(),proposal:cam.proposal?cam.proposal.darts:null,inMatch:camInMatch(),manual:cam.manual};},preview:kitPreview,standPreview:standPreview,resize:function(){resize();render();}};
+window.__match={kept:savedMatch,resume:resumeMatch,drop:function(k){if(live===k)live=null;dropMatch(k);},vs:vsOpenSetup,start:startCareerMatch,quick:startQuick,proposeVisit:proposeVisit,confirmVisit:confirmVisit,peek:peekVisit,dropVisit:function(){if(cam.proposal){cam.proposal=null;render();}},refresh:function(){if(state&&state.scene)render();},manual:function(){cam.manual=true;cam.proposal=null;if(state&&state.scene)render();},camInfo:function(){return {mode:inputMode(),kind:cameraKind(),proposal:cam.proposal?cam.proposal.darts:null,decided:coDecided(),inMatch:camInMatch(),manual:cam.manual};},preview:kitPreview,standPreview:standPreview,resize:function(){resize();render();}};
 window.__game={get state(){return state;},padDart:padDart,shotDart:shotDart,startPenalty:startPenalty,zoneRoutes:zoneRoutes,genSceneUp:genSceneUp,buildScene:buildScene,startShot:startShot,buildDefScene:buildDefScene,render:render};
 })();
 </script>
