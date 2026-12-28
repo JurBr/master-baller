@@ -74,7 +74,7 @@ Geen advertenties. Geen energiesysteem. Alleen jij, je bord en drie pijlen.
 ## Graphics
 
 - App icon 512 x 512: `icon-512.png`
-- Feature graphic 1024 x 500: nog te maken (roze en blauw, arcade stijl, veld)
+- Feature graphic 1024 x 500: `store/feature-graphic.png` (concept)
 - Phone screenshots, minimaal 2 (beter 4 tot 6): hoofdmenu, veld met pass, goal view, carrière thuisscherm, camera setup, online lobby
 
 ## App content (Policy > App content)
