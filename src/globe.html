@@ -81,7 +81,9 @@ button:focus-visible{outline:3px solid var(--bluel);outline-offset:2px}
 .adstrip b{flex:1;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .adstrip .ms{display:flex;gap:3px}.adstrip .ms span{width:36px;height:24px;border-radius:6px;border:2px dashed #3A3350;display:flex;align-items:center;justify-content:center;font:400 8px var(--px)}
 .adstrip .ms span.on{background:var(--pink);color:#16131F;border-style:solid}.adstrip .ms span.miss{border-style:solid;color:var(--bluel)}
-.adstrip button{min-height:28px;padding:0 8px;font-size:12px}
+.adstrip{flex-wrap:wrap}.adstrip .hbar{flex:1 0 100%;height:6px;border-radius:3px;background:#2A2440;overflow:hidden}.adstrip .hbar i{display:block;height:100%;background:var(--pink)}@keyframes hbar{from{width:0}to{width:100%}}
+.adstrip .ms button{width:46px;min-height:34px;padding:0;border-radius:6px;border:2px solid var(--pink);background:var(--pink);color:#16131F;font:400 9px var(--px);cursor:pointer}.adstrip .ms button.miss{background:none;border-color:#3A3350;color:var(--bluel)}.adstrip .ms .old{opacity:.6}
+.adstrip .btn{min-height:28px;padding:0 8px;font-size:12px}
 </style>
 <section id="menu">
   <div class="mtop"><div class="globes" id="globes" hidden aria-live="polite"></div>
@@ -915,7 +917,7 @@ function start(i){
 }
 function snapNow(){return JSON.stringify({pos:S.pos,pose:S.pose});}
 function restore(s){const o=JSON.parse(s);S.pos=o.pos;S.pose=o.pose;}
-function quit(){tellHost({type:'keep',s:null});animTok++;clearTimeout(autoT);S=null;$('banner').hidden=true;$('play').hidden=true;$('menu').hidden=false;renderMenu();window.scrollTo(0,0);}
+function quit(){unhold();tellHost({type:'keep',s:null});animTok++;clearTimeout(autoT);S=null;$('banner').hidden=true;$('play').hidden=true;$('menu').hidden=false;renderMenu();window.scrollTo(0,0);}
 
 /* ---------- drawing helpers ---------- */
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
@@ -1121,7 +1123,7 @@ function drawNet(gx0,gx1,bar,ground,hit,amp,sig){
 }
 const netAmp=(t,imp)=>{if(t<imp)return 0;const u=(t-imp)/(1-imp);return .55*Math.exp(-2.6*u)*(.55+.45*Math.cos(u*13));};
 function goalGeo(){
-  const gx0=W*.08,gx1=W*.92,bar=H*.15,ground=H*.6,gw=gx1-gx0,zw=gw/3;
+  const gx0=W*.08,gx1=W*.92,bar=H*(S&&S.g&&!S.replay&&S.phase!=='end'?.27:.15),ground=H*.6,gw=gx1-gx0,zw=gw/3;
   return {gx0:gx0,gx1:gx1,bar:bar,ground:ground,gw:gw,zw:zw,gh:ground-bar};
 }
 /* where the shooter stands on screen, from his spot on the pitch */
@@ -1132,6 +1134,18 @@ function shooterGeo(){
   let cx=W*(.5+(far?off*.36:Math.sign(off||1)*Math.max(.2,Math.abs(off)*.3)));
   if(sh.pose==='dive')cx=W*.2;
   return {cx:cx,cy:sh.pose==='dive'?H*.6:cy,k:k,G:G};
+}
+/* the finish as in a match: what is left, big, with the sum above it and one route below. Any double scores here, so one route */
+function drawToGo(cx,top,bottom,maxW){
+  const sh=S.g.shot,rem=shotRem(),f=S.darts.length?finState():'open',left=sh.darts-S.darts.length,h=bottom-top;
+  const big=f==='done'?'Checked out':f==='bust'?'Bust':String(rem),rt=f==='open'?bestRoute(rem,left,allowedD(sh))||'No finish':'';
+  const sub=S.darts.length?[sh.co].concat(S.darts.map(d=>d.n*d.m)).join(' − '):'Check out',w=Math.min(maxW,Math.max(h*2.6,maxW*.62));
+  ctx.save();const box=(y,c)=>{ctx.fillStyle=c;ctx.fillRect(cx-w/2,y,w,h);};
+  box(top+4,f==='bust'?ARC.blued:ARC.pinkd);box(top,ARC.ink);ctx.lineWidth=3;ctx.strokeStyle=CHALK;ctx.strokeRect(cx-w/2,top,w,h);
+  label(sub,cx,top+h*.15,Math.max(8,Math.min(h*.13,w*.9/Math.max(9,sub.length))),CHALK,400,ARC.px);
+  label(big,cx,top+h*(rt?.5:.6),Math.min(h*.46,w*.9/Math.max(3,big.length)),f==='bust'?ARC.blue:f==='done'?ARC.pink:'#FFFFFF',400,ARC.px);
+  if(rt)label(rt,cx,top+h*.85,Math.max(9,Math.min(h*.16,w*.9/Math.max(6,rt.length))),ARC.blue,400,ARC.px);
+  ctx.restore();
 }
 function drawGoal(){
   const g=S.g,sh=g.shot,out=S.shot,t=S.shotT,kits=g.kits,G=goalGeo(),{gx0,gx1,bar,ground,gw,zw,gh}=G;
@@ -1160,6 +1174,7 @@ function drawGoal(){
   ctx.setLineDash([5,6]);ctx.strokeStyle='rgba(236,60,133,.5)';ctx.lineWidth=2;
   ctx.setLineDash([]);
   ctx.strokeStyle=CHALK;ctx.lineWidth=6;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(gx0,ground);ctx.lineTo(gx0,bar);ctx.lineTo(gx1,bar);ctx.lineTo(gx1,ground);ctx.stroke();
+  if(S.phase==='shot')drawToGo(gx0+gw/2,H*.02+4,bar-H*.02-6,gw);
   /* keeper */
   const kh=gh*(sh.keeper==='out'?.72:sh.keeper==='rush'?.68:.62);
   let kx=gx0+gw/2,kf=sh.keeper==='out'?ground+(H-ground)*.36:sh.keeper==='rush'?ground+(H-ground)*.16:ground+H*.01;
@@ -1202,9 +1217,9 @@ function drawGoal(){
   /* shooter in front: back to camera, or facing it for a backheel or a bicycle kick */
   fig(SG.cx,SG.cy,SG.k,kit,lk,sh.pose,pp,dir);
   if(bp&&!(isGoal&&t>=IMP))ballAt(bp.x,bp.y,br);
-  ctx.font='700 12px Inter,system-ui,sans-serif';ctx.textAlign='right';ctx.textBaseline='top';ctx.fillStyle=CHALK;
+  ctx.font='700 12px Inter,system-ui,sans-serif';ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillStyle=CHALK;
   const kn='The keeper';
-  ctx.fillText({out:kn+' is off his line',rush:kn+' rushes out',far:kn+' at his near post',set:kn+' set'}[sh.keeper]||'',W*.96,H*.03);
+  ctx.fillText({out:kn+' is off his line',rush:kn+' rushes out',far:kn+' at his near post',set:kn+' set'}[sh.keeper]||'',W*.96,H*.94);
 }
 function draw(){
   if(!S)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
@@ -1341,9 +1356,8 @@ function render(){
     p+='<div class="acts"><button type="button" class="btn ghost" data-a="miss"'+(full||lock?' disabled':'')+'>Miss or other</button><button type="button" class="btn ghost" data-a="undo"'+(!S.darts.length||lock?' disabled':'')+'>Undo</button></div>';
   }else if(S.phase==='shot'||(S.phase==='anim'&&S.view==='goal'&&!S.replay)){
     const sh=g.shot,full=S.darts.length>=sh.darts,dis=(full||lock?' disabled':'');
-    const tgt=sh.co,rem=tgt-S.darts.reduce((a,d)=>a+d.n*d.m,0),left=sh.darts-S.darts.length,rt=left>0&&rem>1?bestRoute(rem,left,allowedD(sh)):null;
+    const tgt=sh.co;
     p='<div class="sit"><div class="t">'+sh.title+'<span>'+hintOf(sh)+'Check out '+tgt+''+'</span></div>'+slotsHtml(sh.darts)+'</div>';
-    p+='<div class="co"><b>'+rem+'</b><span>'+(rt?rt:'no finish left')+'</span></div>';
     p+='<div class="mult">'+['Single','Double','Treble'].map((t,i)=>'<button type="button" class="btn" data-mult="'+(i+1)+'" aria-pressed="'+(S.mult===i+1)+'"'+dis+'>'+t+'</button>').join('')+'</div>';
     p+='<div class="grid">'+Array.from({length:20},(_,i)=>'<button type="button" class="btn" data-cn="'+(i+1)+'"'+dis+'>'+(i+1)+'</button>').join('')+'<button type="button" class="btn" data-cn="25"'+(full||lock||S.mult===3?' disabled':'')+'>Bull</button><button type="button" class="btn ghost" data-a="miss"'+dis+'>Miss</button><button type="button" class="btn ghost w2" data-a="undo"'+(!S.darts.length||lock?' disabled':'')+'>Undo</button></div>';
   }else if(S.phase==='result'){
@@ -1374,6 +1388,7 @@ function thaw(json){
   let o;try{o=JSON.parse(json);}catch(e){return;}
   const i=GOALS.findIndex(g=>g.id===o.id);if(i<0)return;
   start(i);S=Object.assign(S,o,{g:GOALS[i],gi:i,busy:false});SEL=i;resize();render();
+  if(adReady()&&(isDrib()?S.adv&&S.adv.length>=3:S.phase==='shot'?S.darts.length&&finState()!=='open':S.darts.length>=3))hold('third',2000);
 }
 function setResult(tone,title,text,delay,next,note){
   S.phase='result';S.result={tone:tone,title:title,text:text,delay:delay,next:next,note:note};render();
@@ -1389,13 +1404,14 @@ function nextStep(){
 /* ---------- Autodarts, through the career (the frame cannot reach Autodarts itself) ---------- */
 function paintAd(){
   const el=$('adstrip');if(!el)return;const i=AD.info||{txt:'Looking for Autodarts',ok:false,darts:[],next:false};
-  el.innerHTML='<span class="dot'+(i.ok?'':' off')+'" aria-hidden="true"></span><b>'+i.txt+'</b><span class="ms">'+[0,1,2].map(k=>{const d=i.darts[k];return '<span class="'+(d?(d==='miss'?'miss':'on'):'')+'">'+(d||'')+'</span>';}).join('')+'</span>'+(i.next?'<button type="button" class="btn" data-a="adreset">Next visit</button>':'');
+  const HT={done:'Checked out! Wrong? Tap the dart',bust:'Bust. Wrong? Tap the dart',third:'Taking this visit',fill:'Dart not seen: a miss'};
+  el.innerHTML='<span class="dot'+(i.ok?'':' off')+'" aria-hidden="true"></span><b>'+(HOLD?HT[HOLD.kind]:i.txt)+'</b><span class="ms">'+[0,1,2].map(k=>{const d=i.darts[k],c=(d?(d==='miss'?'miss':'on'):'')+(i.old?' old':'');return d&&i.fix?'<button type="button" class="'+c+'" data-a="adfix" data-i="'+k+'" aria-label="Correct dart '+(k+1)+', '+d+'">'+d+'</button>':'<span class="'+c+'">'+(d||'')+'</span>';}).join('')+'</span>'+(i.next?'<button type="button" class="btn" data-a="adreset">Next visit</button>':'')+(HOLD?'<div class="hbar"><i style="animation:hbar '+HOLD.ms+'ms linear '+(HOLD.t0-Date.now())+'ms both"></i></div>':'');
 }
 function adTargetTxt(){
   if(!S)return '';const st=S.g.steps[S.step];
   if(S.phase==='pass'&&st&&st.kind==='dribble')return 'a high score';
   if(S.phase==='pass'&&st)return String(ORDER[segOf(st.dest.x-S.pos[st.from].x,st.dest.y-S.pos[st.from].y)]);
-  if(S.phase==='shot'){const sh=S.g.shot,rem=sh.co-S.darts.reduce((a,d)=>a+d.n*d.m,0),left=sh.darts-S.darts.length;return (left>0&&rem>1&&bestRoute(rem,left,allowedD(sh)))||String(rem);}
+  if(S.phase==='shot'){if(S.darts.length&&finState()==='done')return '';const sh=S.g.shot,rem=sh.co-S.darts.reduce((a,d)=>a+d.n*d.m,0),left=sh.darts-S.darts.length;return (left>0&&rem>1&&bestRoute(rem,left,allowedD(sh)))||String(rem);}
   return '';
 }
 let lastStatus='';
@@ -1404,25 +1420,34 @@ function postStatus(){
   const ready=!!(S&&!S.busy&&!S.replay&&(S.phase==='pass'||S.phase==='shot')),k=ready+'|'+adTargetTxt();
   if(k===lastStatus)return;lastStatus=k;tellHost({type:'status',ready:ready,target:adTargetTxt()});
 }
-/* a dart from Autodarts: a pass or the finish takes it as a dart; a dribble adds it to the visit total */
-function adDart(d){
-  if(!S||S.busy||S.replay)return;
-  const st=S.g.steps[S.step];
-  if(S.phase==='pass'&&st&&st.kind==='dribble'){
-    S.adv=S.adv||[];S.adv.push(d);S.typed=String(S.adv.reduce((a,x)=>a+x.n*x.m,0));
-    if(S.adv.length>=3){S.adv=null;S.busy=true;render();setTimeout(()=>{S.busy=false;resolveDribble();},400);}else render();
-    return;
-  }
-  if(S.phase==='pass'||S.phase==='shot')dart(d);
+/* Autodarts: the career sends the whole visit after every dart and after every correction. A finish waits 5 seconds before it
+   counts, a full visit for a pass or dribble 2, so a dart can still be corrected (Jur, 28 Dec) */
+let HOLD=null;
+const isDrib=()=>{const st=S.g.steps[S.step];return S.phase==='pass'&&!!st&&st.kind==='dribble';};
+const adReady=()=>!!S&&!S.busy&&!S.replay&&(S.phase==='pass'||S.phase==='shot');
+const shotRem=()=>S.g.shot.co-S.darts.reduce((a,d)=>a+d.n*d.m,0);
+function finState(){const r=shotRem(),l=S.darts[S.darts.length-1];return r===0&&l&&l.m===2?'done':r<2?'bust':S.darts.length>=S.g.shot.darts?'third':'open';}
+function unhold(){if(HOLD)clearTimeout(HOLD.to);HOLD=null;}
+function hold(kind,ms){unhold();HOLD={kind:kind,ms:ms,t0:Date.now(),to:setTimeout(commitVisit,ms)};}
+function commitVisit(){
+  const h=HOLD;unhold();if(!adReady())return;
+  if(isDrib()){if(S.typed==='')return;S.adv=null;S.busy=true;render();S.busy=false;return resolveDribble();}
+  const shot=S.phase==='shot',max=shot?S.g.shot.darts:3;
+  if(h&&h.kind==='fill')while(S.darts.length<max){S.darts.push({n:0,m:0});S.thrown++;}
+  S.busy=true;render();S.busy=false;shot?resolveShot():resolvePass();
 }
-/* the darts came out before three were thrown: the rest are misses */
-function adVisitEnd(){
-  if(!S||S.busy||S.replay)return;
-  const st=S.g.steps[S.step];
-  if(S.phase==='pass'&&st&&st.kind==='dribble'){if(S.adv&&S.adv.length){S.adv=null;S.busy=true;render();setTimeout(()=>{S.busy=false;resolveDribble();},300);}return;}
-  if(S.phase==='pass'&&S.darts.length)while(S.phase==='pass'&&!S.busy&&S.darts.length<passDarts(st))dart({n:0,m:0});
-  else if(S.phase==='shot'&&S.darts.length)while(S.phase==='shot'&&!S.busy&&S.darts.length<S.g.shot.darts)dart({n:0,m:0});
+function adVisit(ds){
+  if(!adReady())return;unhold();
+  if(isDrib()){S.adv=ds;S.typed=ds.length?String(ds.reduce((a,x)=>a+x.n*x.m,0)):'';if(ds.length>=3)hold('third',2000);return render();}
+  const was=S.darts.length;S.darts=[];
+  for(const d of ds){if(S.darts.length>=3||(S.phase==='shot'&&S.darts.length&&finState()!=='open'))break;S.darts.push(d);}
+  S.thrown+=S.darts.length-was;
+  if(S.phase==='shot'){const f=S.darts.length?finState():'open';if(f!=='open')hold(f,5000);}
+  else if(S.darts.length>=3)hold('third',2000);
+  render();
 }
+/* the darts came out before three were thrown: after the correction time the rest are misses */
+function adVisitEnd(){if(adReady()&&!HOLD&&(isDrib()?S.typed!=='':S.darts.length)){hold('fill',5000);render();}}
 function renderInp(){
   const el=$('inp');if(!EMBED||!HOST){el.hidden=true;return;}el.hidden=false;
   el.innerHTML='Score input <button type="button" class="btn" data-inp="manual" aria-pressed="'+(!AD.on)+'">Tap</button><button type="button" class="btn" data-inp="autodarts" aria-pressed="'+AD.on+'">Autodarts</button>';
@@ -1430,7 +1455,7 @@ function renderInp(){
 
 /* ---------- throwing ---------- */
 function dart(d){
-  if(S.busy)return;
+  if(S.busy)return;if(HOLD&&HOLD.kind!=='fill')return;unhold();
   const st=S.g.steps[S.step];
   if(S.phase==='pass'){
     if(S.darts.length>=passDarts(st))return;S.darts.push(d);S.thrown++;
@@ -1518,6 +1543,8 @@ $('panel').addEventListener('click',e=>{
   if(ds.n)return dart({n:+ds.n,m:+ds.m});
   if(ds.z)return dart({kind:'D',z:+ds.z,n:S.g.shot.nums[+ds.z],m:2});
   const a=ds.a;
+  if(a==='adfix'){tellHost({type:'edit',i:+ds.i});return;}
+  if(a==='undo'&&AD.on&&AD.info&&AD.info.fix){tellHost({type:'edit'});return;}
   if(a==='adreset'){tellHost({type:'adreset'});return;}
   if(a==='go'){if(EMBED){if(!canPlay())return;HOST.left--;tellHost({type:'start',id:S.g.id});}S.phase='pass';render();}
   else if(a==='miss')dart({n:0,m:0});
@@ -1543,7 +1570,9 @@ if(EMBED){
     if(d.numSize)NK={s:.85,m:1,l:1.3,xl:1.6}[d.numSize]||1;
     if(d.type==='state'){HOST={left:d.left,max:d.max};AD.on=!!d.ad;if(d.best)BEST=Object.assign({},d.best);renderInp();if(S)render();else renderMenu();}
     if(d.type==='restore')thaw(d.s);
-    if(d.type==='dart')adDart(d.d);
+    if(d.type==='visit')adVisit(d.darts);
+    if(d.type==='flush')commitVisit();
+    if(d.type==='pause'&&HOLD){if(d.on)clearTimeout(HOLD.to);else hold(HOLD.kind,HOLD.ms);paintAd();}
     if(d.type==='visitEnd')adVisitEnd();
     if(d.type==='adstrip'){AD.info=d.info;paintAd();}
     if(d.type==='reward'){HOST={left:d.left,max:d.max};if(d.best)BEST=Object.assign({},d.best);if(S&&S.g.id===d.id){S.reward=d;render();}}

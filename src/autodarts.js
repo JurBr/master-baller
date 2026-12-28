@@ -170,25 +170,46 @@ function step(){
   paint();
 }
 /* ---------- drills and The Back Stage: every dart goes straight in ---------- */
-var pl={on:false,idx:0,skip:false,lastLen:0,stuckSince:0};
+var pl={on:false,idx:0,skip:false,lastLen:0,stuckSince:0,v:null};
+/* pl.v is the visit being thrown: slots {src, fix, d, dead}. A correction puts the game back to the start of the visit and
+   plays the corrected darts again (Jur, 28 Dec), so it works the same in every game and Autodarts simply reads on.
+   The visit stays correctable until the first dart of the next one. dead: thrown before the player tapped something himself. */
+function plVal(s){return s.fix||s.d;}
+function plLive(){return pl.v?pl.v.slots.filter(function(s){return !s.dead;}):[];}
+function plFix(){return !!(pl.v&&plLive().length&&window.__play&&window.__play.canFix());}
+function plReplay(){
+  if(!window.__play.restore())return;
+  pl.skip=false;
+  plLive().some(function(s,i){var r;try{r=window.__play.dart(plVal(s),pl.v.seed+i);}catch(e){log('replay error '+e);}if(r==='end')pl.skip=true;return r==='end';});
+  if(pl.v.closed){pl.skip=false;try{window.__play.visitEnd(true);}catch(e){}}
+  log('visit played again: '+plLive().map(function(s){return label(plVal(s));}).join(','));
+}
+function plDrop(){pl.v=null;sheetClose(true);}
 function playInfo(){try{return window.__play?window.__play.info():null;}catch(e){return null;}}
 function playStep(st){
   var pi=playInfo();
   if(!pi||!pi.active){return false;}
   A.want=true;
   var ds=st?st.darts:[];
-  if(!pl.on){pl.on=true;pl.startAt=Date.now();log('play '+pi.kind+' starts');}
+  if(!pl.on){pl.on=true;pl.v=null;pl.startAt=Date.now();log('play '+pi.kind+' starts');}
   if(pl.startAt){
     if(!(st&&st.t>=pl.startAt)&&Date.now()-pl.startAt<5000){paint();return true;}
     pl.startAt=0;pl.idx=ds.length;pl.skip=ds.length>0;pl.lastLen=ds.length;log('darts already on the board at the start: '+ds.length);
   }
-  if(!ds.length){if(pl.lastLen>0){log('takeout');try{window.__play.visitEnd();}catch(e){}}pl.idx=0;pl.skip=false;}
+  if(!ds.length){if(pl.lastLen>0){log('takeout');if(pl.v)pl.v.closed=true;try{window.__play.visitEnd(!!pl.v&&!pl.skip);}catch(e){}}pl.idx=0;pl.skip=false;}
   if(ds.length<pl.idx)pl.idx=ds.length;
   pl.lastLen=ds.length;
-  while(!pl.skip&&pl.idx<ds.length){
-    var r;try{r=window.__play.dart(ds[pl.idx]);}catch(e){r='skip';log('play error '+e);}
-    if(r==='wait')break;
-    log('play '+label(ds[pl.idx])+' -> '+r);
+  while(pl.idx<ds.length){
+    if(pl.v&&pl.v.closed){if(sheet)break;window.__play.flush();pl.v=null;}
+    if(pl.skip){if(pl.v)pl.v.slots.push({d:ds[pl.idx]});pl.idx++;continue;}
+    if(!pl.v){
+      if(playInfo().wait)break;
+      pl.v={slots:[],seed:Math.floor(Math.random()*1e9)};for(var q=0;q<pl.idx;q++)pl.v.slots.push({d:ds[q],dead:true});
+      window.__play.begin();
+    }
+    var dd=ds[pl.idx],r;pl.v.slots.push({d:dd});
+    try{r=window.__play.dart(dd,pl.v.seed+plLive().length-1);}catch(e){r='skip';log('play error '+e);}
+    log('play '+label(dd)+' -> '+r);
     pl.idx++;
     if(r==='end')pl.skip=true;
   }
@@ -197,41 +218,77 @@ function playStep(st){
   paint();
   return true;
 }
+var HOLDTXT={done:'Checked out! Wrong? Tap the dart',bust:'Bust. Wrong? Tap the dart',third:'Taking this visit',fill:'Dart not seen: counts as a miss'};
 function paintPlay(){
   var el=document.getElementById('mbautoplay'),mirror=window.__play&&window.__play.mirror;if(!el&&!mirror)return;
   var mini=el?el.classList.contains('mini'):true;
-  var pi=playInfo()||{},st=A.state,ds=st&&!pl.startAt?st.darts:[],ok=linked();
-  var late=pl.stuckSince&&Date.now()-pl.stuckSince>5000,txt;
+  var pi=playInfo()||{},st=A.state,ds=st&&!pl.startAt?st.darts:[],ok=linked(),fix=plFix(),old=!!(pl.v&&pl.v.closed);
+  var show=pl.v?pl.v.slots.map(function(s){return {d:plVal(s),dead:s.dead};}):ds.map(function(d){return {d:d,dead:true};});
+  var late=pl.stuckSince&&Date.now()-pl.stuckSince>5000,txt,hold=pi.hold;
   if(!ok)txt='Looking for Autodarts on this computer';
   else if(st&&st.running===false)txt='Autodarts is stopped: press Start in Autodarts';
   else if(run.resetAt)txt='Resetting Autodarts';
   else if(pl.startAt)txt='Connecting to Autodarts';
+  else if(hold)txt=HOLDTXT[hold.kind]||'';
   else if(ds.length&&run.resetFail)txt='Press Reset in Autodarts';
   else if(ds.length&&(pl.skip||pl.idx>=3))txt=late?(mini?'Takeout not seen':'Autodarts did not see the takeout'):'Pull your darts out';
+  else if(pi.done)txt=fix?'Wrong dart? Tap it':'';
   else txt=pi.target?'Throw at '+pi.target:'Throw your darts';
-  var showNext=ok&&ds.length&&(pl.skip||pl.idx>=3)&&!run.resetAt&&(late||run.resetFail);
+  var showNext=ok&&ds.length&&(pl.skip||pl.idx>=3)&&!run.resetAt&&!hold&&(late||run.resetFail);
   /* a game in a frame (Around the Globe) draws its own strip from this */
-  if(mirror)try{mirror({txt:txt,ok:ok,darts:ds.map(label),next:!!showNext});}catch(e){}
+  if(mirror)try{mirror({txt:txt,ok:ok,darts:show.map(function(x){return label(x.d);}),fix:fix,old:old,next:!!showNext});}catch(e){}
   if(!el)return;
-  var key=txt+'|'+ds.map(label).join(',')+'|'+ok+'|'+(late?1:0)+(run.resetFail?1:0)+(showNext?1:0);
+  var key=txt+'|'+show.map(function(x){return label(x.d)+(x.dead?'-':'');}).join(',')+'|'+ok+fix+old+'|'+(late?1:0)+(run.resetFail?1:0)+(showNext?1:0)+'|'+(hold?hold.t0:'');
   if(el.dataset.k===key)return;el.dataset.k=key;
-  if(mini){
-    var m='<span class="dot'+(ok?'':' off')+'" aria-hidden="true"></span><b>'+txt+'</b><span class="mslots">';
-    for(var j=0;j<3;j++){var dj=ds[j];m+='<span class="slot'+(dj?(dj.m?' on':' miss'):'')+'">'+(dj?label(dj):'')+'</span>';}
-    m+='</span>'+(showNext?'<button type="button" class="btn primary" data-mbauto="reset">Next visit</button>':'');
-    el.innerHTML=m;return;
+  function slot(j){
+    var x=show[j],cls='slot'+(x?(x.d.m?' on':' miss'):'')+(x&&old?' old':'');
+    if(x&&fix&&!x.dead)return '<button type="button" class="'+cls+'" data-mbauto="pfix" data-i="'+j+'" aria-label="Correct dart '+(j+1)+', '+label(x.d)+'">'+label(x.d)+'</button>';
+    return '<span class="'+cls+'">'+(x?label(x.d):'')+'</span>';
   }
-  var h='<div class="camhead"><span class="dot'+(ok?'':' off')+'" aria-hidden="true"></span><b>'+txt+'</b><span class="tag">Autodarts</span></div><div class="slots">';
-  for(var i=0;i<3;i++){var d=ds[i];h+='<span class="slot'+(d?(d.m?' on':' miss'):'')+'">'+(d?label(d):'')+'</span>';}
-  h+='</div>';
+  var bar=hold?'<div class="bar adbar"><i style="animation:mbadbar '+hold.ms+'ms linear '+(hold.t0-Date.now())+'ms both"></i></div>':'';
+  var sl=slot(0)+slot(1)+slot(2);
+  if(mini){
+    el.innerHTML='<span class="dot'+(ok?'':' off')+'" aria-hidden="true"></span><b>'+txt+'</b><span class="mslots">'+sl+'</span>'+(showNext?'<button type="button" class="btn primary" data-mbauto="reset">Next visit</button>':'')+bar;return;
+  }
+  var h='<div class="camhead"><span class="dot'+(ok?'':' off')+'" aria-hidden="true"></span><b>'+txt+'</b><span class="tag">Autodarts</span></div><div class="slots">'+sl+'</div>'+bar;
   if(showNext){
     h+='<p class="camnote">'+(run.resetFail?'Master Baller could not reset Autodarts. Press Reset in the Autodarts app, then throw.':'Darts out? Tap Next visit to reset Autodarts.')+'</p><div class="actions"><button type="button" class="btn primary" data-mbauto="reset">Next visit</button></div>';
   }
-  h+='<p class="camnote">A dart read wrong? Tap Undo and enter it with the buttons below.</p>';
+  h+='<p class="camnote">A dart read wrong? Tap it above and pick what it hit.</p>';
   el.innerHTML=h;
 }
-
-/* ask Autodarts to clear the board, the same as its Reset button */
+/* the sheet to correct a dart in the drills, The Back Stage and Around the Globe */
+var sheet=null;
+function sheetOpen(i){
+  if(!plFix())return false;
+  var dead=pl.v.slots.length-plLive().length;
+  sheet={i:Math.max(dead,i),mult:1,dead:dead};window.__play.pause(true);sheetPaint();log('correct dart '+(i+1));return true;
+}
+function sheetClose(quiet){
+  if(!sheet)return;sheet=null;var e=document.getElementById('mbfix');if(e)e.remove();if(!quiet)window.__play.pause(false);
+}
+function sheetPaint(){
+  var e=document.getElementById('mbfix');if(!e){e=document.createElement('div');e.id='mbfix';e.setAttribute('role','dialog');e.setAttribute('aria-label','Correct a dart');document.body.appendChild(e);}
+  var sl=pl.v.slots,h='<div class="fx"><b class="fxh">Dart '+(sheet.i+1)+': what did it hit?</b><div class="fxr three">';
+  for(var j=0;j<3;j++){var x=sl[j],can=x?!x.dead:j===sl.length;h+='<button type="button" class="fxs'+(j===sheet.i?' sel':'')+'" data-mbauto="fxslot" data-i="'+j+'"'+(can?'':' disabled')+'>'+(x?label(plVal(x)):can?'+':'')+'</button>';}
+  h+='</div><div class="fxr three">'+['Single','Double','Treble'].map(function(t,k){return '<button type="button" data-mbauto="fxmul" data-m="'+(k+1)+'" aria-pressed="'+(sheet.mult===k+1)+'">'+t+'</button>';}).join('')+'</div><div class="fxr nums">'
+    +ORDERN.map(function(n){return '<button type="button" data-mbauto="fxnum" data-n="'+n+'">'+n+'</button>';}).join('')+'</div><div class="fxr three"><button type="button" data-mbauto="fxnum" data-n="25" data-m="1">25</button><button type="button" data-mbauto="fxnum" data-n="25" data-m="2">Bull</button><button type="button" data-mbauto="fxnum" data-n="0" data-m="0">Miss</button></div>'
+    +'<button type="button" class="fxc" data-mbauto="fxclose">Cancel</button></div>';
+  e.innerHTML=h;
+}
+function sheetClick(a,b){
+  if(a==='pfix'){sheetOpen(+b.dataset.i);return;}
+  if(!sheet)return;
+  if(a==='fxclose')return sheetClose();
+  if(a==='fxslot'){sheet.i=+b.dataset.i;return sheetPaint();}
+  if(a==='fxmul'){sheet.mult=+b.dataset.m;return sheetPaint();}
+  var d={n:+b.dataset.n,m:b.dataset.m!=null?+b.dataset.m:sheet.mult};if(d.m===1)d.ring='outer';
+  var s=pl.v.slots[sheet.i];if(s)s.fix=d;else pl.v.slots.push({fix:d});
+  log('fix dart '+(sheet.i+1)+' = '+label(d));
+  sheetClose(true);plReplay();step();paint();
+}
+/* Undo in a drill or a game: open the last dart of this visit; false when there is none, then the game undoes by itself */
+function playBack(){return plFix()&&sheetOpen(pl.v.slots.length-1);}
 function resetBoard(){
   var base='http://'+host()+'/api/reset';
   run.resetAt=Date.now();run.resetFail=false;log('Next visit: reset sent');paint();
@@ -346,6 +403,7 @@ document.addEventListener('click',function(e){
   var b=e.target.closest('[data-mbauto]');if(!b)return;
   e.preventDefault();e.stopPropagation();
   if(b.dataset.mbauto==='reset'){resetBoard();return;}
+  if(/^(pfix|fx)/.test(b.dataset.mbauto)){sheetClick(b.dataset.mbauto,b);return;}
   if(['correct','slot','num','miss','mul','done'].indexOf(b.dataset.mbauto)>=0){editClick(b.dataset.mbauto,b);return;}
   if(b.dataset.mbauto==='log'){
     var txt='Master Baller Autodarts log\n'+navigator.userAgent+'\n'+LOG.join('\n');
@@ -364,7 +422,9 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-cam]
 function showLog(b,txt){var t=document.createElement('textarea');t.className='finput';t.style.height='180px';t.value=txt;b.parentNode.insertBefore(t,b.nextSibling);t.select();b.textContent='Select the text below and copy it';}
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='mbautohost'){setHost(e.target.value);closeAll();A.wsTried=0;}},true);
 
-var css=document.createElement('style');css.textContent='#mbautolive button.slot{cursor:pointer;font:inherit;font-family:var(--display);color:var(--chalk);background:#2A2440;border:2px solid var(--edge)}#mbautolive button.slot.on{background:var(--pink);color:var(--soot)}#mbautolive button.slot.sel{outline:3px solid var(--bluel);outline-offset:2px}#mbautolive .adnums{grid-template-columns:repeat(7,1fr);margin-top:8px}#mbautolive .seg{margin-top:8px}#mbautolive .seg.four{grid-template-columns:1fr 1fr}#mbautolive .seg button{min-height:44px}.adstrip{background:var(--slate);border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}.adstrip .slots{display:flex;gap:6px;justify-content:center}.adstrip .slot{flex:0 0 76px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:2px dashed var(--edge);font-family:var(--display);font-size:13px}.adstrip .slot.on{background:var(--pink);color:var(--soot);border-style:solid}.adstrip .slot.miss{border-style:solid;color:var(--bluel)}.adstrip .camhead{display:flex;align-items:center;gap:8px}.adstrip .camhead .tag{margin-left:auto}.adstrip .camnote{margin:0;font-size:12px;color:var(--muted)}.adstrip.mini{flex:0 0 auto;flex-direction:row;align-items:center;gap:6px;padding:4px 8px;margin:0;border-radius:10px;min-height:34px}.adstrip.mini b{font-size:12px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.adstrip.mini .mslots{display:flex;gap:3px}.adstrip.mini .slot{flex:0 0 38px;width:38px;height:24px;font-size:9px;border-radius:6px}.adstrip.mini .btn{min-height:28px;padding:0 8px;font-size:12px;box-shadow:none}.adedit>.actions{display:none}';document.head.appendChild(css);
+var css=document.createElement('style');css.textContent='@keyframes mbadbar{from{width:0}to{width:100%}}#mbautoplay button.slot{cursor:pointer;font:inherit;font-family:var(--display);padding:0}#mbautoplay .slot.old{opacity:.6}#mbautoplay .adbar{height:6px;border-radius:3px;background:#2A2440;overflow:hidden;flex:1 0 100%;margin:0}#mbautoplay .adbar i{display:block;height:100%;background:var(--pink,#EC3C85)}#mbautoplay.mini{flex-wrap:wrap}#mbautoplay.mini .slot{width:48px;min-width:48px;height:32px;min-height:32px;font-size:11px;letter-spacing:0;padding:0;box-sizing:border-box}@media(min-width:900px){#mbautoplay.mini .slot{width:64px;height:38px;font-size:14px}}'
+  +'#mbfix{position:fixed;inset:0;z-index:99999;background:rgba(10,8,16,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}#mbfix .fx{width:100%;max-width:560px;max-height:100%;overflow:auto;background:#16131F;border:3px solid #3A3350;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-sizing:border-box}#mbfix .fxh{color:#F4EFF7;font:700 18px Inter,system-ui,sans-serif}#mbfix .fxr{display:grid;gap:8px}#mbfix .three{grid-template-columns:repeat(3,1fr)}#mbfix .nums{grid-template-columns:repeat(5,1fr)}#mbfix button{min-height:46px;border-radius:10px;border:2px solid #3A3350;background:#2A2440;color:#F4EFF7;font:700 17px Inter,system-ui,sans-serif;cursor:pointer}#mbfix button[aria-pressed=true],#mbfix .fxs.sel{background:#13ADEC;color:#16131F;border-color:#13ADEC}#mbfix button:disabled{opacity:.35}#mbfix button:focus-visible{outline:3px solid #EC3C85;outline-offset:2px}@media(min-height:700px) and (min-width:700px){#mbfix{align-items:center}#mbfix button{min-height:54px}}'
+  +'#mbautolive button.slot{cursor:pointer;font:inherit;font-family:var(--display);color:var(--chalk);background:#2A2440;border:2px solid var(--edge)}#mbautolive button.slot.on{background:var(--pink);color:var(--soot)}#mbautolive button.slot.sel{outline:3px solid var(--bluel);outline-offset:2px}#mbautolive .adnums{grid-template-columns:repeat(7,1fr);margin-top:8px}#mbautolive .seg{margin-top:8px}#mbautolive .seg.four{grid-template-columns:1fr 1fr}#mbautolive .seg button{min-height:44px}.adstrip{background:var(--slate);border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}.adstrip .slots{display:flex;gap:6px;justify-content:center}.adstrip .slot{flex:0 0 76px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:2px dashed var(--edge);font-family:var(--display);font-size:13px}.adstrip .slot.on{background:var(--pink);color:var(--soot);border-style:solid}.adstrip .slot.miss{border-style:solid;color:var(--bluel)}.adstrip .camhead{display:flex;align-items:center;gap:8px}.adstrip .camhead .tag{margin-left:auto}.adstrip .camnote{margin:0;font-size:12px;color:var(--muted)}.adstrip.mini{flex:0 0 auto;flex-direction:row;align-items:center;gap:6px;padding:4px 8px;margin:0;border-radius:10px;min-height:34px}.adstrip.mini b{font-size:12px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.adstrip.mini .mslots{display:flex;gap:3px}.adstrip.mini .slot{flex:0 0 38px;width:38px;height:24px;font-size:9px;border-radius:6px}.adstrip.mini .btn{min-height:28px;padding:0 8px;font-size:12px;box-shadow:none}.adedit>.actions{display:none}';document.head.appendChild(css);
 /* Back while a visit is on: open the last dart, press again for the one before it */
 function backDart(){
   if(run.used||!run.slots.length)return false;
@@ -383,6 +443,6 @@ function reopen(){
 }
 /* the game goes back further than this visit: what is on the board no longer counts */
 function leave(){cancelAuto();clearFix();run.proposed=false;run.sig='';run.last=null;run.used=!!(A.state&&A.state.darts.length);}
-window.MBAuto={backDart:backDart,canReopen:canReopen,reopen:reopen,leave:leave,paint:paint,settingsHtml:settingsHtml,linked:linked,reset:resetBoard,
-  _test:{LOG:LOG,A:A,run:run,onRaw:onRaw,toDart:toDart,step:step,setHost:setHost}};
+window.MBAuto={playBack:playBack,playDrop:plDrop,playFix:plFix,playEdit:function(i){sheetOpen(i);},backDart:backDart,canReopen:canReopen,reopen:reopen,leave:leave,paint:paint,settingsHtml:settingsHtml,linked:linked,reset:resetBoard,
+  _test:{LOG:LOG,A:A,run:run,pl:pl,onRaw:onRaw,toDart:toDart,step:step,setHost:setHost}};
 })();
