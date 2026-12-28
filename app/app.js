@@ -29,7 +29,7 @@ function saveFile(blob,name){
    for com.breakmengames.masterballer with the SHA-1 of every key that signs the app. ---------- */
 var socialReady=null;
 function googleIdToken(){
-  if(!socialReady)socialReady=Social.initialize({google:{webClientId:WEB_CLIENT}}).catch(function(e){socialReady=null;throw e;});
+  if(!socialReady)socialReady=Social.initialize({google:{webClientId:WEB_CLIENT,skipAuthOnlyAuthorizationAfterSignIn:true}}).catch(function(e){socialReady=null;throw e;});
   return socialReady.then(function(){return Social.login({provider:'google',options:{}});}).then(function(r){
     var t=r&&r.result&&r.result.idToken;if(!t)throw new Error('no ID token');return t;});
 }
