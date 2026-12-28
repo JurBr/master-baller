@@ -1,0 +1,23 @@
+{
+  "appId": "com.breakmengames.masterballer",
+  "appName": "Master Baller",
+  "webDir": "www",
+  "backgroundColor": "#16131F",
+  "android": {
+    "allowMixedContent": true
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    },
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "facebook": false,
+        "apple": false,
+        "twitter": false
+      },
+      "logLevel": 1
+    }
+  }
+}
