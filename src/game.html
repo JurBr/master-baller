@@ -437,6 +437,7 @@ header{background:#0F0D16;border-bottom:2px solid var(--line)}
 .choice.pink{background:var(--pink);box-shadow:0 6px 0 var(--blued)}
 .choice.blue{background:var(--blue);box-shadow:0 6px 0 var(--pinkd)}
 .choice.pink b,.choice.blue b{color:var(--soot);font-size:15px}
+.choice.green b{color:var(--green)}
 .choice.pink span{color:#2A0E1C;font-weight:600}.choice.blue span{color:#0B2A38;font-weight:600}
 .finput{border:2px solid var(--line);background:#1C1829;border-radius:10px}
 .sw{border:2px solid var(--edge)}.sw[aria-pressed="true"]{outline:3px solid var(--pink)}
@@ -528,8 +529,8 @@ header{background:#0F0D16;border-bottom:2px solid var(--line)}
 .play h2{margin-top:4px}
 
 /* ---------- club complex ---------- */
-#globeov{position:fixed;inset:0;z-index:9999;background:#16131F}#globeov[hidden]{display:none}
-#globeov iframe{width:100%;height:100%;border:0;display:block}
+#globeov,#poolov{position:fixed;inset:0;z-index:9999;background:#16131F}#globeov[hidden],#poolov[hidden]{display:none}
+#globeov iframe,#poolov iframe{width:100%;height:100%;border:0;display:block}
 html.globeon,html.globeon body{overflow:hidden}
 .inputcard{padding:10px 14px}.inputcard .seg{margin-top:6px}
 .dartlives{display:flex;align-items:center;gap:4px}.dartlives svg{width:38px;height:38px}.dartlives b{font-family:var(--display);font-weight:400;font-size:11px;color:var(--pinkl);margin-left:6px}
@@ -578,7 +579,7 @@ html.globeon,html.globeon body{overflow:hidden}
 
 /* ---------- building interiors ---------- */
 .roomcard canvas{width:100%;display:block;border-radius:12px;border:3px solid var(--edge);touch-action:manipulation}
-.gym{height:560px}.troom{height:620px}.casino{height:460px}.stadroom{height:350px}
+.gym{height:560px}.troom{height:620px}.casino{height:606px}.stadroom{height:350px}
 .sproom{padding:0!important;overflow:hidden;gap:0!important;border:3px solid var(--edge)!important}
 .spwall{height:70px;background:linear-gradient(#3A3350 0 70%,#EC3C85 70% 80%,#2E2842 80%);display:flex;align-items:flex-start;justify-content:center;padding-top:10px}
 .spsign{font-family:var(--display);font-size:10px;color:#16131F;background:#13ADEC;border:2px solid #1D1B1A;padding:6px 10px}
@@ -4225,7 +4226,7 @@ function bjResolve(p){
    Answer 'ok' (used), 'end' (used, and the rest of this visit on the board no longer counts),
    'wait' (try again in a moment) or 'skip' (not wanted here). */
 function globeOpen(){var o=document.getElementById('globeov');return !!(o&&!o.hidden&&o.querySelector('iframe'));}
-function adOn(){var s=window.__settings&&window.__settings.get();if(!(s&&s.input==='autodarts'&&C))return false;if(globeOpen())return true;return ui.tab==='town'&&!!ui.play&&!root.hidden;}
+function adOn(){var s=window.__settings&&window.__settings.get();if(!(s&&s.input==='autodarts'&&C))return false;if(globeOpen()||poolOpen())return true;return ui.tab==='town'&&!!ui.play&&!root.hidden;}
 /* Score input for the drills, The Back Stage and Around the Globe: the same setting as in Settings */
 function inputSeg(){var s=window.__settings?window.__settings.get():{};return '<section class="ccard inputcard"><span class="label">Score input</span><div class="seg two">'+[['manual','Tap to enter'],['autodarts','Autodarts']].map(function(o){return '<button type="button" data-set="input" data-val="'+o[0]+'" aria-pressed="'+(s.input===o[0])+'">'+o[1]+'</button>';}).join('')+'</div>'+(s.input==='camera'?'<p class="cmuted small">Camera scoring works in matches only; here you tap or use Autodarts.</p>':'')+'</section>';}
 function adStrip(mini){return adOn()&&(!ui.play.done||window.MBAuto&&MBAuto.playFix())?'<div id="mbautoplay" class="adstrip'+(mini?' mini':'')+'"></div>':'';}
@@ -4251,8 +4252,9 @@ function adFireVisit(p){
 }
 /* the snapshot from before the visit, for corrections. The career is in it too: a drill that seemed over gives back its XP and record */
 var adSnap=null,adHold=null;
-function adBegin(){if(globeOpen()){GAD.list=[];GAD.done=false;return;}adSnap={play:JSON.stringify(Object.assign({},ui.play,{timer:null})),c:JSON.stringify(C),buf:JSON.stringify(adBuf)};}
+function adBegin(){if(poolOpen()){adSnap=null;return;}if(globeOpen()){GAD.list=[];GAD.done=false;return;}adSnap={play:JSON.stringify(Object.assign({},ui.play,{timer:null})),c:JSON.stringify(C),buf:JSON.stringify(adBuf)};}
 function adRestore(){
+  if(poolOpen())return false;
   if(globeOpen()){if(GAD.done)return false;GAD.list=[];return true;}
   if(!adSnap||!ui.play)return false;
   adUnhold();if(ui.play.timer)clearTimeout(ui.play.timer);
@@ -4305,6 +4307,7 @@ function adDart(d,seed){
   try{return adDart0(d);}finally{Math.random=mr;}
 }
 function adDart0(d){
+  if(poolOpen())return adOn()?poolDart(d):'skip';
   if(globeOpen())return adOn()?globeDart(d):'skip';
   var p=ui.play;if(!adOn()||!p)return 'skip';
   if(p.done)return 'end';
@@ -4336,11 +4339,11 @@ function adDart0(d){
   render();return r;
 }
 /* the takeout came before three darts: a visit drill takes what it has */
-function adVisitEnd(open){if(globeOpen()){globeVisitEnd();return;}var p=ui.play;if(open&&!adHold&&adOn()&&adOpen(p)){adWait('fill',5000);render();return;}if(adBuf.length&&p&&!p.done&&adOn()){adFireVisit(p);render();}adBuf=[];}
-window.__play={begin:adBegin,restore:adRestore,flush:adFlush,pause:adPause,tap:adTap,canFix:function(){return globeOpen()?!GAD.done&&GAD.list.length>0:!!(adSnap&&ui.play&&!(ui.play.kind==='bj'&&ui.play.stage==='dealer'));},
-  info:function(){var p=ui.play;if(globeOpen())return {active:adOn(),kind:'globe',done:false,buf:[],target:GAD.target,wait:!GAD.ready};return {hold:adHold&&adHold.p===p?{kind:adHold.kind,ms:adHold.ms,t0:adHold.t0}:null,
+function adVisitEnd(open){if(poolOpen())return;if(globeOpen()){globeVisitEnd();return;}var p=ui.play;if(open&&!adHold&&adOn()&&adOpen(p)){adWait('fill',5000);render();return;}if(adBuf.length&&p&&!p.done&&adOn()){adFireVisit(p);render();}adBuf=[];}
+window.__play={begin:adBegin,restore:adRestore,flush:adFlush,pause:adPause,tap:adTap,canFix:function(){return poolOpen()?false:globeOpen()?!GAD.done&&GAD.list.length>0:!!(adSnap&&ui.play&&!(ui.play.kind==='bj'&&ui.play.stage==='dealer'));},
+  info:function(){var p=ui.play;if(poolOpen())return {active:adOn(),kind:'pool',done:false,buf:[],target:'',wait:poolWaits()};if(globeOpen())return {active:adOn(),kind:'globe',done:false,buf:[],target:GAD.target,wait:!GAD.ready};return {hold:adHold&&adHold.p===p?{kind:adHold.kind,ms:adHold.ms,t0:adHold.t0}:null,
     wait:!!p&&(p.kind==='x01'?p.stage==='play'&&(p.turn!=='me'||!!p.busy||!!p.ask):p.kind==='bj'?p.stage==='dealer':p.kind==='pusher'?p.stage==='sim':false),active:adOn(),kind:p&&p.kind,done:!!(p&&p.done),buf:adBuf.slice(),target:p&&!p.done?adTarget(p):''};},dart:adDart,visitEnd:adVisitEnd,reset:function(){adBuf=[];},
-  mirror:function(info){if(!globeOpen())return;var k=JSON.stringify(info);if(k===GAD.mk)return;GAD.mk=k;var f=document.querySelector('#globeov iframe');if(f)globeTell(f,{type:'adstrip',info:info});}};
+  mirror:function(info){if(poolOpen())return poolStrip(info);if(!globeOpen())return;var k=JSON.stringify(info);if(k===GAD.mk)return;GAD.mk=k;var f=document.querySelector('#globeov iframe');if(f)globeTell(f,{type:'adstrip',info:info});}};
 /* leaving a game never loses what is owed */
 function endPlay(){
   if(adHold)adFlush();
@@ -5598,6 +5601,29 @@ function openGlobe(kept){
   o.hidden=false;document.documentElement.classList.add('globeon');
 }
 function closeGlobe(){dropGame('globe');var o=document.getElementById('globeov');if(o){o.hidden=true;o.innerHTML='';}document.documentElement.classList.remove('globeon');if(C&&ui.tab==='town'&&!ui.bld)render();}
+/* ---------- Dart Pool, the pool table in The Back Stage (Jur, 28 Dec): free, no XP and no money yet ----------
+   The game lives in src/pool.html; build.py hands it over as window.POOL_HTML. It runs in a frame of the same origin and finds
+   the career through window.__poolHost. It needs the exact spot of a dart, not only the number: src/autodarts.js adds x and y. */
+var POOLG={kept:null,mk:''};
+function poolFrame(){var f=document.querySelector('#poolov iframe');try{return f&&f.contentWindow&&f.contentWindow.__pool||null;}catch(e){return null;}}
+function poolOpen(){var o=document.getElementById('poolov');return !!(o&&!o.hidden);}
+function poolWaits(){var g=poolFrame();return !g||g.waits();}
+function poolDart(d){var g=poolFrame();return g?g.dart(d.x==null?{miss:true}:{x:d.x,y:d.y}):'skip';}
+function poolStrip(info){var g=poolFrame(),i=adOn()?info:null,k=JSON.stringify(i);if(!g||k===POOLG.mk)return;POOLG.mk=k;g.strip(i);}
+function openPool(kept){
+  if(!window.POOL_HTML){alert('Dart Pool is only in the built game (run build.py).');return;}
+  POOLG.kept=kept&&kept.s||null;POOLG.mk='';
+  var o=document.getElementById('poolov');
+  if(!o){o=document.createElement('div');o.id='poolov';o.setAttribute('role','dialog');o.setAttribute('aria-label','Dart Pool');document.body.appendChild(o);}
+  o.innerHTML='';var f=document.createElement('iframe');f.title='Dart Pool';f.srcdoc=window.POOL_HTML;o.appendChild(f);
+  o.hidden=false;document.documentElement.classList.add('globeon');f.onload=function(){try{f.contentWindow.focus();}catch(e){}};
+}
+function closePool(){dropGame('pool');var o=document.getElementById('poolov');if(o){o.hidden=true;o.innerHTML='';}document.documentElement.classList.remove('globeon');if(C&&ui.tab==='town')render();}
+window.__poolHost={leave:function(){closePool();},kept:function(){var k=POOLG.kept;POOLG.kept=null;return k;},
+  keep:function(s,left){if(s)putGame('pool',{s:s,left:left});else dropGame('pool');},
+  auto:function(){return window.__settings.get().input==='autodarts';},size:function(){return window.__settings.get().numSize||'m';},
+  input:function(on){window.__settings.set('input',on?'autodarts':'manual');POOLG.mk='';if(!on)poolStrip(null);},
+  reset:function(){if(window.MBAuto&&MBAuto.reset)MBAuto.reset();}};
 /* attempts: five globes between two real matches (league or cup), used when a goal kicks off, scored or not */
 var GLOBE_MAX=5,GLOBE_PAY=[0,100,200,400],GLOBE_XP=[0,15,30,50],GLOBE_BEST_XP=30;
 function globeData(){C.globe=C.globe||{key:'',used:0,best:{},earned:0};if(C.globe.key!==mdKey()){C.globe.key=mdKey();C.globe.used=0;}return C.globe;}
@@ -5653,8 +5679,8 @@ function renderBuilding(){
   if(b==='backstage'){
     if(ui.play)return playView('The Back Stage');
     var left=betsLeft();
-    if(wide())return roomView(bldHead('The Back Stage','')+inputSeg(),'<section class="ccard roomcard"><canvas id="casino" class="casino" aria-label="The casino. Tap a machine to play."></canvas></section>','<section class="ccard"><div class="dartlives" aria-label="'+left+' of 3 bets left this matchday">'+[0,1,2].map(function(k){return dartSvg(k<left);}).join('')+'<b>'+left+'/3</b></div><p class="cmuted">'+(left>0?'Pick a machine. '+left+' bet'+(left===1?'':'s')+' left this matchday.':'No bets left this matchday. Come back after your next match.')+'</p></section>'+renderBackStage());
-    return bldHead('The Back Stage','')+inputSeg()+'<section class="ccard roomcard"><div class="dartlives" aria-label="'+left+' of 3 bets left this matchday">'+[0,1,2].map(function(k){return dartSvg(k<left);}).join('')+'<b>'+left+'/3</b></div><p class="cmuted">'+(left>0?'Pick a machine. '+left+' bet'+(left===1?'':'s')+' left this matchday.':'No bets left this matchday. Come back after your next match.')+'</p><canvas id="casino" class="casino" aria-label="The casino. Tap a machine to play."></canvas></section>';
+    if(wide())return roomView(bldHead('The Back Stage','')+inputSeg(),'<section class="ccard roomcard"><canvas id="casino" class="casino" aria-label="The casino. Tap a machine to play."></canvas></section>','<section class="ccard"><div class="dartlives" aria-label="'+left+' of 3 bets left this matchday">'+[0,1,2].map(function(k){return dartSvg(k<left);}).join('')+'<b>'+left+'/3</b></div><p class="cmuted">'+(left>0?'Pick a machine. '+left+' bet'+(left===1?'':'s')+' left this matchday.':'No bets left this matchday, but the pool table is free.')+'</p></section>'+renderBackStage());
+    return bldHead('The Back Stage','')+inputSeg()+'<section class="ccard roomcard"><div class="dartlives" aria-label="'+left+' of 3 bets left this matchday">'+[0,1,2].map(function(k){return dartSvg(k<left);}).join('')+'<b>'+left+'/3</b></div><p class="cmuted">'+(left>0?'Pick a machine. '+left+' bet'+(left===1?'':'s')+' left this matchday.':'No bets left this matchday, but the pool table is free.')+'</p><canvas id="casino" class="casino" aria-label="The casino. Tap a machine to play."></canvas></section>';
   }
   if(b==='sponsor')return bldHead('Sponsor office','')+sponsorRoom();
   if(b==='trophy')return roomView(bldHead('Club Museum',''),'<section class="ccard roomcard"><canvas id="troom" class="troom" aria-label="Your trophies. Tap one to see when you won it."></canvas></section>',trophyPanel()+museumHtml()+dartsBoard());
@@ -5675,7 +5701,8 @@ function renderBackStage(){
   return '<section class="ccard backroom"><h2>Feeling lucky?</h2><p class="cmuted">Bet club money on your own darts. Three bets per matchday, '+left+' left. The games get tougher in better leagues.</p>'
    +'<button type="button" class="choice blue" data-casino="camel"'+(ok?'':' disabled')+'><b>Camel Derby</b><span>Throw at your camel’s number and race four others to the finish. Five camel speeds, up to x9.</span></button>'
    +'<button type="button" class="choice pink" data-casino="bj"'+(ok?'':' disabled')+'><b>Blackjack darts</b><span>Every dart is a card. At least three cards, never over 21. The more cards, the bigger the pay.</span></button>'
-   +'<button type="button" class="choice" data-casino="pusher"'+(left>0&&C.money>=20*coinValue()?'':' disabled')+'><b>Coin Pusher</b><span>Throw a finish to drop your coins in, then watch the pusher shove coins and prize flights over the edge.</span></button></section>';
+   +'<button type="button" class="choice" data-casino="pusher"'+(left>0&&C.money>=20*coinValue()?'':' disabled')+'><b>Coin Pusher</b><span>Throw a finish to drop your coins in, then watch the pusher shove coins and prize flights over the edge.</span></button>'
+   +'<button type="button" class="choice green" data-pool><b>Dart Pool</b><span>Pool with three darts: one for the direction, one for the power, one for the spin. Free to play, no bet needed.</span></button></section>';
 }
 function camelSvg(){return '<svg class="camel" viewBox="0 0 26 18" aria-hidden="true"><path d="M2 9c2 0 3-2 4-4s3-2 4 0l1 2c1-3 3-4 5-2l2 3h3l2-2 2 1-2 3-3 1v6h-2l-1-4h-8l-1 4H8l-1-5-3-1z"/></svg>';}
 function stakeRow(p){
@@ -5943,13 +5970,40 @@ function drawCasino(g,W,H,ts){
   drawSign(g,px+pw/2,py+ph+10,'COIN PUSHER','#13ADEC','#16131F',W/15);
   ROOM.hot.push([px,py,pw,ph+30,'pusher']);
   /* camel sandbox */
-  var sx=18,sy=304,sw=W-36,sh=H-sy-30;
+  /* phone: the camels run across the room with the pool table below; a wide room has them side by side */
+  var side=wide()||W>430,sx=18,sy=304,sw=side?W/2-28:W-36,sh=side?H-sy-30:126;
   tRect(g,sx-4,sy-4,sw+8,sh+8,'#1D1B1A');tRect(g,sx-2,sy-2,sw+4,sh+4,'#8A6238');tRect(g,sx+4,sy+4,sw-8,sh-8,'#E6C17F');
   for(var ln=0;ln<5;ln++){var ly=sy+10+ln*(sh-20)/5;tRect(g,sx+8,ly+(sh-20)/5-3,sw-16,2,'#C99A55');
     var cpos=sx+16+((ts/40+ln*37)%(sw-60));drawCamel(g,cpos,ly+(sh-20)/5-4,.38,CAMEL_SILKS[ln],'',ts/80+ln);}
   for(var c=0;c<4;c++){tRect(g,sx+sw-16,sy+4+c*(sh-8)/4,6,(sh-8)/4,c%2?'#1D1B1A':'#F4EFF7');}
-  drawSign(g,W/2,sy-18,'CAMEL DERBY','#F2C623','#16131F',W/15);
+  drawSign(g,sx+sw/2,sy-18,'CAMEL DERBY','#F2C623','#16131F',W/15);
   ROOM.hot.push([sx,sy-22,sw,sh+26,'camel']);
+  if(side)drawPoolTable(g,W/2+10,sy-4,W/2-28,sh+8,W/2+10+(W/2-28)/2,sy-18,W,ts);else drawPoolTable(g,14,sy+sh+36,W-28,H-sy-sh-50,W/2,sy+sh+22,W,ts);
+}
+/* the pool table from above; a dart is the cue and pots the 8 again and again */
+function drawPoolTable(g,x,y,w,h,sx,sy,W,ts){
+  var full=[x,sy-4,w,y+h-sy+8];
+  if(w>h*2){x+=(w-h*2)/2;w=h*2;}else{y+=(h-w/2)/2;h=w/2;}
+  var f=w*.05,r=w*.026,ix=x+f,iy=y+f,iw=w-2*f,ih=h-2*f,b=Math.floor(ts/420);
+  function dot(cx,cy,q,c){g.fillStyle=c;g.beginPath();g.arc(cx,cy,q,0,7);g.fill();}
+  tRect(g,x+3,y+5,w,h,'rgba(0,0,0,.35)');tRect(g,x-3,y-3,w+6,h+6,'#1D1B1A');tRect(g,x,y,w,h,'#4A2B57');tRect(g,x+2,y+2,w-4,2,'#6E4583');
+  for(var i=1;i<12;i++)if(i!==6)[y+f*.3,y+h-f*.55].forEach(function(v,j){tRect(g,x+i*w/12-1.5,v,3,3,(i+j+b)%2?'#EC3C85':'#62CDF5');});
+  tRect(g,ix-2,iy-2,iw+4,ih+4,'#1F6B3A');tRect(g,ix+2,iy+2,iw-4,ih-4,'#2E8B4A');for(i=0;i<5;i++)tRect(g,ix+2+(i*2)*(iw-4)/10,iy+2,(iw-4)/10,ih-4,'#338F50');
+  g.strokeStyle='rgba(244,239,247,.28)';g.lineWidth=1.2;g.beginPath();g.moveTo(ix+iw/2,iy+2);g.lineTo(ix+iw/2,iy+ih-2);g.stroke();g.beginPath();g.arc(ix+iw/2,iy+ih/2,ih*.17,0,7);g.stroke();
+  [[0,0],[.5,-.01],[1,0],[0,1],[.5,1.01],[1,1]].forEach(function(p){dot(ix+p[0]*iw,iy+p[1]*ih,r*1.75,'#1D1B1A');dot(ix+p[0]*iw,iy+p[1]*ih,r*1.4,'#08070C');});
+  function bl(u,v,c,q){var X=ix+u*iw,Y=iy+v*ih,R=r*(q||1);dot(X+1,Y+1.5,R,'rgba(0,0,0,.35)');dot(X,Y,R+1,'#1D1B1A');dot(X,Y,R,c);dot(X-R*.3,Y-R*.35,R*.32,'#F4EFF7');}
+  [[.72,.76,'#EC3C85'],[.8,.66,'#F2C623'],[.63,.22,'#13ADEC'],[.18,.8,'#8A4FD3']].forEach(function(p){bl(p[0],p[1],p[2]);});
+  /* one shot of four seconds: aim, strike, pot, roll back */
+  var t=(ts/1000)%4.6,A=[.3,.58],B=[.7,.42],P1=[1,.3],an=Math.atan2((B[1]-A[1])*ih,(B[0]-A[0])*iw),hit=1.5,cu=A.slice(),ob=B.slice(),os=1;
+  if(t>hit){var k=Math.min(1,(t-hit)/.28);cu=[A[0]+(B[0]-.035-A[0])*k,A[1]+(B[1]+.03-A[1])*k];if(t>hit+.28){var m=Math.min(1,(t-hit-.28)/.75),e=1-(1-m)*(1-m);ob=[B[0]+(.985-B[0])*e,B[1]+(.03-B[1])*e];os=m<1?1:Math.max(0,1-(t-hit-1.03)*6);}}
+  if(t>3.9){var z=Math.min(1,(t-3.9)/.5);z=z*z*(3-2*z);cu=[cu[0]+(A[0]-cu[0])*z,cu[1]+(A[1]-cu[1])*z];ob=B;os=z;}
+  if(os>0)bl(ob[0],ob[1],'#2B2833',os);bl(cu[0],cu[1],'#F4EFF7');
+  if(t<hit+.35){var bk=r*1.6+(t<1.2?(1-Math.cos(Math.min(1,t/1.2)*Math.PI))/2*w*.05:w*.05*Math.max(0,1-(t-1.2)/.3)),L=w*.0042;
+    g.save();g.translate(ix+A[0]*iw-Math.cos(an)*bk,iy+A[1]*ih-Math.sin(an)*bk);g.rotate(an+Math.PI);g.scale(L,L);
+    g.fillStyle='#1D1B1A';g.fillRect(-1,-2,14,4);g.fillRect(11,-6,30,12);g.fillRect(40,-3,14,6);g.fillStyle='#D7DCE2';g.fillRect(13,-4,26,8);g.fillStyle='#F4EFF7';g.fillRect(0,-1,12,2);g.fillRect(41,-1.6,12,3.2);
+    [[-1,'#EC3C85'],[1,'#13ADEC']].forEach(function(q){g.beginPath();g.moveTo(47,0);g.lineTo(56,q[0]*13);g.lineTo(75,q[0]*13);g.lineTo(69,0);g.closePath();g.fillStyle=q[1];g.fill();g.lineWidth=2.6;g.strokeStyle='#1D1B1A';g.stroke();});g.restore();}
+  drawSign(g,sx,sy,'DART POOL','#3DDC84','#16131F',W/15);
+  ROOM.hot.push([full[0],full[1],full[2],full[3],'pool']);
 }
 /* ---------- the stadium as a picture you can tap ---------- */
 function drawStadiumRoom(g,W,H,ts){
@@ -6208,12 +6262,12 @@ window.addEventListener('resize',function(){
   },200);
 });
 function hideCareer(){root.hidden=true;document.getElementById('app').hidden=false;}
-function showCareer(){root.hidden=false;document.getElementById('app').hidden=true;document.getElementById('overlay').hidden=true;var g=thawGames();render();if(g)openGlobe(g);}
+function showCareer(){root.hidden=false;document.getElementById('app').hidden=true;document.getElementById('overlay').hidden=true;var g=thawGames();render();if(g){if(g.left!=null)openPool(g);else openGlobe(g);}}
 window.__showCareer=showCareer;
 window.__careerRedraw=function(){if(!root.hidden&&C)render();};
 /* ---------- games survive a refresh too (Jur, 22 Dec): every game or drill of about ten darts or more ----------
    render() keeps the running game on this device: 'play' for the training ground and The Back Stage (ui.play), 'trial' for the
-   trial, and 'globe' for Around the Globe (sent by its frame). A new game that lives in ui.play is kept by itself, as long as it
+   trial, 'globe' for Around the Globe and 'pool' for Dart Pool (both sent by their frame). A new game that lives in ui.play is kept by itself, as long as it
    is plain data; only add it to gameStarted and gameLine, and to thawGames if it runs on a timer. */
 var GKEEP='dsGame_',thawed=false;
 function gameKey(){return C?[C.you.name,C.season,C.ev].join('|'):'new';}
@@ -6231,6 +6285,7 @@ function gameStarted(p){
 function gameLine(k,g){
   if(k==='trial')return 'Trial, step '+Math.min(g.trial.step+1,5)+' of 5';
   if(k==='globe')return 'Around the Globe: '+g.name;
+  if(k==='pool')return 'Dart Pool, '+g.left+' ball'+(g.left===1?'':'s')+' left';
   var p=g.play;
   if(p.kind==='x01')return p.start+(p.bot>=0?', you '+p.me+', '+botName(p.bot)+' '+p.op:', '+p.me+' left');
   if(p.kind==='pusher')return 'Coin Pusher, '+p.bag+' coin'+(p.bag===1?'':'s')+' in your bag';
@@ -6255,9 +6310,9 @@ function thawGames(quiet){
     if(p.pend)adSettle(p); /* a dart that still waited for its correction time */
     if(p.kind==='x01'){p.busy=false;if(p.turn==='bot')x01BotLater(p,700);}
   }
-  var gl=quiet?null:getGame('globe');if(gl)ui.tab='town';return gl;
+  var gl=quiet?null:getGame('globe');if(!gl&&!quiet&&!g){gl=getGame('pool');if(gl)ui.bld='backstage';}if(gl)ui.tab='town';return gl;
 }
-window.__gameKept=function(){return ['play','globe','trial'].map(function(k){var g=thawed&&k!=='globe'?null:getGame(k);return g?{line:gameLine(k,g),t:g.t}:null;}).filter(Boolean).sort(function(a,b){return b.t-a.t;})[0]||null;};
+window.__gameKept=function(){return ['play','globe','pool','trial'].map(function(k){var g=thawed&&k!=='globe'&&k!=='pool'?null:getGame(k);return g?{line:gameLine(k,g),t:g.t}:null;}).filter(Boolean).sort(function(a,b){return b.t-a.t;})[0]||null;};
 function pipsFor(r,l){var n=clamp(Math.round(3+(r-MID[l])/2.2),1,5),h='';for(var i=1;i<=5;i++)h+=i<=n?'●':'<i>●</i>';return '<span class="pips">'+h+'</span>';}
 function crest(t,big){var c=t.colours;return '<span class="crest'+(big?' big':'')+'" style="background:linear-gradient(135deg,'+c[0]+' 50%,'+c[1]+' 50%)"></span>';}
 function legendBar(){
@@ -6298,7 +6353,7 @@ function render(){
   if(C&&ui.tab==='town'){
     if(!ui.bld)initTown();
     if(document.getElementById('gym'))initRoom('gym',drawGym,function(k){ui.sel=k;render();});
-    if(document.getElementById('casino'))initRoom('casino',drawCasino,function(k){startCasino(k);render();});
+    if(document.getElementById('casino'))initRoom('casino',drawCasino,function(k){if(k==='pool')return openPool();startCasino(k);render();});
     if(document.getElementById('stadroom'))initRoom('stadroom',drawStadiumRoom,function(k){ui.sel=k;render();});
     if(document.getElementById('troom'))initRoom('troom',drawTrophyRoom,function(k){ui.sel=ui.sel===k?null:k;render();});
     var dch=document.getElementById('dchart');if(dch)drawDartsChart(dch);
@@ -6754,6 +6809,7 @@ root.addEventListener('click',function(e){
     if(d.drill){C.training.owned[d.drill]=1;startDrill(d.drill);return render();}
     if(d.x01){startX01(+d.x01);return render();}
     if(d.dstat){ui.dstat=d.dstat;return render();}
+    if(d.pool!=null)return openPool();
     if(d.casino){startCasino(d.casino);return render();}
     if(d.pa){if(adTap(d.pa))return;playAction(d.pa,d);return render();}
   }
@@ -6817,7 +6873,7 @@ root.addEventListener('click',function(e){
     case 'stepskip':C.sdSkip=C.season;save();break;
     case 'reset1':ui.confirmReset=true;break;
     case 'reset0':ui.confirmReset=false;break;
-    case 'reset2':try{localStorage.removeItem(SAVE);}catch(err){}window.__match.drop('career');dropGame('play');dropGame('globe');C=null;ui={tab:'home',tableLv:null,trial:null,setup:null,modal:null,confirmReset:false};break;
+    case 'reset2':try{localStorage.removeItem(SAVE);}catch(err){}window.__match.drop('career');dropGame('play');dropGame('globe');dropGame('pool');C=null;ui={tab:'home',tableLv:null,trial:null,setup:null,modal:null,confirmReset:false};break;
   }
   render();
 });

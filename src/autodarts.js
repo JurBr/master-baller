@@ -43,12 +43,30 @@ function toDart(t){
   if(m===1)d.ring=bed.indexOf('outer')>=0?'outer':'inner';
   return d;
 }
+/* the exact spot of a dart, for Dart Pool: x to the right and y down, in millimetres from the bull.
+   Autodarts sends coordsX to the right and coordsY up, with 1 on the outside of the double ring (170 mm). That was seen in public
+   captures of version 2.1, not on every version, so it is checked against the field that Autodarts names: when it does not fit,
+   the other ways to read it are tried, and if none fits the middle of the field is used. */
+var RING=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5],SCALES=[[170,-1],[170,1],[1,-1],[1,1]],scaleNow=0;
+function bedR(d){return d.n===25?(d.m===2?[0,6.4,0]:[6.4,15.9,11]):d.m===2?[162,170,166]:d.m===3?[99,107,103]:d.ring==='outer'?[107,162,134]:[15.9,99,57];}
+function spot(t,d){
+  var c=t.coords||{},x=t.coordsX!=null?t.coordsX:c.x,y=t.coordsY!=null?t.coordsY:c.y;
+  x=x==null?NaN:+x;y=y==null?NaN:+y;var ok=isFinite(x)&&isFinite(y);
+  if(!d.m){if(ok&&(x||y)){d.x=x*SCALES[scaleNow][0];d.y=y*SCALES[scaleNow][0]*SCALES[scaleNow][1];}return d;}
+  var b=bedR(d),a=RING.indexOf(d.n)*18*Math.PI/180;
+  if(ok)for(var k=0;k<4;k++){
+    var i=(scaleNow+k)%4,X=x*SCALES[i][0],Y=y*SCALES[i][0]*SCALES[i][1],r=Math.sqrt(X*X+Y*Y),o=Math.atan2(X,-Y)-a;o=Math.abs(Math.atan2(Math.sin(o),Math.cos(o)))*r;
+    if(r>b[0]-6&&r<b[1]+6&&(d.n===25||o<r*.158+6)){if(i!==scaleNow){scaleNow=i;log('coordinates read as scale '+SCALES[i].join(' '));}d.x=X;d.y=Y;return d;}
+  }
+  log('no usable spot for '+label(d)+': '+x+' '+y);
+  d.x=d.n===25?0:Math.sin(a)*b[2];d.y=d.n===25?-b[2]:-Math.cos(a)*b[2];return d;
+}
 /* 'takeout' alone is the status right after the third dart; the takeout itself shows as takeout started / in progress / finished */
 function takeLike(st){if(!st)return false;var s=lc(st.status).replace(/[^a-z]/g,''),e=lc(st.event).replace(/[^a-z]/g,'');return (s.indexOf('takeout')>=0&&s!=='takeout')||e.indexOf('takeout')>=0;}
 function onState(st){
   var prev=A.state,has=Array.isArray(st.throws);
   A.state={status:st.status!=null?st.status:prev&&prev.status,event:st.event!=null?st.event:prev&&prev.event,running:st.running!=null?st.running:prev&&prev.running,connected:st.connected,
-    darts:has?st.throws.map(toDart).filter(Boolean):(prev?prev.darts:[]),take:takeLike(st),t:Date.now()};
+    darts:has?st.throws.map(function(t){var d=toDart(t);return d&&spot(t,d);}).filter(Boolean):(prev?prev.darts:[]),take:takeLike(st),t:Date.now()};
   var k=lc(A.state.status)+'|'+lc(A.state.event)+'|'+A.state.darts.map(label).join(',')+(has?'':' (no throws field)');
   if(k!==A.lastK){A.lastK=k;log('AD '+A.via+' '+k);}
   A.lastMsg=Date.now();
@@ -209,7 +227,7 @@ function playStep(st){
     }
     var dd=ds[pl.idx],r;pl.v.slots.push({d:dd});
     try{r=window.__play.dart(dd,pl.v.seed+plLive().length-1);}catch(e){r='skip';log('play error '+e);}
-    log('play '+label(dd)+' -> '+r);
+    log('play '+label(dd)+(dd.x!=null?' at '+Math.round(dd.x)+','+Math.round(dd.y)+' mm':'')+' -> '+r);
     pl.idx++;
     if(r==='end')pl.skip=true;
   }
@@ -235,7 +253,7 @@ function paintPlay(){
   else if(pi.done)txt=fix?'Wrong dart? Tap it':'';
   else txt=pi.target?'Throw at '+pi.target:'Throw your darts';
   var showNext=ok&&ds.length&&(pl.skip||pl.idx>=3)&&!run.resetAt&&!hold&&(late||run.resetFail);
-  /* a game in a frame (Around the Globe) draws its own strip from this */
+  /* a game in a frame (Around the Globe, Dart Pool) draws its own strip from this */
   if(mirror)try{mirror({txt:txt,ok:ok,darts:show.map(function(x){return label(x.d);}),fix:fix,old:old,next:!!showNext});}catch(e){}
   if(!el)return;
   var key=txt+'|'+show.map(function(x){return label(x.d)+(x.dead?'-':'');}).join(',')+'|'+ok+fix+old+'|'+(late?1:0)+(run.resetFail?1:0)+(showNext?1:0)+'|'+(hold?hold.t0:'');
