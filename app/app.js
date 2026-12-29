@@ -26,7 +26,7 @@ function saveFile(blob,name){
 
 /* ---------- Google sign in through Android (Credential Manager). Google does not allow its sign in page inside an app's
    web view, so the game asks this for an ID token and hands it to Firebase. Needs an Android OAuth client in Google Cloud
-   for com.breakmengames.masterballer with the SHA-1 of every key that signs the app. ---------- */
+   for com.masterballer.myapp with the SHA-1 of every key that signs the app. ---------- */
 var socialReady=null;
 function googleIdToken(){
   if(!socialReady)socialReady=Social.initialize({google:{webClientId:WEB_CLIENT,skipAuthOnlyAuthorizationAfterSignIn:true}}).catch(function(e){socialReady=null;throw e;});

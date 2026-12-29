@@ -1,4 +1,4 @@
-package com.breakmengames.masterballer;
+package com.masterballer.myapp;
 
 import android.os.Bundle;
 import android.view.WindowManager;

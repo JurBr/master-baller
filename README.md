@@ -49,7 +49,7 @@ Bestanden voor de app:
 - `app/app.js`: alleen in de app: deelmenu, zip opslaan, inloggen met Google via Android, terugknop
 - `app/vendor/firebase/`: Firebase 13.4.0 in de app zelf (de webversie haalt het van gstatic)
 - `app/make_icons.py`: app icoon en opstartscherm uit `icon-512.png` en `icon-src.png`
-- `android/`: het Android project (package `com.breakmengames.masterballer`, targetSdk 36)
+- `android/`: het Android project (package `com.masterballer.myapp`, targetSdk 36)
 - `privacy.html` en `delete-account.html`: privacyverklaring en account verwijderen, nodig voor Google Play
 - `store/listing.md`: teksten en formulieren voor Play Console
 
@@ -65,7 +65,7 @@ Zelf bouwen op een computer met Android Studio: `npm install`, `python3 build.py
 
 ### Inloggen met Google in de app
 
-Android logt in met het Google account op de telefoon. Daarvoor heeft het Google Cloud project `master-baller` per sleutel een Android OAuth client nodig (package `com.breakmengames.masterballer` plus SHA-1): een voor de upload key (de SHA-1 staat in de log van de build) en een voor de Play App Signing key (Play Console, App integrity).
+Android logt in met het Google account op de telefoon. Daarvoor heeft het Google Cloud project `master-baller` per sleutel een Android OAuth client nodig (package `com.masterballer.myapp` plus SHA-1): een voor de upload key (de SHA-1 staat in de log van de build) en een voor de Play App Signing key (Play Console, App integrity).
 
 ## Autodarts
 

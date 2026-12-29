@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Master Baller</string>
     <string name="title_activity_main">Master Baller</string>
-    <string name="package_name">com.breakmengames.masterballer</string>
-    <string name="custom_url_scheme">com.breakmengames.masterballer</string>
+    <string name="package_name">com.masterballer.myapp</string>
+    <string name="custom_url_scheme">com.masterballer.myapp</string>
 </resources>
