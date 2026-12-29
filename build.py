@@ -36,6 +36,10 @@ city = read('src/city.js')
 globe = read('src/globe.html')
 pool = read('src/pool.html')
 if APP:
+    # no real darts player names in the app on Google Play: the teams keep their made up club names (Jur, 29 Dec)
+    g, n_real = re.subn(r'^var REAL=\[.*\);?$', 'var REAL=[];', g, count=1, flags=re.M)
+    if n_real != 1:
+        raise SystemExit('build.py could not find the REAL player names in src/game.html')
     g, c, net, globe, pool = (for_app(t, w) for t, w in ((g, 'game.html'), (c, 'camera.js'), (net, 'online.js'), (globe, 'globe.html'), (pool, 'pool.html')))
 
 pwa_head = ('<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#16131F">\n'
