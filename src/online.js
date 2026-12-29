@@ -394,7 +394,8 @@ var css=document.createElement('style');css.textContent=[
   if(!k||!available()||/#join-/i.test(location.hash)||/access_token=/.test(location.hash))return;
   L.resume=s;VS().welcomeBack('Online match '+s.code,'data-m="netresume"');
 })();
-window.MBNet={open:open,code:function(){return S.code;},resume:function(){open();if(L.resume)resume(L.resume);},afterRender:afterRender,frame:frame,available:available,
+window.MBNet={open:open,away:function(){if(S.on)leave(true);else close();}, /* the menu button */
+  code:function(){return S.code;},resume:function(){open();if(L.resume)resume(L.resume);},afterRender:afterRender,frame:frame,available:available,
   on:function(){return S.on&&S.started;},mine:function(){return !S.on||!S.started||S.inCtl;},input:function(){return S.input;},me:function(){return S.me;},
   _S:S,_L:L};
 })();

@@ -55,6 +55,7 @@ var BACK_BUTTONS=['[data-mbauto="fxclose"]','[data-c="sheetx"]','[data-c="closem
   '[data-c="backchoose"]','[data-c="backsetup"]','[data-v="step1"]','[data-nv="home"]',
   '[data-nv="menu"]','[data-v="menu"]','[data-m="menu"]'];
 function onBack(){
+  if(window.MBMenu&&MBMenu.open()){MBMenu.close();return;}
   if(frameBack('poolov')||frameBack('globeov'))return;
   for(var i=0;i<BACK_BUTTONS.length;i++){var b=firstShown(BACK_BUTTONS[i]);if(b){b.click();return;}}
   var menu=document.getElementById('menu');

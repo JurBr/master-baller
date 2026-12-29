@@ -1,4 +1,4 @@
-"""Builds index.html (the web app) from src/game.html, src/camera.js, src/online.js, src/autodarts.js, src/city.js, src/city.css, src/wide.css, src/globe.html and src/pool.html.
+"""Builds index.html (the web app) from src/game.html, src/camera.js, src/online.js, src/autodarts.js, src/city.js, src/menu.js, src/city.css, src/wide.css, src/globe.html and src/pool.html.
 Run: python3 build.py
 
 python3 build.py --app builds the Android app's files into www/ instead (Capacitor copies them into the app):
@@ -33,6 +33,7 @@ c = read('src/camera.js')
 net = read('src/online.js')
 auto = read('src/autodarts.js')
 city = read('src/city.js')
+menu = read('src/menu.js')
 globe = read('src/globe.html')
 pool = read('src/pool.html')
 if APP:
@@ -61,7 +62,7 @@ globe_js = 'window.GLOBE_HTML=' + json.dumps(globe).replace('</', '<\\/') + ';'
 pool = pool.replace('/*FONT*/', font, 1)
 globe_js += '\nwindow.POOL_HTML=' + json.dumps(pool).replace('</', '<\\/') + ';'
 out = out.replace('</body>', '<script>\n' + globe_js + '\n</script>\n</body>', 1)
-out = out.replace('</body>', '<script>\n' + city + '\n</script>\n<script>\n' + c + '\n</script>\n<script>\n' + net + '\n</script>\n<script>\n' + auto + '\n</script>\n' + sw + '</body>', 1)
+out = out.replace('</body>', '<script>\n' + city + '\n</script>\n<script>\n' + c + '\n</script>\n<script>\n' + net + '\n</script>\n<script>\n' + auto + '\n</script>\n<script>\n' + menu + '\n</script>\n' + sw + '</body>', 1)
 
 if not APP:
     open('index.html', 'w', encoding='utf-8').write(out)

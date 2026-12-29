@@ -1434,6 +1434,9 @@ function closeKept(){
   live=null;
   ['career','free'].forEach(function(k){var m=savedMatch(k);if(m&&m.open){m.open=false;try{localStorage.setItem(KEEP+k,JSON.stringify(m));}catch(e){}}});
 }
+/* the menu button (src/menu.js) leaves a match or the 1 vs 1 screens this way */
+window.__matchAway=function(){clearAll();introStop();helpOpen=false;vsHideAll();closeKept();};
+window.__matchOpen=function(){return !$('app').hidden&&['career','free'].some(function(k){var m=savedMatch(k);return m&&m.open;});};
 function setResult(tone,title,text,next,delay){
   state.result={tone:tone,title:title,text:text,next:next,delay:delay};
   state.phase='result';
@@ -6290,6 +6293,23 @@ window.addEventListener('resize',function(){
 function hideCareer(){root.hidden=true;document.getElementById('app').hidden=false;}
 function showCareer(){root.hidden=false;document.getElementById('app').hidden=true;document.getElementById('overlay').hidden=true;var g=thawGames();render();if(g){if(g.left!=null)openPool(g);else openGlobe(g);}}
 window.__showCareer=showCareer;
+/* for the menu button (src/menu.js): which part of the career is on the screen, which game would stop, and going to a part of the career.
+   kept: also count a game that is still waiting from before a refresh, because the career settles it when you go in. */
+window.__careerWhere=function(){return !C||root.hidden||globeOpen()||poolOpen()||ui.play?'':navOn();};
+window.__careerLevel=function(){return myLevel();};
+window.__careerRisk=function(kept){
+  if(!C)return null;
+  if(thawed&&gameStarted(ui.play))return {line:gameLine('play',{play:ui.play}),cash:ui.play.kind==='pusher'};
+  if(globeOpen()||poolOpen()||(kept&&!thawed)){var g=window.__gameKept();if(g)return {line:g.line};}
+  return null;
+};
+window.__careerSettle=function(tab){
+  if(!C)return;
+  thawGames(true);endPlay();
+  ui.tab=tab;ui.bld=null;ui.sel=null;ui.peek=null;ui.sheet=false;ui.modal=null;ui.tableLv=null;ui.cupView=null;ui.confirmStep=false;
+  if(tab==='season'&&!ui.sub)ui.sub='table';
+  closeGlobe();closePool();root.hidden=false;root.scrollTop=0;render();
+};
 window.__careerRedraw=function(){if(!root.hidden&&C)render();};
 /* ---------- games survive a refresh too (Jur, 22 Dec): every game or drill of about ten darts or more ----------
    render() keeps the running game on this device: 'play' for the training ground and The Back Stage (ui.play), 'trial' for the
@@ -6464,9 +6484,9 @@ function cityHead(){
   var lv=levelFromXp(C.xp),a=xpFor(lv),b=lv<100?xpFor(lv+1):a+1,p=lv<100?clamp((C.xp-a)/(b-a),0,1):1,l=myLevel(),w=C.you.name.trim().split(/\s+/),k=1,best=1e9,i;
   /* the name left and right of the badge; one word: the season takes the other side */
   for(i=1;i<w.length;i++){var d=Math.abs(w.slice(0,i).join(' ').length-w.slice(i).join(' ').length);if(d<best){best=d;k=i;}}
-  var n1=w.slice(0,k).join(' ').toUpperCase(),n2=w.length>1?w.slice(k).join(' ').toUpperCase():'SEASON '+C.season,room=(Math.min(window.innerWidth,480)-116)/2,home=ui.tab==='home',M=window.MBCity,cols=C.you.colours,rd=home?myRounds():[];
-  function nm(t){return '<span style="font-size:'+fitPx(t,14,room)+'px">'+esc(t)+'</span>';}
-  return '<header class="cy-head"><button type="button" class="cy-flag" data-tab="home" aria-label="'+esc(C.you.name)+', to the city"'+(M?' style="background-image:url('+M.facets(cols)+')"':'')+'>'+nm(n1)+(M?'<img alt="" src="'+M.badge(cols)+'">':'')+nm(n2)+'</button>'
+  var n1=w.slice(0,k).join(' ').toUpperCase(),n2=w.length>1?w.slice(k).join(' ').toUpperCase():'SEASON '+C.season,room=(Math.min(window.innerWidth,480)-116)/2,room1=room-42,home=ui.tab==='home',M=window.MBCity,cols=C.you.colours,rd=home?myRounds():[];
+  function nm(t,r){return '<span style="font-size:'+fitPx(t,14,r||room)+'px">'+esc(t)+'</span>';}
+  return '<header class="cy-head"><button type="button" class="cy-flag" data-tab="home" aria-label="'+esc(C.you.name)+', to the city"'+(M?' style="background-image:url('+M.facets(cols)+')"':'')+'>'+nm(n1,room1)+(M?'<img alt="" src="'+M.badge(cols)+'">':'')+nm(n2)+'</button>'
    +'<div class="cy-row"><div class="cy-lv"><span>LEVEL '+lv+'</span><i class="cy-xp" role="img" aria-label="'+Math.round(p*100)+' percent of the way to the next level"><b style="width:'+Math.round(p*100)+'%"></b></i></div><div class="cy-mn"><span><em>'+ord(myPos()).toUpperCase()+'</em> OF '+(l===QL?QN:PER)+'</span><span class="g">'+money(C.money)+(M?'<img alt="" src="'+M.icon('coin',cols)+'">':'')+'</span></div></div>'
    +(home?'<div class="cy-pips" role="img" aria-label="'+rd.filter(function(x){return x.k;}).length+' of '+rd.length+' league matches played">'+rd.map(function(x,j){return '<i class="'+(x.k||(j===rd.findIndex(function(y){return !y.k;})?'n':''))+'"></i>';}).join('')+'</div>'
      +'<button type="button" class="cy-place" data-tab="ladder"><b>'+(M?esc(M.cities[l].name).toUpperCase():'')+'</b><span>'+lgName(l).toUpperCase()+'</span></button>'
