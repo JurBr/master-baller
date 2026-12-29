@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Autodarts runs on a computer in your own network and only speaks plain http and ws (for example 192.168.1.20:3180).
+     Everything else the app uses (Firebase, Google) is https. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

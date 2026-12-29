@@ -36,9 +36,36 @@ Testen zonder Firebase kan met twee tabbladen in één browser: zet `?localtest`
 
 Na een wijziging in `src/`: `python3 build.py`.
 
-## Volgende stap: Android app
+## Android app
 
-Dezelfde bestanden worden de Android app via Capacitor (de webpagina in een app verpakt), met een GitHub Actions workflow die de APK bouwt. Daarvoor is geen Android Studio nodig.
+De app is dezelfde game, verpakt met Capacitor. `python3 build.py --app` maakt de map `www/` met alles erin (lettertypes, Firebase, JSZip), zodat carrière en 1 vs 1 zonder internet werken. GitHub Actions (`.github/workflows/android.yml`) bouwt bij elke push naar `android` of `main` de app:
+
+- zonder upload key: een debug APK om op je eigen telefoon te zetten (Actions, de run, Artifacts);
+- met upload key (vier secrets, zie hieronder): een APK en een AAB, ondertekend met je upload key. De AAB gaat naar Google Play.
+
+Bestanden voor de app:
+
+- `capacitor.config.json` en `package.json`: Capacitor en de plugins
+- `app/app.js`: alleen in de app: deelmenu, zip opslaan, inloggen met Google via Android, terugknop
+- `app/vendor/firebase/`: Firebase 13.4.0 in de app zelf (de webversie haalt het van gstatic)
+- `app/make_icons.py`: app icoon en opstartscherm uit `icon-512.png` en `icon-src.png`
+- `android/`: het Android project (package `com.breakmengames.masterballer`, targetSdk 36)
+- `privacy.html` en `delete-account.html`: privacyverklaring en account verwijderen, nodig voor Google Play
+- `store/listing.md`: teksten en formulieren voor Play Console
+
+Zelf bouwen op een computer met Android Studio: `npm install`, `python3 build.py --app`, `npx cap sync android`, `npx cap open android`.
+
+### Upload key (eenmalig)
+
+1. PowerShell: `winget install Microsoft.OpenJDK.21`, daarna PowerShell sluiten en opnieuw openen.
+2. `cd $HOME\Documents` en dan `keytool -genkeypair -v -keystore masterballer-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`
+3. Bewaar `masterballer-upload.jks` en het wachtwoord in je wachtwoordmanager. Nooit in deze repo zetten.
+4. `[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\Documents\masterballer-upload.jks")) | Set-Clipboard`
+5. GitHub, **Settings > Secrets and variables > Actions > New repository secret**: `MB_KEYSTORE_BASE64` (plakken), `MB_KEYSTORE_PASSWORD`, `MB_KEY_ALIAS` (`upload`), `MB_KEY_PASSWORD` (hetzelfde wachtwoord).
+
+### Inloggen met Google in de app
+
+Android logt in met het Google account op de telefoon. Daarvoor heeft het Google Cloud project `master-baller` per sleutel een Android OAuth client nodig (package `com.breakmengames.masterballer` plus SHA-1): een voor de upload key (de SHA-1 staat in de log van de build) en een voor de Play App Signing key (Play Console, App integrity).
 
 ## Autodarts
 

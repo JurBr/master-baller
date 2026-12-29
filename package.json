@@ -1,0 +1,25 @@
+{
+  "name": "master-baller",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Master Baller as an Android app (Capacitor). The web version is index.html; the app is built from the same src/ files by build.py --app.",
+  "scripts": {
+    "app:web": "python3 build.py --app",
+    "app:sync": "python3 build.py --app && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.2",
+    "@capacitor/app": "8.1.3",
+    "@capacitor/core": "8.7.2",
+    "@capacitor/filesystem": "8.1.7",
+    "@capacitor/share": "8.0.4",
+    "@capgo/capacitor-social-login": "8.7.13"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.2",
+    "@fontsource-variable/big-shoulders-display": "6.0.1",
+    "@fontsource-variable/figtree": "6.0.0",
+    "@fontsource-variable/inter": "6.0.1",
+    "jszip": "3.10.2"
+  }
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Master Baller</string>
+    <string name="title_activity_main">Master Baller</string>
+    <string name="package_name">com.breakmengames.masterballer</string>
+    <string name="custom_url_scheme">com.breakmengames.masterballer</string>
+</resources>

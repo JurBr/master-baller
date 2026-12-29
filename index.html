@@ -3820,7 +3820,24 @@ function oauthReturn(){
     cloudInit().then(function(m){if(!m)return;return m.auth.signInWithCredential(CLOUD.auth,m.auth.GoogleAuthProvider.credential(null,q.access_token)).catch(function(e){CLOUD.msg='Signing in did not work ('+((e&&e.code)||'').replace('auth/','')+').';rerender();});});
   },0);
 }
-function cloudSignOut(){try{localStorage.removeItem('mbCloud');if(window.google&&google.accounts)google.accounts.id.disableAutoSelect();}catch(e){}if(CLOUD.m)CLOUD.m.auth.signOut(CLOUD.auth).then(function(){CLOUD.user=null;CLOUD.state='off';CLOUD.msg='Signed out. Your career stays on this device.';rerender();});}
+/* in the Android app (Jur, 28 Dec): Android signs in with the Google account on the phone and gives an ID token, Firebase turns it into the login */
+function nativeSignIn(){
+  CLOUD.msg='Signing in…';rerender();
+  MBApp.googleIdToken().then(function(tok){return cloudInit().then(function(m){if(!m)return;return m.auth.signInWithCredential(CLOUD.auth,m.auth.GoogleAuthProvider.credential(tok));});})
+  .then(function(){if(CLOUD.msg==='Signing in…'){CLOUD.msg='';rerender();}})
+  .catch(function(e){var t=String((e&&(e.code||e.message))||e||'');CLOUD.msg=/cancel/i.test(t)?'Signing in was cancelled.':'Signing in did not work ('+t.replace('auth/','').slice(0,80)+').';rerender();});
+}
+/* delete the account: the career in the account first, then the login itself. Google Play asks for this inside the app (Jur, 28 Dec).
+   The career on this device stays; Reset career in Settings deletes that one. */
+function cloudDelete(){
+  if(!CLOUD.user||!CLOUD.m)return;var u=CLOUD.user;CLOUD.msg='Deleting your account…';rerender();
+  CLOUD.m.db.remove(cloudRef()).then(function(){return CLOUD.m.auth.deleteUser(u);}).then(function(){
+    try{localStorage.removeItem('mbCloud');}catch(e){}if(window.MBApp&&MBApp.googleSignOut)MBApp.googleSignOut();
+    if(C){C.cloudAt=0;}CLOUD.user=null;CLOUD.state='off';CLOUD.msg='Your account and the career in it are deleted. The career on this device is still here.';rerender();
+  }).catch(function(e){var c=(e&&e.code)||'';
+    CLOUD.msg=c==='auth/requires-recent-login'?'For your safety Google wants a fresh sign in first. Sign out, sign in again and tap Delete my account once more.':'Deleting did not work ('+(c.replace('auth/','')||'no connection')+'). Check your internet connection and try again.';rerender();});
+}
+function cloudSignOut(){if(window.MBApp&&MBApp.googleSignOut)MBApp.googleSignOut();try{localStorage.removeItem('mbCloud');if(window.google&&google.accounts)google.accounts.id.disableAutoSelect();}catch(e){}if(CLOUD.m)CLOUD.m.auth.signOut(CLOUD.auth).then(function(){CLOUD.user=null;CLOUD.state='off';CLOUD.msg='Signed out. Your career stays on this device.';rerender();});}
 function cloudSummary(c){if(!c)return '';var l=0;for(var i=0;i<NL;i++)if(c.leagues[i]&&c.leagues[i].indexOf('you')>=0)l=i+1;return c.you.name+' · season '+c.season+' · matchday '+((c.round||0)+1)+' · '+money(c.money)+' · '+(c.fans||0).toLocaleString('en-US')+' fans';}
 /* compare this device with the account: the newest wins, and when both changed you choose */
 function cloudSync(manual){
@@ -3858,10 +3875,13 @@ function accountHtml(){
   else if(CLOUD.user){
     h+='<p class="cmuted">Signed in as <b>'+esc(CLOUD.user.email||CLOUD.user.displayName||'you')+'</b>. Every change is saved to your account, and when you open the game on another device it picks up where you left off.</p>'
      +(CLOUD.lastAt?'<p class="cmuted">Last saved: '+new Date(CLOUD.lastAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</p>':'')
-     +'<button type="button" class="btn ghost wide" data-c="cloudsync">Check for a newer version</button><button type="button" class="btn ghost wide" data-c="cloudout">Sign out</button>';}
+     +'<button type="button" class="btn ghost wide" data-c="cloudsync">Check for a newer version</button><button type="button" class="btn ghost wide" data-c="cloudout">Sign out</button>'
+     +(CLOUD.confirmDel?'<p>This deletes your Google login for Master Baller and the career saved in it. The career on this device stays. Are you sure?</p><button type="button" class="btn shoot wide" data-c="clouddel2">Yes, delete my account</button><button type="button" class="btn ghost wide" data-c="clouddel0">No, keep it</button>'
+       :'<button type="button" class="btn ghost wide" data-c="clouddel1">Delete my account</button>');}
   else h+='<p class="cmuted">Sign in with Google to keep your career in your account. No more backup codes: sign in on your phone and your laptop and both play the same career.</p>'
      +'<button type="button" class="btn primary wide gbtn" data-c="cloudin"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>Sign in with Google</button>';
   if(CLOUD.msg)h+='<p class="cmuted">'+esc(CLOUD.msg)+'</p>';
+  h+='<p class="cmuted"><a href="https://jurbr.github.io/master-baller/privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>';
   return h+'</section>';
 }
 window.__hasCareer=function(){return !!C;};
@@ -7157,7 +7177,10 @@ root.addEventListener('click',function(e){
     case 'sheet':ui.sheet=true;break;
     case 'sheetx':ui.sheet=false;if(mustChoose())ui.sheetOff=sheetKey();break;
     case 'play':if(ui.tab==='home'&&window.MBCity){MBCity.leave(function(){playNext();});return;}playNext();return;
-    case 'cloudin':CLOUD.msg='';oauthGo();return;
+    case 'cloudin':CLOUD.msg='';if(window.MBApp&&MBApp.googleIdToken)nativeSignIn();else oauthGo();return;
+    case 'clouddel1':CLOUD.confirmDel=true;break;
+    case 'clouddel0':CLOUD.confirmDel=false;break;
+    case 'clouddel2':CLOUD.confirmDel=false;cloudDelete();return;
     case 'cloudout':cloudSignOut();return;
     case 'cloudsync':CLOUD.msg='';cloudSync(true);return;
     case 'cloudkeep':CLOUD.conflict=null;cloudUpload(true);break;
@@ -8113,6 +8136,8 @@ function exportShots(){
     Z.file('labels.json',JSON.stringify({format:'master-baller-darts-v1',board:{bull:R_BULL,outerBull:R_OBULL,trebleIn:R_TIN,trebleOut:R_TOUT,doubleIn:R_DIN,doubleOut:R_DOUT,calibrationAngles:CAL.map(function(c){return c.a;})},note:'tip and cal are fractions of image width and height; cal are the 4 points where the outer double wire meets the wires between 20|1, 6|10, 3|19 and 11|14',shots:meta},null,1));
     return Z.generateAsync({type:'blob'});
   }).then(function(blob){
+    var name='master-baller-training-'+new Date().toISOString().slice(0,10)+'.zip';
+    if(window.MBApp&&MBApp.saveFile)return MBApp.saveFile(blob,name); /* the Android app: the share sheet, where you can save it or send it */
     var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='master-baller-training-'+new Date().toISOString().slice(0,10)+'.zip';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},4000);
   });
 }

@@ -1,0 +1,6 @@
+# the Android app: installed packages and the built game (made by npm install and python3 build.py --app)
+node_modules/
+www/
+# never commit a signing key
+*.jks
+*.keystore

@@ -742,6 +742,8 @@ function exportShots(){
     Z.file('labels.json',JSON.stringify({format:'master-baller-darts-v1',board:{bull:R_BULL,outerBull:R_OBULL,trebleIn:R_TIN,trebleOut:R_TOUT,doubleIn:R_DIN,doubleOut:R_DOUT,calibrationAngles:CAL.map(function(c){return c.a;})},note:'tip and cal are fractions of image width and height; cal are the 4 points where the outer double wire meets the wires between 20|1, 6|10, 3|19 and 11|14',shots:meta},null,1));
     return Z.generateAsync({type:'blob'});
   }).then(function(blob){
+    var name='master-baller-training-'+new Date().toISOString().slice(0,10)+'.zip';
+    if(window.MBApp&&MBApp.saveFile)return MBApp.saveFile(blob,name); /* the Android app: the share sheet, where you can save it or send it */
     var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='master-baller-training-'+new Date().toISOString().slice(0,10)+'.zip';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},4000);
   });
 }
