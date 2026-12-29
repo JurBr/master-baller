@@ -7,7 +7,7 @@ var X=window.capacitorExports,Cap=X&&X.Capacitor;
 var native=!!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform());
 if(!native)return;
 document.documentElement.classList.add('inapp');
-var App=X.registerPlugin('App'),Share=X.registerPlugin('Share'),Files=X.registerPlugin('Filesystem'),Social=X.registerPlugin('SocialLogin');
+var App=X.registerPlugin('App'),Share=X.registerPlugin('Share'),Files=X.registerPlugin('Filesystem'),Social=X.registerPlugin('SocialLogin'),Info=X.registerPlugin('MBInfo');
 var WEB_CLIENT='49066257457-pf12bcoboegfj7m8dmep7ip80348ekfq.apps.googleusercontent.com';
 
 /* ---------- sharing: the Android WebView has no navigator.share, so the share sheet comes from the plugin ---------- */
@@ -66,6 +66,8 @@ function onBack(){
 }
 try{App.addListener('backButton',onBack);}catch(e){}
 
-window.MBApp={native:true,saveFile:saveFile,googleIdToken:googleIdToken,googleSignOut:googleSignOut,
+/* package name and SHA-1 of this copy of the app, shown when Google sign in fails (Jur, 29 Dec) */
+function signing(){return Info.signing().catch(function(){return null;});}
+window.MBApp={native:true,saveFile:saveFile,googleIdToken:googleIdToken,googleSignOut:googleSignOut,signing:signing,
   open:function(url){try{window.open(url,'_blank');}catch(e){location.href=url;}}};
 })();

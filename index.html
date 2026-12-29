@@ -3826,7 +3826,12 @@ function nativeSignIn(){
   CLOUD.msg='Signing in…';rerender();
   MBApp.googleIdToken().then(function(tok){return cloudInit().then(function(m){if(!m)return;return m.auth.signInWithCredential(CLOUD.auth,m.auth.GoogleAuthProvider.credential(tok));});})
   .then(function(){if(CLOUD.msg==='Signing in…'){CLOUD.msg='';rerender();}})
-  .catch(function(e){var t=String((e&&(e.code||e.message))||e||'');CLOUD.msg=/cancel/i.test(t)?'Signing in was cancelled.':'Signing in did not work ('+t.replace('auth/','').slice(0,80)+').';rerender();});
+  .catch(function(e){var t=String((e&&(e.code||e.message))||e||'');
+    if(/cancel/i.test(t)&&!/reauth/i.test(t)){CLOUD.msg='Signing in was cancelled.';rerender();return;}
+    CLOUD.msg='Signing in did not work ('+t.replace('auth/','').slice(0,160)+').';rerender();
+    /* what Google Cloud must know for this copy of the app: its Android client needs exactly this package and SHA-1 */
+    if(MBApp.signing)MBApp.signing().then(function(s){if(s&&s.sha1){CLOUD.msg+=' This app: '+s.package+', SHA-1 '+s.sha1+'.';rerender();}});
+  });
 }
 /* delete the account: the career in the account first, then the login itself. Google Play asks for this inside the app (Jur, 28 Dec).
    The career on this device stays; Reset career in Settings deletes that one. */
