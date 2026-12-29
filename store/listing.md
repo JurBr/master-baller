@@ -1,14 +1,14 @@
 # Play Store teksten en formulieren (concept, 28 december 2026)
 
 Alles hieronder is een voorstel om te plakken in Play Console. Pas aan wat niet klopt.
-Vul overal `CONTACT_EMAIL` in met je publieke developer adres (ook in privacy.html en delete-account.html).
+Contactadres overal: masterballerdarts@gmail.com (Developer email address in Play Console).
 
 ## App details
 
 - App name (max 30): `Master Baller`
 - Category: Games, Sports
 - Tags: Sports, Football, Darts
-- Contact e-mail: CONTACT_EMAIL
+- Contact e-mail: masterballerdarts@gmail.com
 - Privacy policy: https://jurbr.github.io/master-baller/privacy.html (werkt zodra de branch android in main zit)
 
 ## Short description (max 80 tekens)
