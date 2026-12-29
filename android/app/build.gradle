@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "com.breakmengames.masterballer"
+    namespace = "com.masterballer.myapp"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.breakmengames.masterballer"
+        applicationId "com.masterballer.myapp"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // GitHub Actions passes the build number, so every upload to Google Play has a higher versionCode
