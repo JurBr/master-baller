@@ -722,6 +722,17 @@ html.globeon,html.globeon body{overflow:hidden}
 .xsub{font-size:11px;color:var(--muted)}.xsub b{color:#F4EFF7}
 .xroute{font-family:var(--display);font-size:8px;color:var(--bluel);min-height:10px;text-align:center;line-height:1.4}.xroute.dim{color:var(--muted)}
 .xcard.me .xrem.live{color:#FFF3B0}
+.xmid{flex:0 0 auto;display:flex;flex-direction:column;gap:6px}
+.xadv{background:#1C1829;border:3px solid var(--edge);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;color:#F4EFF7;font-family:var(--body)}
+.xadv .ah,.xadv .ae{font-size:13px;font-weight:700;color:var(--muted)}.xadv b{color:#F4EFF7}
+.xadv .ar{display:flex;gap:6px;flex-wrap:nowrap}.xadv .ac{font-weight:900;border-radius:8px;padding:2px 9px;background:#F4EFF7;color:#16131F;font-size:24px;line-height:1.25;white-space:nowrap}
+.xadv .ac.t{background:var(--pink)}.xadv .ac.d{background:var(--blue)}
+.xadv .am{display:flex;align-items:center;gap:10px}.xadv .am .ae{color:#F4EFF7}
+.xadv .aa{display:grid;grid-template-columns:1fr 1fr;gap:8px}.xadv .ao small{display:none}.xadv .ao .ac{font-size:14px;padding:1px 6px;border-radius:6px}.xadv .ao .ar{gap:4px}.xadv .ao .ae{font-size:11px;margin-top:3px}.xadv .af{display:none}
+.xadv.big{container-type:inline-size;flex:1 1 auto;gap:18px;padding:20px 22px;justify-content:space-evenly}.xadv.big .af{display:block;font-size:14px;color:var(--muted)}
+.xadv.big .ah{font-size:26px}.xadv.big .am{flex-direction:column;align-items:flex-start;gap:14px}.xadv.big .am .ar{gap:12px}
+.xadv.big .am .ac{font-size:clamp(30px,min(12cqw,17vh),130px);padding:4px .22em;border-radius:16px}.xadv.big .am .ae{font-size:clamp(20px,2.2vw,38px)}
+.xadv.big .aa{gap:16px;border-top:2px solid var(--line);padding-top:16px}.xadv.big .ao small{display:block;font-size:17px;color:var(--muted);margin-bottom:6px}.xadv.big .ao .ac{font-size:clamp(15px,5.2cqw,54px);padding:3px .24em;border-radius:9px}.xadv.big .ao .ae{font-size:clamp(14px,1.2vw,21px);margin-top:7px}
 .xmsg{flex:0 0 auto;min-height:18px;font-size:13px;font-weight:700;text-align:center;color:#FFF3B0}
 .xin{flex:1 1 auto;display:flex;flex-direction:column;gap:6px;min-height:0;justify-content:flex-end}
 .xtop{display:flex;align-items:center;gap:8px}.xtop .slots{flex:1;gap:4px}.xtop .slot{flex:0 0 52px;height:36px;font-size:9px}
@@ -931,7 +942,8 @@ html.globeon,html.globeon body{overflow:hidden}
   .gfull{padding:14px 20px 20px;gap:12px}.gbar .ico{min-height:42px;padding:0 16px 0 10px;font-size:15px}.gbar b{font-size:15px}.gmoney{font-size:13px}
   .gkeys{gap:10px}.gkeys .mult,.gkeys .keys,.gkeys .keys2{gap:9px}
   .gkeys .mult .btn,.gkeys .keys .btn,.gkeys .keys2 .btn{min-height:58px;font-size:18px}
-  .xcard{padding:18px}.xrem{font-size:62px}.xrem small{font-size:22px}.xname{font-size:17px}.xsub{font-size:15px}.xroute{font-size:13px;min-height:18px}
+  .xcard{padding:18px}.xrem{font-size:clamp(62px,6.4vw,118px)}.xrem small{font-size:22px}.xname{font-size:17px}.xsub{font-size:15px}.xroute{font-size:15px;min-height:20px}
+  .xmid .xadv{padding:14px 18px;gap:12px}.xmid .xadv .ah,.xmid .xadv .am .ae{font-size:20px}.xmid .xadv .am .ac{font-size:clamp(34px,3.4vw,62px);border-radius:12px}.xmid .xadv .ao .ac{font-size:clamp(18px,1.7vw,30px)}.xmid .xadv .ao .ae{font-size:16px}
   .xmsg{font-size:17px}.xsheet table{font-size:16px}.xsheet th{font-size:15px}.xsheet td{padding:9px 4px}
   .xentry{font-size:44px}.xpad .btn{min-height:78px;font-size:26px}.xmode{min-height:48px;font-size:15px}.xopts .btn{max-width:130px;min-height:100px;font-size:26px}.xask p{font-size:21px}
   .pinfo .slot,.xtop .slot{flex:0 0 74px;height:46px;font-size:13px}.pinfo{gap:14px}.pstake{height:54px;min-width:92px}.pstake b{font-size:20px}.pstake small{font-size:8px}.pinfo .pcash{min-height:54px;padding:0 20px;font-size:16px}
@@ -998,7 +1010,7 @@ html.globeon,html.globeon body{overflow:hidden}
   .gfull>#mbautoplay{grid-column:1 / 3;grid-row:1}.gfull>.gbar{grid-column:1 / 3;grid-row:2}
   .gfull>.pwrap{grid-column:1;grid-row:3 / 6}.gfull>.pinfo{grid-column:2;grid-row:3}.gfull>.gkeys{grid-column:2;grid-row:4 / 6}.gfull>.pdone{grid-column:2;grid-row:3 / 6;justify-content:center}
   .gkeys .keys{flex:1 1 auto;grid-auto-rows:minmax(40px,1fr)}
-  .gfull>.xboard{grid-column:1;grid-row:3}.gfull>.xmsg{grid-column:1;grid-row:4}.gfull>.xsheet{grid-column:1;grid-row:5}
+  .gfull>.xboard{grid-column:1;grid-row:3}.gfull>.xmid{grid-column:1;grid-row:4;gap:12px}.xin .xadv{min-height:0}.gfull>.xsheet{grid-column:1;grid-row:5}
   .gfull>.xin,.gfull>.xask,.gfull>.xdone{grid-column:2;grid-row:3 / 6}.gfull>.xdone{justify-content:center}
   .xin .gkeys{flex:1 1 auto}.xpad{flex:1 1 auto;grid-auto-rows:minmax(52px,1fr)}
   .gfull>.bjgrid{grid-column:1 / 3;grid-row:3 / 6;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px}
@@ -4319,7 +4331,7 @@ function ensureExtras(){
   Object.keys(C.fac).forEach(function(k){if(C.fac[k]===true)C.fac[k]=k==='boxes'?10:1;});
   C.training=C.training||{owned:{},pb:{},xpKey:{}};
   DRILLS.forEach(function(d){C.training.owned[d[0]]=1;});
-  if(!C.x01)C.x01={mode:'total',st:{},beat:{}};if(!C.dstats)C.dstats={seasons:{},log:[]};
+  if(!C.x01)C.x01={mode:'total',st:{},beat:{},v:2};if(!C.dstats)C.dstats={seasons:{},log:[]};
   C.casino=C.casino||{key:'',count:0};
   C.globe=C.globe||{key:'',used:0,best:{},earned:0};
   if(C.leagues&&C.leagues.length<NL)migrateLevels();
@@ -4466,7 +4478,7 @@ function playAction(a,d){
   var p=ui.play;if(!p)return;
   if(a==='quit'){adBuf=[];endPlay();return;}
   if(a==='again')adBuf=[];
-  if(a==='again'){if(p.kind==='camel'||p.kind==='bj'||p.kind==='pusher')startCasino(p.kind);else startDrill(p.kind);return;}
+  if(a==='again'&&p.kind!=='x01'){if(p.kind==='camel'||p.kind==='bj'||p.kind==='pusher')startCasino(p.kind);else startDrill(p.kind);return;}
   if(p.kind==='x01'){x01Action(p,a,d);return;}
   if(p.kind==='pusher'){pusherAction(p,a,d);return;}
   if(drillAction(p,a,d))return;
@@ -5084,7 +5096,8 @@ function renderPusher(p){
 window.__pusher={cv:function(){return coinValue();},visit:function(p){pusherVisit(p);},tick:function(p){return pusherTick(p);},board:function(){return pusherBoard();}};
 
 /* ---------- 101, 301 and 501 in the gym: checkout routes and the bots ---------- */
-var X01_LV=[0,1,2,3,4,5,6,7,8,9,10,11,12],BOT_AVG=[99,92,86,80,74,68,62,56,50,44,38,32,26];
+/* two opponents per league and two for the Q-School, about 3 apart (Jur, 31 Dec 2026). Opponent i plays in league i>>1 */
+var BOT_AVG=[99,95,92,89,86,83,80,77,74,71,68,65,62,59,56,53,50,47,44,41,38,35,32,29,26,23];
 var BOGEY=[159,162,163,165,166,168,169];
 function dv(d){return d.n===50?50:d.n===25?25:d.n*d.m;}
 function isDbl(d){return d.m===2||d.n===50;}
@@ -5092,19 +5105,22 @@ function dLab(d){return d.n===0?'Miss':d.n===50?'Bull':d.n===25?'25':(d.m===3?'T
 var CO_SET=(function(){var a=[];for(var n=20;n>=1;n--)a.push({n:n,m:3});a.push({n:25,m:1});for(n=20;n>=1;n--)a.push({n:n,m:1});a.push({n:50,m:1});for(n=20;n>=1;n--)a.push({n:n,m:2});return a;})();
 var CO_DBL=[20,16,18,12,10,8,14,6,4,2,19,17,15,13,11,9,7,5,3,1].map(function(n){return {n:n,m:2};}).concat([{n:50,m:1}]);
 var CO_CACHE={};
+/* the shortest way out, and of those the easiest: a single before a treble, a high treble before an odd one (55 is 15 D20, not T5 D20) */
+function coCost(d){return d.n===50?5:d.n===25?2.2:d.m===2?4.5:d.m===1?0:d.n>=19?3:d.n>=17?3.1:d.n>=15?3.3:d.n>=10?3.6:4.4;}
 function checkoutRoute(r){
   if(r<2||r>170||BOGEY.indexOf(r)>=0)return null;
   if(CO_CACHE[r]!==undefined)return CO_CACHE[r];
-  var res=null,i,j,k;
-  for(i=0;i<CO_DBL.length&&!res;i++)if(dv(CO_DBL[i])===r)res=[CO_DBL[i]];
-  for(k=0;k<CO_DBL.length&&!res;k++)for(i=0;i<CO_SET.length;i++)if(dv(CO_SET[i])+dv(CO_DBL[k])===r){res=[CO_SET[i],CO_DBL[k]];break;}
-  for(k=0;k<CO_DBL.length&&!res;k++)for(i=0;i<CO_SET.length&&!res;i++)for(j=0;j<CO_SET.length;j++)if(dv(CO_SET[i])+dv(CO_SET[j])+dv(CO_DBL[k])===r){res=[CO_SET[i],CO_SET[j],CO_DBL[k]];break;}
+  var res=null,best=99,i,j,k,c;
+  for(k=0;k<CO_DBL.length;k++)if(dv(CO_DBL[k])===r)return CO_CACHE[r]=[CO_DBL[k]];
+  for(k=0;k<CO_DBL.length;k++)for(i=0;i<CO_SET.length;i++)if(dv(CO_SET[i])+dv(CO_DBL[k])===r){c=coCost(CO_SET[i])+k*.12;if(c<best){best=c;res=[CO_SET[i],CO_DBL[k]];}}
+  for(k=0;k<CO_DBL.length&&(!res||res.length>2);k++)for(i=0;i<CO_SET.length;i++)for(j=0;j<CO_SET.length;j++)if(dv(CO_SET[i])+dv(CO_SET[j])+dv(CO_DBL[k])===r){
+    c=coCost(CO_SET[i])+coCost(CO_SET[j])+k*.12+(dv(CO_SET[j])>dv(CO_SET[i])?.05:0);if(c<best){best=c;res=[CO_SET[i],CO_SET[j],CO_DBL[k]];}}
   CO_CACHE[r]=res;return res;
 }
 function canFinish(r){return !!checkoutRoute(r);}
 /* a bot throws dart by dart, aiming at the right thing for what it has left */
 /* below an average of 44 the bot also loses singles and throws the odd dart off the board (simulated: 38 plays about 41, 32 about 31, 26 about 28) */
-function botSkill(avg){var pT=clamp((avg*1.16/3-11.5)/48.5,.02,.7),low=Math.max(0,44-avg);return {pT:pT,pD:Math.max(.04,.07+pT*.78-low*.0015),pS:.55+pT*.9-low*.007,pM:low*low*.0003};}
+function botSkill(avg){var pT=clamp((avg*1.16/3-11.5)/48.5,.02,.7),low=Math.max(0,44-avg);return {pT:pT,pD:Math.max(.04,.07+pT*.78-low*.0015),pS:.55+pT*.9+low*.0005,pM:low*low*.0003};}
 function neighbours(n){var O=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5],i=O.indexOf(n);return [O[(i+19)%20],O[(i+1)%20]];}
 function botDart(aim,sk){
   if(sk.pM&&Math.random()<sk.pM)return {n:0,m:0};
@@ -5114,8 +5130,10 @@ function botDart(aim,sk){
   if(aim.m===2){if(r<sk.pD)return {n:aim.n,m:2};if(r<sk.pD+.42)return {n:aim.n,m:1};if(r<sk.pD+.52)return {n:neighbours(aim.n)[Math.random()<.5?0:1],m:Math.random()<.5?2:1};return {n:0,m:0};}
   if(r<Math.min(.97,sk.pS))return {n:aim.n,m:1};if(r<.97)return {n:neighbours(aim.n)[Math.random()<.5?0:1],m:Math.random()<.08?3:1};return {n:aim.n,m:3};
 }
+/* measured over 3000 legs: the weakest ones need a little more to really throw their average */
+var BOT_TUNE={35:36,32:34,29:32.6,26:28.5};
 function botVisit(rem,avg){
-  var sk=botSkill(avg),ds=[],r=rem,bust=false,fin=false;
+  var sk=botSkill(BOT_TUNE[avg]||avg),ds=[],r=rem,bust=false,fin=false;
   for(var i=0;i<3;i++){
     var route=checkoutRoute(r),aim;
     if(route&&route.length<=3-i)aim=route[0];
@@ -5130,12 +5148,119 @@ function botVisit(rem,avg){
   return {darts:ds,rem:r,bust:bust,fin:fin,score:bust?0:rem-r};
 }
 
+/* ---------- what to throw now (Jur, 31 Dec 2026) ----------
+   Advice on every score and after every dart, fitted to the player: it works out, for how often he hits trebles, singles and doubles,
+   how many visits every score still takes, and picks the dart that brings that down most. No favourite double: all doubles are
+   equally hard, so 32 is only worth more than 38 because a miss leaves another double. */
+var ADV={};
+var START_AVG=[97,87,77,67,57,50,45,40,38,37,36,35,32];
+function advSkill(p){
+  var X=x01Store(),pts=0,n=0,dt=0,dh=0;
+  ['301','501'].forEach(function(k){var r=X.st[k];if(r){pts+=r.pts;n+=r.darts;}});
+  ['101','301','501'].forEach(function(k){var r=X.st[k];if(r){dt+=r.dblT;dh+=r.dblH;}});
+  if(p&&p.st){if(p.start>101){pts+=p.st.pts;n+=p.st.darts;}dt+=p.st.dblT;dh+=p.st.dblH;}
+  var pr=START_AVG[(C.startLevel||6)-1]||50,avg=clamp((pts+pr*15)/(n/3+15),20,105),pD=(dh+botSkill(avg).pD*30)/(dt+30);
+  return {avg:Math.round(avg/3)*3,pD:Math.round(pD*25)/25||.04,show:Math.round(avg)};
+}
+function advModel(k){
+  var key=k.avg+'/'+k.pD;if(ADV[key])return ADV[key];
+  var b=botSkill(k.avg),pT=b.pT,pS=Math.min(.95,.66+pT*.5),pD=k.pD,pM=b.pM;
+  /* aiming at a treble hits the single a bit less often than aiming at the single itself */
+  var ts=Math.min(.74-pT,pS-.05);
+  function T(n,m,o){return {n:n,m:m,v:n===50?50:n*m,o:o};} /* o: [value, is it a double, chance] */
+  var rnd=[];for(var i=1;i<=20;i++)rnd.push([i,0,.05]);
+  function sc(o,f){return o.map(function(x){return [x[0],x[1],x[2]*f];});}
+  function S(n){var q=neighbours(n);return T(n,1,[[n,0,pS],[3*n,0,.03],[q[0],0,(.97-pS)/2],[q[1],0,(.97-pS)/2]]);}
+  function Tr(n){var q=neighbours(n);return T(n,3,[[3*n,0,pT],[n,0,ts],[q[0],0,(.982-pT-ts)/2],[q[1],0,(.982-pT-ts)/2],[3*q[0],0,.009],[3*q[1],0,.009]]);}
+  function D(n){var q=neighbours(n),f=(1-pD)/.8;return T(n,2,[[2*n,1,pD],[n,0,.34*f],[q[0],0,.025*f],[q[1],0,.025*f],[2*q[0],1,.02*f],[2*q[1],1,.02*f],[0,0,.37*f]]);}
+  var bl=.02+pT*.45,ob=.12+pT*.5,sg=[],tr=[],db=[];
+  for(i=1;i<=20;i++){sg.push(S(i));db[i]=D(i);if(i>=10)tr.push(Tr(i));}
+  var bull=T(50,1,[[50,1,bl],[25,0,ob]].concat(sc(rnd,1-ob-bl))),b25=T(25,1,[[25,0,ob+.06],[50,1,bl*.6]].concat(sc(rnd,.94-ob-bl*.6)));
+  var hi=tr.slice(5).concat([bull]),all=sg.concat(tr,[b25,bull]);
+  function miss(t){if(!pM)return;t.o.forEach(function(x){x[2]*=1-pM;});t.o.push([0,0,pM]);}
+  all.concat(db.slice(1)).forEach(miss);
+  var V=[0,0],M={V:V};
+  /* worth of one target with k darts in hand on r, in a visit that began on s: [fixed part, chance to start again from s] */
+  function targets(r){var l=r>180?hi:all;return r<=40&&r%2===0?l.concat([db[r/2]]):l;}
+  function visit(s,x){
+    var memo={};
+    function q(t,r,k){
+      var a=0,c=0;
+      for(var i=0;i<t.o.length;i++){
+        var o=t.o[i],n=r-o[0];
+        if(n===0&&o[1])continue;
+        if(n<2){c+=o[2];continue;}
+        if(k===1){if(n===s)c+=o[2];else a+=o[2]*V[n];}
+        else{var w=W(n,k-1);a+=o[2]*w[0];c+=o[2]*w[1];}
+      }
+      return [a,c];
+    }
+    function W(r,k){
+      var m=r*4+k;if(memo[m])return memo[m];
+      var best=null,bv=1e9,l=targets(r);
+      for(var i=0;i<l.length;i++){if(r-l[i].v<0)continue;var w=q(l[i],r,k),v=w[0]+w[1]*x;if(v<bv){bv=v;best=w;}}
+      return memo[m]=best;
+    }
+    return {q:q,W:W};
+  }
+  function solve(s){
+    var x=s>3?V[s-2]:20;
+    for(var i=0;i<12;i++){var w=visit(s,x).W(s,3),y=(1+w[0])/(1-w[1]);if(Math.abs(y-x)<1e-4){x=y;break;}x=y;}
+    V[s]=x;
+  }
+  M.upTo=function(s){while(V.length<=s)solve(V.length);};
+  /* all targets for this moment, best first */
+  M.rank=function(s,r,k){M.upTo(s);var z=visit(s,V[s]);return targets(r).filter(function(t){return r-t.v>=2||(r-t.v===0&&isDbl(t));}).map(function(t){var w=z.q(t,r,k);return {t:t,v:w[0]+w[1]*V[s]};}).sort(function(a,b){return a.v-b.v;});};
+  return ADV[key]=M;
+}
+/* the best dart; when the well known route is as good (within a hair) that one, because it is the one worth learning */
+function advPick(M,s,r,k){
+  var l=M.rank(s,r,k),c=checkoutRoute(r);
+  if(c&&c.length<=k)for(var i=0;i<l.length&&l[i].v<l[0].v*1.015+.01;i++)if(l[i].t.n===c[0].n&&l[i].t.m===c[0].m)return l[i].t;
+  return l.length?l[0].t:null;
+}
+function advLine(M,s,r,k,first){
+  var ds=[],t=first;
+  while(k>0&&r>1){t=t||advPick(M,s,r,k);if(!t)break;ds.push({n:t.n,m:t.m});r-=t.v;k--;t=null;}
+  return {ds:ds,left:r};
+}
+/* up to three routes for r left with k darts in hand (s: what was left when the visit began) */
+function advRoutes(sk,s,r,k){
+  if(r<2||k<1)return [];
+  var M=advModel(sk),l=M.rank(s,r,k);if(!l.length)return [];
+  var out=[advLine(M,s,r,k,advPick(M,s,r,k))],sig=function(x){return x.ds.map(dLab).sort().join(' ');},seen={};seen[sig(out[0])]=1;
+  for(var i=0;i<l.length&&out.length<3&&l[i].v<l[0].v+.3;i++){
+    var t=l[i].t;if(out.some(function(o){return o.ds[0].n===t.n&&o.ds[0].m===t.m;}))continue;
+    var x=advLine(M,s,r,k,t);if(seen[sig(x)])continue;seen[sig(x)]=1;out.push(x);
+  }
+  out.forEach(function(o){if(o.left>1){var c=advLine(M,o.left,o.left,3);o.next=c.left===0?c.ds:null;}});
+  return out;
+}
+function advHtml(p,big){
+  var th=p.turn==='me'?p.cur.darts:[],s=p.me,r=s-th.reduce(function(a,x){return a+dv(x);},0),k=3-th.length,nextV=p.turn!=='me';
+  if(p.stage!=='play'||p.ask)return '';
+  if(r<2){if(r===0&&th.length&&isDbl(th[th.length-1]))return '<div class="xadv'+(big?' big':'')+'"></div>';r=s;k=3;nextV=true;}
+  else if(k<1){s=r;k=3;nextV=true;}
+  if(!p.sk)p.sk=advSkill(p);
+  var chip=function(d){return '<span class="ac '+(d.n===50||d.m===2?'d':d.m===3?'t':'s')+'">'+dLab(d)+'</span>';};
+  var row=function(o){return '<div class="ar">'+o.ds.map(chip).join('')+'</div>';};
+  var end=function(o){return o.left===0?'Finish':'Leaves <b>'+o.left+'</b>'+(o.next?', then '+o.next.map(dLab).join(' '):'');};
+  var l=advRoutes(p.sk,s,r,k);if(!l.length)return '';
+  return '<div class="xadv'+(big?' big':'')+'"><div class="ah">'+(nextV?'Your next visit':k===3?'Throw now':k+' dart'+(k>1?'s':'')+' left')+' · <b>'+r+'</b></div>'
+    +'<div class="am">'+row(l[0])+'<div class="ae">'+end(l[0])+'</div></div>'
+    +(l.length>1?'<div class="aa">'+l.slice(1).map(function(o){return '<div class="ao"><small>Or</small>'+row(o)+'<div class="ae">'+end(o)+'</div></div>';}).join('')+'</div>':'')
+    +'<div class="af">Fitted to your average of about '+p.sk.show+'</div></div>';
+}
+window.__advice={bot:function(i,start){var r=start,n=0;while(r>0){var v=botVisit(r,BOT_AVG[i]);r=v.rem;n+=v.fin?v.darts.length:3;}return n;},avgs:BOT_AVG,routes:function(avg,pD,s,r,k){return advRoutes({avg:avg,pD:pD},s,r,k);},html:advHtml};
+
 var X01_BAD=[163,166,169,172,173,175,176,178,179];
-function x01Store(){C.x01=C.x01||{mode:'total',st:{},beat:{}};if(!C.x01.st)C.x01.st={};if(!C.x01.beat)C.x01.beat={};return C.x01;}
-function botName(l){return (typeof REAL!=='undefined'&&REAL[l*12])||('The '+lgName(l)+' pro');}
+function x01Store(){C.x01=C.x01||{mode:'total',st:{},beat:{}};if(!C.x01.st)C.x01.st={};if(!C.x01.beat)C.x01.beat={};
+  if(C.x01.v!==2){var nb={};Object.keys(C.x01.beat).forEach(function(k){nb[k*2]=C.x01.beat[k];});C.x01.beat=nb;C.x01.v=2;} /* there was one opponent per league before */
+  return C.x01;}
+function botName(i){var l=i>>1;return (typeof REAL!=='undefined'&&REAL[l*12+(i%2)*6])||('The '+lgName(l)+(i%2?' challenger':' pro'));}
 function startX01(start,keep){
   var o=keep||{};
-  ui.play={kind:'x01',start:start,stage:'setup',bot:o.bot!=null?o.bot:null,bo:o.bo||3,hist:[]};
+  ui.play={kind:'x01',v:2,start:start,stage:'setup',bot:o.bot!=null?o.bot:null,bo:o.bo||3,hist:[]};
 }
 function x01Begin(p){
   p.stage='play';p.legsMe=0;p.legsBot=0;p.legNo=0;p.starter='me';
@@ -5144,7 +5269,7 @@ function x01Begin(p){
 }
 function x01NewLeg(p){
   p.me=p.start;p.op=p.start;p.legDarts=0;p.sheet={me:[],op:[]};p.cur={darts:[],entry:'',mult:1};p.ask=null;p.err='';
-  p.turn=p.bot>=0?p.starter:'me';p.lastMe=null;p.botShow=null;
+  p.sk=advSkill(p);p.turn=p.bot>=0?p.starter:'me';p.lastMe=null;p.botShow=null;
   if(p.turn==='bot')x01BotLater(p,900);
 }
 function x01BotLater(p,ms){p.busy=true;setTimeout(function(){if(ui.play!==p||p.stage!=='play')return;x01BotTurn(p);render();},ms);}
@@ -5176,7 +5301,7 @@ function x01Finish(p){
   if(s.best!=null)r.best=r.best==null?s.best:Math.min(r.best,s.best);
   if(won)X.beat[p.bot]=(X.beat[p.bot]||0)+1;
   var xk='x'+k,xp=0,before=levelFromXp(C.xp);
-  if(C.training.xpKey[xk]!==mdKey()){C.training.xpKey[xk]=mdKey();xp=50+(won?30+Math.max(0,9-p.bot)*6:0);C.xp+=xp;titleBonus(before,levelFromXp(C.xp),null);}
+  if(C.training.xpKey[xk]!==mdKey()){C.training.xpKey[xk]=mdKey();xp=50+(won?30+Math.max(0,9-(p.bot>>1))*6:0);C.xp+=xp;titleBonus(before,levelFromXp(C.xp),null);}
   p.stage='done';p.won=won;p.xp=xp;p.lvUp=levelFromXp(C.xp)>before;save();
 }
 function x01SubmitTotal(p){
@@ -5209,6 +5334,7 @@ function x01Action(p,a,d){
     if(a==='xgo'&&p.bot!=null){x01Begin(p);return;}
     return;
   }
+  if(a==='xkeys'){var XK=x01Store();XK.keys=!XK.keys;save();return;}
   if(a==='xmode'){var X=x01Store();X.mode=X.mode==='dart'?'total':'dart';p.cur={darts:[],entry:'',mult:1};p.err='';save();return;}
   if(p.stage!=='play'||p.turn!=='me'||p.busy)return;
   p.legMsg='';
@@ -5224,9 +5350,9 @@ function x01Avg(pts,darts){return darts?(pts/darts*3).toFixed(1):'0.0';}
 function renderX01(p){
   var back='<button type="button" class="btn ghost wide" data-pa="quit">Back to the training ground</button>';
   if(p.stage==='setup'){
-    var X=x01Store(),h='<section class="ccard play"><span class="label">'+p.start+' · double out</span><h2>Pick your opponent</h2><p class="cmuted">Play solo, or take on a player from one of the twelve leagues or the Q-School. The number is roughly the three dart average he throws.</p><div class="botlist">';
+    var X=x01Store(),h='<section class="ccard play"><span class="label">'+p.start+' · double out</span><h2>Pick your opponent</h2><p class="cmuted">Play solo, or take on one of 26 players: two from every league and two from the Q-School. The number is roughly the three dart average he throws.</p><div class="botlist">';
     h+='<button type="button" class="choice" data-pa="xbot" data-v="-1" aria-pressed="'+(p.bot===-1)+'"><b>Solo</b><span>Just you and the board</span></button>';
-    for(var l=0;l<LEVELS.length;l++){var bt=X.beat[l]||0;h+='<button type="button" class="choice bot" data-pa="xbot" data-v="'+l+'" aria-pressed="'+(p.bot===l)+'"><b>'+esc(botName(l))+'</b><span>'+lgName(l)+(bt?' · beaten '+bt+'×':'')+'</span><em>'+BOT_AVG[l]+'</em></button>';}
+    for(var l=0;l<BOT_AVG.length;l++){var bt=X.beat[l]||0;h+='<button type="button" class="choice bot" data-pa="xbot" data-v="'+l+'" aria-pressed="'+(p.bot===l)+'"><b>'+esc(botName(l))+'</b><span>'+lgName(l>>1)+(bt?' · beaten '+bt+'×':'')+'</span><em>'+BOT_AVG[l]+'</em></button>';}
     h+='</div><span class="flabel">'+(p.bot===-1?'Legs':'Best of')+'</span><div class="seg five">'+[1,3,5,7,9].map(function(n){return '<button type="button" data-pa="xbo" data-v="'+n+'" aria-pressed="'+(p.bo===n)+'">'+n+'</button>';}).join('')+'</div>'
      +'<button type="button" class="btn primary wide" data-pa="xgo"'+(p.bot==null?' disabled':'')+'>Game on</button>'+back+'</section>';
     return h;
@@ -5236,13 +5362,11 @@ function renderX01(p){
   function card(who){
     var me=who==='me',rem=me?p.me:p.op,on=p.stage==='play'&&p.turn===who,legs=me?p.legsMe:p.legsBot,st=me?p.st:p.bst;
     /* dart by dart: the remaining score and the finish update after every dart */
-    var thrown=me&&on&&X2.mode==='dart'&&!p.ask?p.cur.darts:[],left=3-thrown.length;
+    var thrown=me&&on&&X2.mode==='dart'&&!p.ask?p.cur.darts:[];
     rem-=thrown.reduce(function(a,x){return a+dv(x);},0);
-    var full=me&&p.stage==='play'?checkoutRoute(rem):null,route=full&&full.length<=left?full:null;
-    var routeTxt=route?(thrown.length?left+' dart'+(left>1?'s':'')+': ':'')+route.map(dLab).join(' '):(thrown.length&&left>0&&rem<=170&&rem>1?'No out with '+left+' dart'+(left>1?'s':''):'&nbsp;');
     return '<div class="xcard'+(on?' on':'')+(me?' me':'')+'"><div class="xname">'+(me?'You':esc(botName(p.bot)))+'</div><div class="xrem'+(thrown.length?' live':'')+'">'+(me&&p.pend&&rem<2?(rem===0&&isDbl(p.pend)?'Out!':'Bust'):rem)+'</div>'
       +'<div class="xsub">avg '+x01Avg(st.pts,st.darts)+(solo?'':' · legs <b>'+legs+'</b>')+'</div>'
-      +(me?'<div class="xroute'+(thrown.length&&!route?' dim':'')+'">'+routeTxt+'</div>':'<div class="xroute">'+(p.botShow?(p.botShow.darts.map(dLab).join(' ')+' · '+(p.botShow.bust?'Bust':p.botShow.fin?'Out!':p.botShow.score)):'&nbsp;')+'</div>')+'</div>';
+      +(me?'':'<div class="xroute">'+(p.botShow?(p.botShow.darts.map(dLab).join(' ')+' · '+(p.botShow.bust?'Bust':p.botShow.fin?'Out!':p.botShow.score)):'&nbsp;')+'</div>')+'</div>';
   }
   h2+='<div class="xboard">'+card('me')+(solo?'<div class="xcard solo"><div class="xname">Leg</div><div class="xrem">'+(p.legNo+1)+'<small>/'+p.bo+'</small></div><div class="xsub">darts this leg '+p.legDarts+'</div><div class="xroute">checkout '+(p.st.dblT?Math.round(p.st.dblH/p.st.dblT*100):0)+'%</div></div>':card('bot'))+'</div>';
   var msg=p.err||p.legMsg||(p.stage==='play'?(p.turn==='bot'?botName(p.bot)+' is throwing…':(p.lastMe?'Last visit: '+p.lastMe:'Your throw')):'');
@@ -5253,8 +5377,10 @@ function renderX01(p){
       +'<button type="button" class="btn primary wide" data-pa="again">Play again</button><button type="button" class="btn ghost wide" data-pa="quit">Back to the training ground</button></div>';
   }
   var lock=p.turn!=='me'||p.busy,dis=lock?' disabled':'';
-  h2+='<div class="xmsg">'+esc(msg)+'</div>';
-  if(!p.ask){var n=Math.max(p.sheet.me.length,p.sheet.op.length),from=Math.max(0,n-7),cell=function(x){return x?'<td class="'+(x[0]==='Bust'?'bust':x[0]==='Out'?'out':+x[0]>=100?'ton':'')+'">'+x[0]+'</td><td class="lf">'+x[1]+'</td>':'<td></td><td></td>';};
+  /* Autodarts reads the darts: the advice gets the room of the keys; Show keys brings them back for a dart it did not see */
+  var auto=adOn(),big=auto&&!X2.keys&&!p.ask;
+  h2+='<div class="xmid"><div class="xmsg">'+esc(msg)+'</div>'+(big?'':advHtml(p,false))+'</div>';
+  if(!p.ask){var n=Math.max(p.sheet.me.length,p.sheet.op.length),from=Math.max(0,n-(window.matchMedia('(min-width:700px) and (min-height:520px) and (min-aspect-ratio:11/10)').matches&&!big?(window.innerHeight<760?1:window.innerHeight<900?3:6):7)),cell=function(x){return x?'<td class="'+(x[0]==='Bust'?'bust':x[0]==='Out'?'out':+x[0]>=100?'ton':'')+'">'+x[0]+'</td><td class="lf">'+x[1]+'</td>':'<td></td><td></td>';};
     h2+='<div class="xsheet"><table><thead><tr><th colspan="2">You</th>'+(solo?'':'<th colspan="2">'+esc(botName(p.bot).split(' ').slice(1).join(' '))+'</th>')+'</tr></thead><tbody>';
     for(var ri=from;ri<n;ri++)h2+='<tr>'+cell(p.sheet.me[ri])+(solo?'':cell(p.sheet.op[ri]))+'</tr>';
     h2+='</tbody></table>'+(n?'':'<p class="cmuted small center">Game on! '+(p.turn==='me'?'You throw first.':'')+'</p>')+'</div>';}
@@ -5264,11 +5390,12 @@ function renderX01(p){
     else{q=a.fin?'How many of those darts were at a double?':'How many darts did you throw at a double?';for(i=a.fin?1:0;i<=a.max;i++)opts.push(i);}
     return h2+'<div class="xask"><p>'+q+'</p><div class="xopts">'+opts.map(function(n){return '<button type="button" class="btn big2" data-pa="xa" data-v="'+n+'">'+n+'</button>';}).join('')+'</div><button type="button" class="btn ghost wide" data-pa="xback">Back</button></div>';
   }
+  if(big)return h2+'<div class="xin">'+advHtml(p,true)+'<button type="button" class="btn ghost wide" data-pa="xkeys">Show keys</button></div>';
   var dart=X2.mode==='dart';
   h2+='<div class="xin"><div class="xtop">';
   if(dart){h2+='<div class="slots">';for(var k=0;k<3;k++){var x=p.cur.darts[k];h2+='<span class="slot'+(x?(x.n?' on':' miss'):'')+'">'+(x?dLab(x):k+1)+'</span>';}h2+='</div>';}
   else h2+='<div class="xentry">'+(p.cur.entry||'0')+'</div>';
-  h2+='<button type="button" class="btn ghost xmode" data-pa="xmode">'+(dart?'Visit total':'Dart by dart')+'</button></div>';
+  h2+='<button type="button" class="btn ghost xmode" data-pa="xmode">'+(dart?'Visit total':'Dart by dart')+'</button>'+(auto?'<button type="button" class="btn ghost xmode" data-pa="xkeys">Hide keys</button>':'')+'</div>';
   if(dart){
     h2+='<div class="gkeys"><div class="mult">'+[[1,'Single'],[2,'Double'],[3,'Treble']].map(function(o){return '<button type="button" class="btn" data-pa="xm" data-v="'+o[0]+'" aria-pressed="'+(p.cur.mult===o[0])+'"'+dis+'>'+o[1]+'</button>';}).join('')+'</div>'
       +'<div class="keys">'+DT.slice(0,20).map(function(n){return '<button type="button" class="btn" data-pa="xs" data-v="'+n+'"'+dis+'>'+n+'</button>';}).join('')+'</div>'
@@ -5401,7 +5528,7 @@ function dartsBoard(){
   else h+='<table class="dtable"><thead><tr><th></th><th>Games</th><th>Avg</th><th>Doubles</th><th>Best leg</th><th>High out</th></tr></thead><tbody>'
      +games.map(function(k){var r=X.st[k];return '<tr><td><b>'+k+'</b></td><td>'+r.games+'</td><td>'+(r.darts?(r.pts/r.darts*3).toFixed(1):'–')+'</td><td>'+(r.dblT?Math.round(r.dblH/r.dblT*100)+'%':'–')+'</td><td>'+(r.best||'–')+'</td><td>'+(r.hiCo||'–')+'</td></tr>';}).join('')+'</tbody></table>';
   var beaten=Object.keys(X.beat).length;
-  h+='<p class="cmuted small">Opponents beaten: '+beaten+' of '+LEVELS.length+(beaten?' · toughest: '+esc(botName(Math.min.apply(null,Object.keys(X.beat).map(Number))))+'':'')+'</p></section>';
+  h+='<p class="cmuted small">Opponents beaten: '+beaten+' of '+BOT_AVG.length+(beaten?' · toughest: '+esc(botName(Math.min.apply(null,Object.keys(X.beat).map(Number))))+'':'')+'</p></section>';
   return h;
 }
 function drawDartsChart(cv){
@@ -6634,7 +6761,7 @@ function gameLine(k,g){
   if(k==='globe')return 'Around the Globe: '+g.name;
   if(k==='pool')return 'Dart Pool, '+g.left+' ball'+(g.left===1?'':'s')+' left';
   var p=g.play;
-  if(p.kind==='x01')return p.start+(p.bot>=0?', you '+p.me+', '+botName(p.bot)+' '+p.op:', '+p.me+' left');
+  if(p.kind==='x01')return p.start+(p.bot>=0?', you '+p.me+', '+botName(p.v===2?p.bot:p.bot*2)+' '+p.op:', '+p.me+' left');
   if(p.kind==='pusher')return 'Coin Pusher, '+p.bag+' coin'+(p.bag===1?'':'s')+' in your bag';
   if(p.kind==='camel')return 'Camel Derby';if(p.kind==='bj')return 'Blackjack darts';
   return itemDef(DRILLS,p.kind)[1];
@@ -6655,7 +6782,7 @@ function thawGames(quiet){
     if(p.kind==='pusher'){C.casino.pusher=g.board;p.fall=[];p.t0=performance.now();}
     if(p.kind==='bj'&&p.stage==='dealer')p.timer=setTimeout(bjDeal,750);
     if(p.pend)adSettle(p); /* a dart that still waited for its correction time */
-    if(p.kind==='x01'){p.busy=false;if(p.turn==='bot')x01BotLater(p,700);}
+    if(p.kind==='x01'){if(p.v!==2){p.v=2;if(p.bot>0)p.bot*=2;}p.busy=false;if(p.turn==='bot')x01BotLater(p,700);}
   }
   var gl=quiet?null:getGame('globe');if(!gl&&!quiet&&!g){gl=getGame('pool');if(gl)ui.bld='backstage';}if(gl)ui.tab='town';return gl;
 }
@@ -8715,19 +8842,24 @@ function openWs(){
   ws.onerror=function(){};
   ws.onclose=function(){if(A.ws===ws){A.ws=null;A.wsOk=false;paint();}};
 }
+/* one request at a time: Firefox and Chrome ask permission for localhost per request, and a new or aborted
+   request makes that question disappear and come back before you can press Allow. So until the first answer
+   from Autodarts the time limit is long. */
 function pollOnce(){
-  if(!A.want)return;
-  var ctl='AbortController' in window?new AbortController():null,tm=setTimeout(function(){if(ctl)ctl.abort();},1500);
+  if(!A.want||A.polling)return;
+  A.polling=true;
+  var ctl='AbortController' in window?new AbortController():null,tm=setTimeout(function(){if(ctl)ctl.abort();},A.lastMsg?1500:120000);
   fetch('http://'+host()+'/api/state',{cache:'no-store',signal:ctl?ctl.signal:undefined}).then(function(r){return r.text();}).then(function(t){
-    clearTimeout(tm);A.pollOk=true;A.pollErr='';onRaw(t,'poll');
-  }).catch(function(e){clearTimeout(tm);A.pollOk=false;A.pollErr=e&&e.name||'error';paint();});
+    clearTimeout(tm);A.polling=false;A.pollOk=true;A.pollErr='';onRaw(t,'poll');
+  }).catch(function(e){clearTimeout(tm);A.polling=false;A.pollOk=false;A.pollErr=e&&e.name||'error';paint();});
 }
 /* polling runs while the websocket has not delivered a state for a while */
 function connTick(){
   if(!A.want){closeAll();return;}
-  if(!A.ws&&Date.now()-A.wsTried>4000)openWs();
+  if(!A.ws&&!A.polling&&Date.now()-A.wsTried>4000)openWs();
   var wsFresh=A.via==='ws'&&Date.now()-A.lastMsg<4000;
-  if(!wsFresh)pollOnce();
+  var wsAsking=A.ws&&A.ws.readyState===0&&!A.lastMsg;
+  if(!wsFresh&&!wsAsking)pollOnce();
 }
 function closeAll(){
   if(A.ws){try{A.ws.close();}catch(e){}A.ws=null;}

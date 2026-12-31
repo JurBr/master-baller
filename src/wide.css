@@ -109,7 +109,8 @@
   .gfull{padding:14px 20px 20px;gap:12px}.gbar .ico{min-height:42px;padding:0 16px 0 10px;font-size:15px}.gbar b{font-size:15px}.gmoney{font-size:13px}
   .gkeys{gap:10px}.gkeys .mult,.gkeys .keys,.gkeys .keys2{gap:9px}
   .gkeys .mult .btn,.gkeys .keys .btn,.gkeys .keys2 .btn{min-height:58px;font-size:18px}
-  .xcard{padding:18px}.xrem{font-size:62px}.xrem small{font-size:22px}.xname{font-size:17px}.xsub{font-size:15px}.xroute{font-size:13px;min-height:18px}
+  .xcard{padding:18px}.xrem{font-size:clamp(62px,6.4vw,118px)}.xrem small{font-size:22px}.xname{font-size:17px}.xsub{font-size:15px}.xroute{font-size:15px;min-height:20px}
+  .xmid .xadv{padding:14px 18px;gap:12px}.xmid .xadv .ah,.xmid .xadv .am .ae{font-size:20px}.xmid .xadv .am .ac{font-size:clamp(34px,3.4vw,62px);border-radius:12px}.xmid .xadv .ao .ac{font-size:clamp(18px,1.7vw,30px)}.xmid .xadv .ao .ae{font-size:16px}
   .xmsg{font-size:17px}.xsheet table{font-size:16px}.xsheet th{font-size:15px}.xsheet td{padding:9px 4px}
   .xentry{font-size:44px}.xpad .btn{min-height:78px;font-size:26px}.xmode{min-height:48px;font-size:15px}.xopts .btn{max-width:130px;min-height:100px;font-size:26px}.xask p{font-size:21px}
   .pinfo .slot,.xtop .slot{flex:0 0 74px;height:46px;font-size:13px}.pinfo{gap:14px}.pstake{height:54px;min-width:92px}.pstake b{font-size:20px}.pstake small{font-size:8px}.pinfo .pcash{min-height:54px;padding:0 20px;font-size:16px}
@@ -176,7 +177,7 @@
   .gfull>#mbautoplay{grid-column:1 / 3;grid-row:1}.gfull>.gbar{grid-column:1 / 3;grid-row:2}
   .gfull>.pwrap{grid-column:1;grid-row:3 / 6}.gfull>.pinfo{grid-column:2;grid-row:3}.gfull>.gkeys{grid-column:2;grid-row:4 / 6}.gfull>.pdone{grid-column:2;grid-row:3 / 6;justify-content:center}
   .gkeys .keys{flex:1 1 auto;grid-auto-rows:minmax(40px,1fr)}
-  .gfull>.xboard{grid-column:1;grid-row:3}.gfull>.xmsg{grid-column:1;grid-row:4}.gfull>.xsheet{grid-column:1;grid-row:5}
+  .gfull>.xboard{grid-column:1;grid-row:3}.gfull>.xmid{grid-column:1;grid-row:4;gap:12px}.xin .xadv{min-height:0}.gfull>.xsheet{grid-column:1;grid-row:5}
   .gfull>.xin,.gfull>.xask,.gfull>.xdone{grid-column:2;grid-row:3 / 6}.gfull>.xdone{justify-content:center}
   .xin .gkeys{flex:1 1 auto}.xpad{flex:1 1 auto;grid-auto-rows:minmax(52px,1fr)}
   .gfull>.bjgrid{grid-column:1 / 3;grid-row:3 / 6;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px}

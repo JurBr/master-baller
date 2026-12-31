@@ -88,19 +88,24 @@ function openWs(){
   ws.onerror=function(){};
   ws.onclose=function(){if(A.ws===ws){A.ws=null;A.wsOk=false;paint();}};
 }
+/* one request at a time: Firefox and Chrome ask permission for localhost per request, and a new or aborted
+   request makes that question disappear and come back before you can press Allow. So until the first answer
+   from Autodarts the time limit is long. */
 function pollOnce(){
-  if(!A.want)return;
-  var ctl='AbortController' in window?new AbortController():null,tm=setTimeout(function(){if(ctl)ctl.abort();},1500);
+  if(!A.want||A.polling)return;
+  A.polling=true;
+  var ctl='AbortController' in window?new AbortController():null,tm=setTimeout(function(){if(ctl)ctl.abort();},A.lastMsg?1500:120000);
   fetch('http://'+host()+'/api/state',{cache:'no-store',signal:ctl?ctl.signal:undefined}).then(function(r){return r.text();}).then(function(t){
-    clearTimeout(tm);A.pollOk=true;A.pollErr='';onRaw(t,'poll');
-  }).catch(function(e){clearTimeout(tm);A.pollOk=false;A.pollErr=e&&e.name||'error';paint();});
+    clearTimeout(tm);A.polling=false;A.pollOk=true;A.pollErr='';onRaw(t,'poll');
+  }).catch(function(e){clearTimeout(tm);A.polling=false;A.pollOk=false;A.pollErr=e&&e.name||'error';paint();});
 }
 /* polling runs while the websocket has not delivered a state for a while */
 function connTick(){
   if(!A.want){closeAll();return;}
-  if(!A.ws&&Date.now()-A.wsTried>4000)openWs();
+  if(!A.ws&&!A.polling&&Date.now()-A.wsTried>4000)openWs();
   var wsFresh=A.via==='ws'&&Date.now()-A.lastMsg<4000;
-  if(!wsFresh)pollOnce();
+  var wsAsking=A.ws&&A.ws.readyState===0&&!A.lastMsg;
+  if(!wsFresh&&!wsAsking)pollOnce();
 }
 function closeAll(){
   if(A.ws){try{A.ws.close();}catch(e){}A.ws=null;}
