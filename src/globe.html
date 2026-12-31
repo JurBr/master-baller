@@ -195,6 +195,11 @@ canvas{display:block;width:100%;background:#103d22}
   .row .btn,.num{min-height:clamp(60px,11vh,110px)}.pad .btn{min-height:clamp(56px,11vh,110px)}.grid .btn{min-height:clamp(46px,8vh,80px)}.zones .btn{min-height:clamp(90px,20vh,200px)}
 }
 </style>
+<style>
+.in .mtop,.in .top{padding-left:54px}.in .top{min-height:46px}.in .mtop{min-height:36px}.in #menu{padding-top:5px}
+@media (min-width:700px) and (min-height:520px){.in .mtop,.in .top{padding-left:142px}.in .top{min-height:64px}.in #menu{padding-top:12px}}
+@media (min-width:700px) and (min-height:520px) and (min-aspect-ratio:11/10){.in .mtop{padding-left:0}}
+</style>
 <section id="play" hidden>
   <div class="top">
     <button type="button" class="ico" id="quit" aria-label="Back to the goals">&#8592;</button>
@@ -1563,6 +1568,7 @@ $('sel').addEventListener('click',e=>{const b=e.target.closest('[data-play]');if
 $('quit').addEventListener('click',quit);
 document.addEventListener('keydown',e=>{if(S&&S.phase==='result'&&(e.key===' '||e.key==='Enter')){e.preventDefault();cont();}});
 if(EMBED){
+  document.documentElement.classList.add('in'); /* room for the menu button of the game, top left (src/menu.js) */
   const lv=document.getElementById('leave');lv.hidden=false;lv.addEventListener('click',()=>tellHost({type:'leave'}));
   $('inp').addEventListener('click',e=>{const b=e.target.closest('[data-inp]');if(b)tellHost({type:'input',val:b.dataset.inp});});
   window.addEventListener('message',e=>{
